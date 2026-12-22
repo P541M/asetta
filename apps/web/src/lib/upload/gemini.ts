@@ -34,6 +34,7 @@ const failureOf = (error: unknown): Failure => {
   if (error instanceof ApiError) {
     // One status covers both limits; only the text says which ("PerDay" in the quota's ID)
     if (error.status === 429) return /per ?day/i.test(error.message) ? "daily" : "rate";
+    if (error.status === 504) return "timeout";
     // Refused: a key Google rejects, a retired model (404), a setting the model doesn't take
     return error.status >= 500 ? "busy" : "refused";
   }

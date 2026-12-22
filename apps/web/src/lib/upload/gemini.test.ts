@@ -156,6 +156,15 @@ describe("extractAssessmentsWithAI", () => {
     expect(error).not.toBeInstanceOf(GeminiError);
   });
 
+  it("counts the file when Gemini reports the timeout itself", async () => {
+    const timedOut = () => apiError(504, "Deadline expired before operation could complete.");
+    failing({ [MAIN]: timedOut, [BACKUP]: timedOut });
+    const { error } = await extract();
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(GeminiError);
+    expect(modelsAsked()).toEqual([MAIN, BACKUP]);
+  });
+
   it("sends no more than the start of a very long text", async () => {
     generateContent.mockResolvedValue(answer);
     await extractAssessmentsWithAI("a".repeat(5_000_000), LOCAL_DATE);
