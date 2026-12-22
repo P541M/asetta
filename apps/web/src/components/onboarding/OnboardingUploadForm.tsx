@@ -7,6 +7,7 @@ import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "../forms/CopyrightAgreement";
+import OutlineNotice from "../forms/OutlineNotice";
 import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
 
 interface OnboardingUploadFormProps {
@@ -72,6 +73,7 @@ export function OnboardingUploadForm({
           accept={ACCEPTED_MIME_TYPE}
           onChange={onInputChange}
           aria-label="Upload course files"
+          aria-describedby="onboarding-outline-notice"
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
           disabled={isBusy}
         />
@@ -134,6 +136,7 @@ export function OnboardingUploadForm({
           </div>
         )}
       </div>
+      <OutlineNotice id="onboarding-outline-notice" />
 
       {files.length > 0 && uploadStatus === "idle" && (
         <CopyrightAgreement
