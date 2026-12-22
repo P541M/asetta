@@ -413,13 +413,12 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
     await seedAssessment(uid, semesterId);
+    const undated = await seedAssessment(uid, semesterId);
+    await updateDoc(assessmentRef(db, uid, semesterId, undated), { dueDate: deleteField() });
     const snapshot = await getDocs(
-      query(
-        collection(db, "users", uid, "semesters", semesterId, "assessments"),
-        orderBy("dueDate"),
-      ),
+      collection(db, "users", uid, "semesters", semesterId, "assessments"),
     );
-    expect(snapshot.size).toBe(1);
+    expect(snapshot.size).toBe(2);
   });
 
   it("allows a status change, and one for several at once (useAssessmentWrites)", async () => {

@@ -10,6 +10,7 @@ import {
   matchesSearch,
   isFinishedEarlier,
   processCourseStats,
+  sortByDueDate,
 } from "./semesterAssessments";
 
 describe("assessmentFromDoc", () => {
@@ -55,7 +56,7 @@ describe("assessmentFromDoc", () => {
       weight: 0,
       status: "Not started",
       notes: "",
-      needsReview: false,
+      needsReview: true,
     });
   });
 
@@ -70,9 +71,37 @@ describe("assessmentFromDoc", () => {
     expect(assessmentFromDoc("x", { ...stored, notes: null }).notes).toBe("");
   });
 
-  it("flags for review only on a true needsReview", () => {
+  it("reads only a true needsReview as the flag on a dated doc", () => {
     expect(assessmentFromDoc("x", { ...stored, needsReview: true }).needsReview).toBe(true);
     expect(assessmentFromDoc("x", { ...stored, needsReview: "true" }).needsReview).toBe(false);
+  });
+
+  it.each([
+    ["missing", undefined],
+    ["null", null],
+    ["empty", ""],
+  ])("dates a doc today and flags it when its due date is %s", (_, dueDate) => {
+    expect(assessmentFromDoc("x", { ...stored, dueDate })).toMatchObject({
+      dueDate: "2026-10-11",
+      needsReview: true,
+    });
+  });
+
+  it("counts a doc with no due date toward the grade, never as overdue or next", () => {
+    const undated = { ...stored, dueDate: undefined };
+    const [stats] = processCourseStats(
+      [
+        assessmentFromDoc("marked", { ...undated, mark: 80 }),
+        assessmentFromDoc("open", { ...undated, status: "Not started" }),
+      ],
+      new Date(),
+    );
+    expect(stats).toMatchObject({
+      totalAssessments: 2,
+      currentGrade: 80,
+      overdueAssessments: 0,
+      nextDueDate: null,
+    });
   });
 
   it("keeps the mark", () => {
@@ -93,6 +122,44 @@ describe("assessmentFromDoc", () => {
     const assessment = assessmentFromDoc("x", { ...stored, createdAt, updatedAt });
     expect(assessment.createdAt).toBe(createdAt);
     expect(assessment.updatedAt).toBe(updatedAt);
+  });
+});
+
+describe("sortByDueDate", () => {
+  const ids = (assessments: Assessment[]) => assessments.map((a) => a.id);
+
+  it("puts the earliest due date first and leaves the list it was given as it was", () => {
+    const list = [
+      makeAssessment({ id: "a", dueDate: "2027-01-05" }),
+      makeAssessment({ id: "b", dueDate: "2026-09-20" }),
+      makeAssessment({ id: "c", dueDate: "2026-12-01" }),
+    ];
+    expect(ids(sortByDueDate(list))).toEqual(["b", "c", "a"]);
+    expect(ids(list)).toEqual(["a", "b", "c"]);
+  });
+
+  it("keeps the given order within a day", () => {
+    const list = [
+      makeAssessment({ id: "a", dueTime: "23:59" }),
+      makeAssessment({ id: "b", dueTime: "09:00" }),
+      makeAssessment({ id: "c", dueDate: "2026-10-01" }),
+    ];
+    expect(ids(sortByDueDate(list))).toEqual(["c", "a", "b"]);
+  });
+
+  it("lists a doc with no due date among today's", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 9, 11, 12, 0));
+    try {
+      const list = [
+        assessmentFromDoc("later", { dueDate: "2026-10-12" }),
+        assessmentFromDoc("undated", {}),
+        assessmentFromDoc("earlier", { dueDate: "2026-10-10" }),
+      ];
+      expect(ids(sortByDueDate(list))).toEqual(["earlier", "undated", "later"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
