@@ -32,7 +32,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Who can use it?",
         answer:
-          "Any post-secondary student who is 18 or older, at any school in any country. You sign up with an email address or a Google account.",
+          "Any post-secondary student who is 18 or older, at any school. You sign up with an email address or a Google account. Uploading outlines isn't offered in the European Economic Area, Switzerland, the United Kingdom or places where Google's Gemini isn't available. If you're in one of them, add your assessments by hand instead.",
       },
       {
         question: "Do I need to install an app?",

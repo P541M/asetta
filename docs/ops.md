@@ -185,7 +185,9 @@ The repo is public (`P541M/asetta`). What its settings do:
   2026-12-22), and the day starts over at midnight Pacific time. Google may shut 3.1 down from
   2027-05-07; its deprecations page gives the replacement. Compare a new model on real outlines
   first: at the default thinking level Flash-Lite misses assessments, and the bigger Flash models
-  allow only 20 free requests a day. Logged failure: `Upload: Gemini gave no answer` (model, failure).
+  allow only 20 free requests a day. Google's terms allow only the paid plan for users in the EEA,
+  Switzerland and the UK, so the marketing site's terms and FAQ say outline upload isn't offered
+  there; change both if the plan changes. Logged failure: `Upload: Gemini gave no answer` (model, failure).
 - **Contact form:** a hidden honeypot field, then 5 sends per IP per hour, held in the
   function instance's memory (`apps/landing/src/lib/rateLimit.ts`). A cold start or another
   instance starts from zero, so it slows one client in a loop; it is not a hard cap. The IP
