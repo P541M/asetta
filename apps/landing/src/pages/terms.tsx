@@ -17,11 +17,7 @@ const SECTIONS: LegalSectionData[] = [
           described in our Privacy Policy. These terms comply with the Personal Information
           Protection and Electronic Documents Act (PIPEDA) and the Copyright Act of Canada.
         </p>
-        <p>
-          You must be at least 13 years old to use Asetta. If you are under the age of majority in
-          your province or territory, you confirm that a parent or guardian has reviewed and agreed
-          to these terms on your behalf.
-        </p>
+        <p>Asetta is for post-secondary students. You must be at least 18 years old to use it.</p>
       </>
     ),
   },
@@ -193,7 +189,7 @@ export default function TermsPage() {
       metaDescription="The terms for using Asetta: eligibility, your account, the course outline upload and its AI extraction, acceptable use, and Ontario governing law."
       title="Terms of Service"
       subtitle="Please read these terms carefully. By using Asetta, you agree to be bound by them."
-      lastUpdated="December 21, 2026"
+      lastUpdated="December 22, 2026"
       sections={SECTIONS}
     >
       <QuickSummary

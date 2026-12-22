@@ -1,15 +1,18 @@
+import { extractCourseName } from "./courseName";
 import {
   DateOrder,
   ExtractedAssessment,
   RawExtractedAssessment,
   UNKNOWN_COURSE,
   detectDateOrder,
+  detectShortDateOrder,
   isSwappableDate,
+  isSwappedReading,
   labelOrDay,
+  namesWeekOnly,
   normalizeExtractedAssessment,
   parseDueDate,
 } from "./normalize";
-import { extractCourseName } from "./textExtraction";
 
 /**
  * The JSON array in Gemini's reply. The reply is asked to be bare JSON, but may still come wrapped
@@ -42,19 +45,28 @@ const findJsonArray = (aiContent: string): unknown[] => {
 
 /**
  * The due date to store for one row, with the server's reading of `dateAsWritten` (the outline's
- * own wording) as the last word over Gemini's conversion: a full date there is read the server's
- * way, in the document's order; one whose day and month could swap, or whose day could be a
- * label's number, is blanked, so it is flagged for review however Gemini read it. Anything else
- * ("Oct 3", "Week 5", "TBA") keeps Gemini's date, which can apply the year and the outline's
- * schedule.
+ * own wording) as the last word over Gemini's conversion. A full date there is read the server's
+ * way, in the document's order. The date is blanked, so it is flagged for review, when the wording
+ * names a whole week, its day and month could swap, its day could be a label's number, or Gemini
+ * read it against the document's order. Anything else ("Oct 3", "Week 5", "TBA") keeps Gemini's
+ * date, which can apply the year and the outline's schedule.
  */
-const dueDateFor = (row: { dueDate?: unknown; dateAsWritten?: unknown }, order?: DateOrder) =>
-  parseDueDate(row.dateAsWritten, order) ??
-  (isSwappableDate(row.dateAsWritten, order) || labelOrDay(row.dateAsWritten) ? "" : row.dueDate);
+const dueDateFor = (
+  { dateAsWritten, dueDate }: { dueDate?: unknown; dateAsWritten?: unknown },
+  order?: DateOrder,
+) => {
+  if (namesWeekOnly(dateAsWritten)) return "";
+  const written = parseDueDate(dateAsWritten, order);
+  if (written) return written;
+  const unclear =
+    isSwappableDate(dateAsWritten, order) ||
+    isSwappedReading(dateAsWritten, dueDate, order) ||
+    labelOrDay(dateAsWritten);
+  return unclear ? "" : dueDate;
+};
 
 /**
- * Turns Gemini's reply into assessments, each normalized like the regex fallback's. Throws when
- * the reply holds no JSON array, so the route falls back to the regex extraction.
+ * Turns Gemini's reply into normalized assessments. Throws when the reply holds no JSON array.
  */
 export function parseAiAssessments(
   aiContent: string,
@@ -62,11 +74,14 @@ export function parseAiAssessments(
   localDate: string,
 ): ExtractedAssessment[] {
   const fallbackCourseName = extractCourseName(extractedText) ?? UNKNOWN_COURSE;
-  const dateOrder = detectDateOrder(extractedText);
+  const rows = findJsonArray(aiContent) as (
+    (RawExtractedAssessment & { dateAsWritten?: unknown }) | null
+  )[];
+  const dateOrder =
+    detectDateOrder(extractedText) ?? detectShortDateOrder(rows.map((row) => row?.dateAsWritten));
   const assessments: ExtractedAssessment[] = [];
-  findJsonArray(aiContent).forEach((item, index) => {
-    if (!item || typeof item !== "object") return;
-    const row = item as RawExtractedAssessment & { dateAsWritten?: unknown };
+  rows.forEach((row, index) => {
+    if (!row || typeof row !== "object") return;
     assessments.push(
       normalizeExtractedAssessment(
         { ...row, dueDate: dueDateFor(row, dateOrder) },

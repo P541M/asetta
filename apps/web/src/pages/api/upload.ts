@@ -154,25 +154,32 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const assessmentsRef = adminDb.collection(
       `users/${userId}/semesters/${semesterId}/assessments`,
     );
-    const { processedFiles, failedFiles, countedFiles, quotaFiles, rateLimitedFiles, saved } =
-      await processFiles(uploadedFiles, {
-        uid: userId,
-        localDate,
-        save: async (file, assessments) => {
-          const batch = adminDb.batch();
-          for (const assessment of assessments) {
-            batch.set(assessmentsRef.doc(), {
-              ...assessment,
-              createdAt: new Date(),
-              sourceFile: file.originalFilename || "unknown.pdf",
-            });
-          }
-          await batch.commit();
-        },
-      });
+    const {
+      processedFiles,
+      failedFiles,
+      countedFiles,
+      quotaFiles,
+      rateLimitedFiles,
+      unansweredFiles,
+      saved,
+    } = await processFiles(uploadedFiles, {
+      uid: userId,
+      localDate,
+      save: async (file, assessments) => {
+        const batch = adminDb.batch();
+        for (const assessment of assessments) {
+          batch.set(assessmentsRef.doc(), {
+            ...assessment,
+            createdAt: new Date(),
+            sourceFile: file.originalFilename || "unknown.pdf",
+          });
+        }
+        await batch.commit();
+      },
+    });
 
-    // An unreadable PDF never reached Gemini, and a file Gemini refused for its own quota or rate
-    // limit got nothing (the rate-limit notice retries the same files): neither counts.
+    // An unreadable PDF never reached Gemini, and a file Gemini gave no answer for got nothing (the
+    // rate-limit notice retries the same files): neither counts.
     const unusedFiles = uploadedFiles.length - countedFiles;
     if (unusedFiles > 0) {
       try {
@@ -190,7 +197,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         success: false,
         error: "DAILY_QUOTA_EXCEEDED",
         message:
-          "We've reached our daily processing limit. Daily limits refresh at midnight UTC. Please try again tomorrow.",
+          "We've read all the outlines we can today. The limit resets at midnight Pacific time. Please try again tomorrow.",
         quotaType: "daily",
       });
     }
@@ -203,6 +210,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           "Our servers are currently busy processing requests. Please wait 1-2 minutes and try again.",
         retryAfter: RETRY_AFTER_SECONDS,
         quotaType: "temporary",
+      });
+    }
+
+    if (unansweredFiles > 0 && processedFiles === 0) {
+      return res.status(503).json({
+        success: false,
+        error: "EXTRACTION_UNAVAILABLE",
+        message:
+          "We couldn't read your outlines, so nothing was added. Please try again later, or add your assessments by hand.",
       });
     }
 

@@ -201,6 +201,45 @@ describe("parseAiAssessments", () => {
       expect(withWording("15/10", "2026-10-15").dueDate).toBe("2026-10-15");
     });
 
+    const dueDates = (rows: [dateAsWritten: string, dueDate: string][]) =>
+      parseAiAssessments(
+        reply(rows.map(([dateAsWritten, dueDate]) => ({ ...item, dateAsWritten, dueDate }))),
+        TEXT,
+        LOCAL_DATE,
+      ).map(({ dueDate, needsReview }) => (needsReview ? "review" : dueDate));
+
+    it("keeps dates without a year once another row settles the order", () => {
+      expect(
+        dueDates([
+          ["9/24", "2026-09-24"],
+          ["10/12", "2026-10-12"],
+        ]),
+      ).toEqual(["2026-09-24", "2026-10-12"]);
+    });
+
+    it("flags a date without a year that Gemini read against the outline's order", () => {
+      expect(
+        dueDates([
+          ["9/24", "2026-09-24"],
+          ["10/12", "2026-12-10"],
+        ]),
+      ).toEqual(["2026-09-24", "review"]);
+    });
+
+    it.each([
+      ["Week of 9/14", "2026-09-14"],
+      ["week of September 14, 2026", "2026-09-14"],
+    ])("flags %j, which names a week and not a day", (dateAsWritten, dueDate) => {
+      expect(withWording(dateAsWritten, dueDate)).toMatchObject({
+        dueDate: LOCAL_DATE,
+        needsReview: true,
+      });
+    });
+
+    it("keeps Gemini's date for a week with its weekday", () => {
+      expect(withWording("Friday, week of 9/14", "2026-09-18").dueDate).toBe("2026-09-18");
+    });
+
     it("flags a TBA date Gemini left blank", () => {
       expect(withWording("TBA", "")).toMatchObject({ dueDate: LOCAL_DATE, needsReview: true });
     });

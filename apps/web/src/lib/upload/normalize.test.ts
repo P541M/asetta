@@ -4,7 +4,9 @@ import {
   MAX_ASSESSMENT_NAME_LENGTH,
   cleanText,
   detectDateOrder,
+  detectShortDateOrder,
   isSwappableDate,
+  isSwappedReading,
   normalizeExtractedAssessment,
   parseDueDate,
   parseDueTime,
@@ -159,6 +161,35 @@ describe("detectDateOrder", () => {
     ["blind to strings that aren't real dates", "Quiz 1: 03/04/2026\nSee 30/02/2026", undefined],
   ])("is %s", (_label, text, expected) => {
     expect(detectDateOrder(text)).toBe(expected);
+  });
+});
+
+describe("detectShortDateOrder", () => {
+  it.each([
+    ["MDY from a day over 12", ["9/3", "9/24"], "MDY"],
+    ["DMY from a day over 12", ["3/9", "24/9"], "DMY"],
+    ["MDY from a dated week", ["Week of 9/14", "Week of 10/5"], "MDY"],
+    ["MDY from a date with its year", ["9/3", "9/24/2026"], "MDY"],
+    ["undefined when every date could swap", ["9/3", "10/12"], undefined],
+    ["undefined when the dates disagree", ["9/24", "24/9"], undefined],
+    ["blind to ranges and times", ["Weeks 1-13", "9.30 am"], undefined],
+    ["blind to days that don't exist", ["2/30", "31/4"], undefined],
+    ["blind to rows with no wording", [undefined, "", "TBA"], undefined],
+  ])("is %s", (_label, dates, expected) => {
+    expect(detectShortDateOrder(dates)).toBe(expected);
+  });
+});
+
+describe("isSwappedReading", () => {
+  it.each([
+    ["the day and month swapped", "10/12", "2026-12-10", "MDY", true],
+    ["the order's own reading", "10/12", "2026-10-12", "MDY", false],
+    ["the end of a range", "9/3-9/8", "2026-09-08", "MDY", false],
+    ["a weekday in a dated week", "Week of 9/7, Friday", "2026-09-11", "MDY", false],
+    ["no date", "10/12", "", "MDY", false],
+    ["no order", "10/12", "2026-12-10", undefined, false],
+  ] as const)("on %s", (_label, written, read, order, expected) => {
+    expect(isSwappedReading(written, read, order)).toBe(expected);
   });
 });
 

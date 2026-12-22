@@ -69,4 +69,4 @@ The site wears the platform's light theme (`apps/web/standards.md`, "Theme token
 
 Asetta is positioned as a free planner for post-secondary students: the course outline upload (AI extraction), the overview, grades and targets, the assessments list, the calendar with export, email reminders, and the phone. Copy is concise and in sentence case; every CTA leads to the platform.
 
-The legal pages reflect that Asetta is operated from Ontario, Canada: PIPEDA compliance, breach notification, cross-border (US) data storage, age eligibility (13+), termination, and Ontario governing law and venue. Have a lawyer review them before relying on them.
+The legal pages reflect that Asetta is operated from Ontario, Canada: PIPEDA compliance, breach notification, cross-border (US) data storage, age eligibility (post-secondary students, 18 or older), termination, and Ontario governing law and venue. Have a lawyer review them before relying on them.

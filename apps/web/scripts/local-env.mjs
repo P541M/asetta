@@ -5,7 +5,7 @@ export const APP_PORT = 3000;
  *
  * Next never replaces a variable that is already set, even to an empty string, so these win over
  * `.env.local`, whose values may be a real project's. Every variable in `.env.example` is set here
- * except GEMINI_API_KEY: with a key, uploads use Gemini; without one, the regex fallback.
+ * except GEMINI_API_KEY: uploads need a real key, and say they can't read the outline without one.
  */
 export function localEnv(env) {
   const project = env.GCLOUD_PROJECT;

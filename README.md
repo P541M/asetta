@@ -38,7 +38,7 @@ This starts the platform on http://localhost:3000 with a sample student, and pri
 
 - The first start downloads the emulators, so it takes a minute or two.
 - Emails are printed in the terminal, not sent.
-- Uploads work without Gemini, but find less. To use Gemini, put your own `GEMINI_API_KEY` in `apps/web/.env.local`.
+- Uploading an outline needs a Gemini key, which is free: put your own `GEMINI_API_KEY` in `apps/web/.env.local`. Everything else works without one.
 - Everything resets when you stop it (Ctrl+C).
 
 The marketing site needs no setup either: `npm run dev:landing`.

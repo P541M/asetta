@@ -72,7 +72,7 @@ const ApiLimitReachedModal: React.FC<ApiLimitReachedModalProps> = ({ isOpen, onC
               <span className="text-body font-medium text-foreground">
                 {quota
                   ? uploadLimitResetText(quota.resetsAt, new Date())
-                  : "Limits refresh at midnight UTC"}
+                  : "Resets at midnight Pacific time"}
               </span>
             </div>
             <p className="mt-1 text-body text-muted-foreground">

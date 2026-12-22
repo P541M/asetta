@@ -32,7 +32,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Who can use it?",
         answer:
-          "Any post-secondary student, at any school in any country, who is 13 or older. You sign up with an email address or a Google account.",
+          "Any post-secondary student who is 18 or older, at any school in any country. You sign up with an email address or a Google account.",
       },
       {
         question: "Do I need to install an app?",
