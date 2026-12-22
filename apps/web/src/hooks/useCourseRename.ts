@@ -1,9 +1,9 @@
 import { useState, useCallback } from "react";
-import { writeBatch, getDocs, query, where, getDoc } from "firebase/firestore";
+import { writeBatch, getDocs, query, where, getDoc, limit } from "firebase/firestore";
 import { db } from "../lib/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import { getAssessmentsRef, getCoursePreferencesDocRef } from "../lib/firebaseUtils";
-import { isValidCourseColor } from "../constants/courseColors";
+import { mergeCoursePreferences } from "../utils/coursePreferences";
 import { validateCourseName } from "../utils/courseName";
 
 interface UseCourseRenameOptions {
@@ -56,32 +56,30 @@ export const useCourseRename = (
       setError(null);
 
       try {
-        const batch = writeBatch(db);
-
         const assessmentsRef = getAssessmentsRef(user.uid, semesterId);
-        const assessmentsQuery = query(assessmentsRef, where("courseName", "==", trimmedOldName));
-        const assessmentsSnapshot = await getDocs(assessmentsQuery);
-
-        assessmentsSnapshot.forEach((assessmentDoc) => {
-          const assessmentRef = assessmentDoc.ref;
-          batch.update(assessmentRef, {
-            courseName: trimmedNewName,
-          });
-        });
-
         // The preferences doc's ID comes from the course name, so the doc moves to the new ID
         const oldPrefsRef = getCoursePreferencesDocRef(user.uid, semesterId, trimmedOldName);
         const newPrefsRef = getCoursePreferencesDocRef(user.uid, semesterId, trimmedNewName);
 
-        // A failed read fails the rename, or the course would lose its color and target
-        const oldPrefsDoc = await getDoc(oldPrefsRef);
+        // A failed read fails the rename, or a course would lose its color and target
+        const [assessmentsSnapshot, sameNameSnapshot, oldPrefsDoc, newPrefsDoc] = await Promise.all(
+          [
+            getDocs(query(assessmentsRef, where("courseName", "==", trimmedOldName))),
+            getDocs(query(assessmentsRef, where("courseName", "==", trimmedNewName), limit(1))),
+            getDoc(oldPrefsRef),
+            getDoc(newPrefsRef),
+          ],
+        );
+
+        const batch = writeBatch(db);
+        assessmentsSnapshot.forEach((assessmentDoc) => {
+          batch.update(assessmentDoc.ref, { courseName: trimmedNewName });
+        });
+
         if (oldPrefsDoc.exists()) {
-          // Only the values the rules accept move: one bad stored value would fail the batch
-          const { color, targetGrade } = oldPrefsDoc.data();
-          batch.set(newPrefsRef, {
-            ...(isValidCourseColor(color) ? { color: color.toUpperCase() } : {}),
-            ...(typeof targetGrade === "number" ? { targetGrade } : {}),
-          });
+          // A preferences doc outlives its course's last assessment, so one alone isn't a course
+          const existing = sameNameSnapshot.empty ? undefined : newPrefsDoc.data();
+          batch.set(newPrefsRef, mergeCoursePreferences(existing, oldPrefsDoc.data()));
           batch.delete(oldPrefsRef);
         }
 

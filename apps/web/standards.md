@@ -756,7 +756,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   returns the stored hex or a stable djb2 name-hash default from `COURSE_COLOR_PRESETS` (six
   mid-range steps in spectral order, chosen to read on both themes; also the picker's
   quick-picks; never reorder them, or hash defaults would shuffle). Defaults are derived, never
-  written; explicit choices survive renames via the existing rename batch.
+  written; explicit choices survive a rename. Renamed to a name another course has, the course
+  joins it: that course's color and target grade win, and the renamed one's fill in only what it
+  lacks (`utils/coursePreferences.ts`).
 - **The dot recipe** (`ui/CourseColorDot`): `size-2 rounded-full` beside the course name,
   `aria-hidden`: decorative reinforcement next to visible text, never the only identity
   carrier, never interactive, no tooltip. Course names keep their type role and text
