@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { CircleAlert, CircleCheck, CircleX, CloudUpload, FileText, Loader2 } from "lucide-react";
 import { ExtractionResult } from "../../types/upload";
 import { cn } from "@/lib/utils";
@@ -25,6 +25,7 @@ export function OnboardingUploadForm({
   const {
     files,
     status: uploadStatus,
+    canUpload,
     error,
     result,
     unreadFiles,
@@ -40,13 +41,27 @@ export function OnboardingUploadForm({
     closeLimitModal,
   } = useSyllabusUpload(semesterId);
 
-  const handleUpload = async () => {
+  const handleUpload = useCallback(async () => {
     const outcome = await upload();
     // An upload nothing was read from leaves the step as it was, to try again or skip
     if (outcome?.status === "success" && outcome.result.processedFiles > 0) {
       onUploadSuccess(outcome.result);
     }
-  };
+  }, [upload, onUploadSuccess]);
+
+  // Picked files are read as soon as the terms are agreed to: one start per pick
+  const started = useRef<File[] | null>(null);
+  useEffect(() => {
+    if (!canUpload || uploadStatus !== "idle" || started.current === files) return;
+    started.current = files;
+    handleUpload();
+  }, [canUpload, uploadStatus, files, handleUpload]);
+
+  const waitingForBox = files.length > 0 && uploadStatus === "idle" && !copyrightAgreed;
+  const canRetry =
+    files.length > 0 && (uploadStatus === "error" || uploadStatus === "rate_limited");
+  const canClear =
+    waitingForBox || canRetry || (files.length > 0 && uploadStatus === "daily_quota_exceeded");
 
   const processedFiles = result?.processedFiles ?? 0;
   const unreadNames = new Set(unreadFiles.map(({ name }) => name));
@@ -64,6 +79,13 @@ export function OnboardingUploadForm({
 
   return (
     <div className="w-full">
+      <CopyrightAgreement
+        id="copyright-agreement"
+        checked={copyrightAgreed}
+        onChange={setCopyrightAgreed}
+        className="mb-4"
+      />
+
       <div
         className={cn(
           "relative surface-20 border-2 border-dashed p-8 text-center transition-colors",
@@ -143,27 +165,6 @@ export function OnboardingUploadForm({
       </div>
       <OutlineNotice id="onboarding-outline-notice" />
 
-      {files.length > 0 && uploadStatus === "idle" && (
-        <CopyrightAgreement
-          id="copyright-agreement"
-          checked={copyrightAgreed}
-          onChange={setCopyrightAgreed}
-          className="mt-4"
-        />
-      )}
-
-      {files.length > 0 && uploadStatus === "idle" && (
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <Button type="button" variant="ghost" onClick={reset} className="text-muted-foreground">
-            Clear files
-          </Button>
-          <Button type="button" onClick={handleUpload} disabled={!copyrightAgreed}>
-            <CloudUpload aria-hidden />
-            Upload and process files
-          </Button>
-        </div>
-      )}
-
       {message && (
         <Alert className="mt-4">
           {isBusy ? (
@@ -182,19 +183,40 @@ export function OnboardingUploadForm({
           <CircleAlert aria-hidden />
           <AlertDescription>
             {error}
-            <div className="mt-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={reset}
-                className="text-destructive"
-              >
-                Try again
-              </Button>
-            </div>
+            {canRetry && (
+              <div className="mt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={handleUpload}
+                  disabled={!canUpload}
+                  className="text-destructive"
+                >
+                  Try again
+                </Button>
+              </div>
+            )}
           </AlertDescription>
         </Alert>
+      )}
+
+      {canClear && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          {waitingForBox && (
+            <p role="status" className="text-muted-foreground">
+              Tick the box above and they&apos;re read at once.
+            </p>
+          )}
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={reset}
+            className="ml-auto text-muted-foreground"
+          >
+            Clear files
+          </Button>
+        </div>
       )}
 
       {uploadStatus === "success" && (
