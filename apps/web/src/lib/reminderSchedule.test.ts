@@ -163,6 +163,19 @@ describe("dueReminders", () => {
       ]);
     });
 
+    it("skips an old Completed assessment when the user opted out of submitted reminders", () => {
+      const legacy: ReminderAssessment[] = [
+        { ...assessment(), status: "Completed" },
+        { ...assessment({ id: "a2" }), status: "Under Review" },
+      ];
+      const now = utc(10, 12, 13, 35);
+      expect(run("America/Toronto", now, legacy, { notifySubmitted: false })).toEqual([]);
+      expect(ids(run("America/Toronto", now, legacy, { notifySubmitted: true }))).toEqual([
+        "a1",
+        "a2",
+      ]);
+    });
+
     it("skips an assessment that is already due", () => {
       // Oct 16, 09:35 EDT
       expect(run("America/Toronto", utc(10, 16, 13, 35), [assessment()])).toEqual([]);
