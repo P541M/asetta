@@ -1,11 +1,11 @@
+import type { AssessmentStatus } from "@/types/assessment";
 import { Button } from "../../ui/button";
 import StatusSelect from "./StatusSelect";
 
 interface BulkActionsBarProps {
   selectedCount: number;
-  showBulkStatusUpdate: boolean;
-  selectedStatus: string;
-  onStatusSelect: (status: string) => void;
+  newStatus: AssessmentStatus | null;
+  onStatusSelect: (status: AssessmentStatus) => void;
   onConfirmStatusUpdate: () => void;
   onCancelStatusUpdate: () => void;
   onDeleteSelected: () => void;
@@ -15,8 +15,7 @@ interface BulkActionsBarProps {
 /** Toolbar shown above the table while one or more rows are selected. */
 const BulkActionsBar = ({
   selectedCount,
-  showBulkStatusUpdate,
-  selectedStatus,
+  newStatus,
   onStatusSelect,
   onConfirmStatusUpdate,
   onCancelStatusUpdate,
@@ -29,12 +28,12 @@ const BulkActionsBar = ({
         {selectedCount} {selectedCount === 1 ? "item" : "items"} selected
       </p>
 
-      {!showBulkStatusUpdate ? (
+      {!newStatus ? (
         <StatusSelect value={null} onChange={onStatusSelect} placeholder="Update status" />
       ) : (
         <div className="space-y-3">
           <p className="text-center text-body text-foreground">
-            Update to <span className="font-medium">{selectedStatus}</span>
+            Update to <span className="font-medium">{newStatus}</span>
           </p>
           <div className="flex gap-2">
             <Button onClick={onConfirmStatusUpdate} className="flex-1">
@@ -62,7 +61,7 @@ const BulkActionsBar = ({
         <span className="text-body font-medium text-primary">
           {selectedCount} {selectedCount === 1 ? "item" : "items"} selected
         </span>
-        {!showBulkStatusUpdate ? (
+        {!newStatus ? (
           <StatusSelect
             value={null}
             onChange={onStatusSelect}
@@ -72,7 +71,7 @@ const BulkActionsBar = ({
         ) : (
           <div className="flex items-center gap-2">
             <span className="text-body text-foreground">
-              Update to <span className="font-medium">{selectedStatus}</span>
+              Update to <span className="font-medium">{newStatus}</span>
             </span>
             <Button size="sm" onClick={onConfirmStatusUpdate}>
               Confirm

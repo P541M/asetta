@@ -22,12 +22,14 @@ export function useUndoableDelete(semesterId: string) {
   const { user } = useAuth();
   const uid = user?.uid;
   const [notice, setNotice] = useState<DeleteNotice | null>(null);
+  const [deletingIds, setDeletingIds] = useState<string[]>([]);
   const deleted = useRef<{ id: string; data: DocumentData }[]>([]);
 
   const remove = useCallback(
     async (assessments: Assessment[]): Promise<void> => {
       const ids = assessments.map((assessment) => assessment.id).filter((id): id is string => !!id);
       if (!uid || ids.length === 0) return;
+      setDeletingIds((prev) => [...prev, ...ids]);
       try {
         const refs = ids.map((id) => getAssessmentDocRef(uid, semesterId, id));
         const docs = await Promise.all(refs.map((ref) => getDoc(ref)));
@@ -47,6 +49,8 @@ export function useUndoableDelete(semesterId: string) {
       } catch (error) {
         console.error("Error deleting assessments:", error);
         setNotice({ message: "Couldn't delete. Try again.", canUndo: false });
+      } finally {
+        setDeletingIds((prev) => prev.filter((id) => !ids.includes(id)));
       }
     },
     [uid, semesterId],
@@ -74,5 +78,5 @@ export function useUndoableDelete(semesterId: string) {
     setNotice(null);
   }, []);
 
-  return { notice, remove, undo, dismiss };
+  return { notice, deletingIds, remove, undo, dismiss };
 }
