@@ -333,7 +333,6 @@ describe("onboardingChoicesFromUserDoc", () => {
         email: "sam@example.test",
       }),
     ).toEqual({
-      institution: "University of Guelph",
       hasConsentedToNotifications: true,
       emailNotifications: true,
       notificationDaysBefore: 14,
@@ -352,7 +351,6 @@ describe("onboardingChoicesFromUserDoc", () => {
 
   it("uses the defaults, notifications off, without a doc or without the fields", () => {
     const defaults = {
-      institution: "",
       hasConsentedToNotifications: false,
       emailNotifications: false,
       notificationDaysBefore: 1,
@@ -380,7 +378,6 @@ describe("onboardingChoicesFromUserDoc", () => {
 describe("onboardingChoicesToWrite", () => {
   it("writes what the student chose", () => {
     const choices = {
-      institution: "University of Guelph",
       hasConsentedToNotifications: true,
       emailNotifications: true,
       notificationDaysBefore: 14,
@@ -402,7 +399,6 @@ describe("onboardingChoicesToWrite", () => {
 
   it("writes the defaults, notifications off, for choices never made", () => {
     expect(onboardingChoicesToWrite({})).toEqual({
-      institution: "",
       hasConsentedToNotifications: false,
       emailNotifications: false,
       notificationDaysBefore: 1,
