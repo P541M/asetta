@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCloseOnBack } from "./useCloseOnBack";
 
 const FOCUSABLE =
   'a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])';
@@ -12,7 +13,8 @@ function openerOf(active: Element | null): Element | null {
 
 /**
  * Keeps the keyboard in an open dialog: it starts inside, Tab goes around, Escape closes, and
- * closing gives the focus back to what opened it. The dialog element needs `tabIndex={-1}`.
+ * closing gives the focus back to what opened it. Back closes it too. The dialog element needs
+ * `tabIndex={-1}`.
  */
 export function useDialogFocus(
   dialog: RefObject<HTMLElement | null>,
@@ -35,6 +37,8 @@ export function useDialogFocus(
   useEffect(() => {
     close.current = onClose;
   });
+
+  useCloseOnBack(onClose, isOpen);
 
   useEffect(() => {
     const element = dialog.current;

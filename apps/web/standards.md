@@ -831,6 +831,8 @@ never duplicated into component state (duplicating it caused a flicker on switch
   with it before the shallow route lands, so a course opened from another tab never shows the list
   of courses first. Its target comes from the course-preferences listener (`useCourseColors`, which
   the panel's spinner waits for), never a read of its own.
+- **Back goes to where the student just was.** Opening a tab or a course adds a history entry
+  (`go` in `TabContext`, `router.push`); choosing what is already open adds none.
 - **A grade is a percentage** (founder call): no letter and no GPA, since scales differ by school
   and country.
 - **The Overview** (`OverviewTab`, `components/overview/`) is two columns on a wide panel
@@ -955,8 +957,10 @@ never duplicated into component state (duplicating it caused a flicker on switch
   Auto-focus the create input only when the list is empty.
 - **A dialog keeps the keyboard** (`hooks/useDialogFocus.ts`): it opens with the focus inside, Tab goes
   around, Escape closes, and the focus goes back to what opened it, or to the menu's button when a
-  menu item opened it (the item is gone by then). Every dialog has it; pass `isOpen` when the dialog
-  stays mounted while closed, which also keeps it from reading `document` on the server.
+  menu item opened it (the item is gone by then). Back and Forward close an open dialog or menu
+  (`hooks/useCloseOnBack.ts`), because a hidden tab stays mounted. Every dialog has it; pass `isOpen`
+  when the dialog stays mounted while closed, which also keeps it from reading `document` on the
+  server.
 - A dialog that can grow past the window (a form in `DayDialog`) scrolls inside itself
   (`max-h-[calc(100dvh-2rem)] overflow-y-auto`), so its buttons are never out of reach.
 - Menus are above dialogs (`z-200` over `z-150`), since a dialog can hold one.

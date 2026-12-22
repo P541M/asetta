@@ -38,14 +38,26 @@ function courseFromQuery(query: ParsedUrlQuery): string | null {
 }
 
 /** Where the dashboard is: the open tab, and the course whose page is open inside Courses. */
-interface Place {
+export interface Place {
   tab: TabType;
   course: string | null;
 }
 
-function placeFromUrl(query: ParsedUrlQuery, pathname: string): Place {
+export function placeFromUrl(query: ParsedUrlQuery, pathname: string): Place {
   const tab = tabFromUrl(query, pathname);
   return { tab, course: tab === "courses" ? courseFromQuery(query) : null };
+}
+
+export const isSamePlace = (a: Place, b: Place): boolean =>
+  a.tab === b.tab && a.course === b.course;
+
+/** The query that opens a place, keeping whatever else the address holds. */
+export function queryForPlace(query: ParsedUrlQuery, { tab, course }: Place): ParsedUrlQuery {
+  const next: ParsedUrlQuery = { ...query, tab };
+  // Any move leaves a course's page, unless it opens one
+  delete next.course;
+  if (course !== null) next.course = encodeURIComponent(course);
+  return next;
 }
 
 export const TabProvider = ({ children }: { children: React.ReactNode }) => {
@@ -63,21 +75,22 @@ export const TabProvider = ({ children }: { children: React.ReactNode }) => {
   // The tab and the course change together, before the shallow route lands: read from the URL
   // alone, a course opened from another tab would show the list of courses until it did
   const go = useCallback(
-    (tab: TabType, courseName: string | null) => {
-      setPlace({ tab, course: courseName });
-      const query: ParsedUrlQuery = { ...router.query, tab };
-      // Any move leaves a course's page, unless it opens one
-      delete query.course;
-      if (courseName !== null) query.course = encodeURIComponent(courseName);
-      router.replace({ pathname: router.asPath.split("?")[0], query }, undefined, {
-        shallow: true,
-      });
+    (next: Place) => {
+      // Compared with the place, not the address: one place has several addresses
+      // (/overview, ?tab=overview), and the address is behind until the route lands
+      if (isSamePlace(next, place)) return;
+      setPlace(next);
+      router.push(
+        { pathname: router.asPath.split("?")[0], query: queryForPlace(router.query, next) },
+        undefined,
+        { shallow: true },
+      );
     },
-    [router],
+    [router, place],
   );
 
-  const setActiveTab = useCallback((tab: TabType) => go(tab, null), [go]);
-  const openCourse = useCallback((courseName: string) => go("courses", courseName), [go]);
+  const setActiveTab = useCallback((tab: TabType) => go({ tab, course: null }), [go]);
+  const openCourse = useCallback((course: string) => go({ tab: "courses", course }), [go]);
   const { tab: activeTab, course: activeCourse } = place;
 
   // Memoized so context consumers only re-render when what they read changes
