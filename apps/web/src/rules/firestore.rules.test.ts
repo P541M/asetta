@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { mergeCoursePreferences } from "../utils/coursePreferences";
 import { restorableAssessment } from "../utils/restoreAssessment";
 import { sampleDocs } from "../../scripts/sample-student.mjs";
 import { deleteApp, initializeApp, type FirebaseApp } from "firebase/app";
@@ -19,6 +20,7 @@ import {
   getDoc,
   getDocs,
   getFirestore,
+  limit,
   orderBy,
   query,
   serverTimestamp,
@@ -609,6 +611,29 @@ describe("users/{uid}/semesters/{semesterId}/coursePreferences/{prefsId}", () =>
     await setDoc(ref, { targetGrade: 0 }, { merge: true });
   });
 
+  /** The rename's reads and batch (useCourseRename renameCourse); each name comes with its doc ID. */
+  async function renameCourse(
+    db: Firestore,
+    uid: string,
+    semesterId: string,
+    from: { name: string; id: string },
+    to: { name: string; id: string },
+  ) {
+    const assessments = collection(db, "users", uid, "semesters", semesterId, "assessments");
+    const [matches, sameName, oldPrefs, newPrefs] = await Promise.all([
+      getDocs(query(assessments, where("courseName", "==", from.name))),
+      getDocs(query(assessments, where("courseName", "==", to.name), limit(1))),
+      getDoc(prefsRef(db, uid, semesterId, from.id)),
+      getDoc(prefsRef(db, uid, semesterId, to.id)),
+    ]);
+    const batch = writeBatch(db);
+    matches.forEach((snapshot) => batch.update(snapshot.ref, { courseName: to.name }));
+    const existing = sameName.empty ? undefined : newPrefs.data();
+    batch.set(newPrefs.ref, mergeCoursePreferences(existing, oldPrefs.data()!));
+    batch.delete(oldPrefs.ref);
+    await batch.commit();
+  }
+
   it("allows a course rename: assessments and the preferences move (useCourseRename)", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
@@ -617,19 +642,41 @@ describe("users/{uid}/semesters/{semesterId}/coursePreferences/{prefsId}", () =>
       .doc(`users/${uid}/semesters/${semesterId}/coursePreferences/MATH 2050`)
       .set({ color: "#2563EB", targetGrade: 75 });
 
-    const batch = writeBatch(db);
-    const matches = await getDocs(
-      query(
-        collection(db, "users", uid, "semesters", semesterId, "assessments"),
-        where("courseName", "==", "MATH 2050"),
-      ),
+    await renameCourse(
+      db,
+      uid,
+      semesterId,
+      { name: "MATH 2050", id: "MATH 2050" },
+      { name: "MATH/STAT 2050", id: "%MATH%2FSTAT 2050" },
     );
-    matches.forEach((snapshot) => batch.update(snapshot.ref, { courseName: "MATH/STAT 2050" }));
-    const oldPrefs = await getDoc(prefsRef(db, uid, semesterId, "MATH 2050"));
-    const { color, targetGrade } = oldPrefs.data()!;
-    batch.set(prefsRef(db, uid, semesterId, "%MATH%2FSTAT 2050"), { color, targetGrade });
-    batch.delete(oldPrefs.ref);
-    await batch.commit();
+  });
+
+  it("allows a rename to a course that exists, which keeps its own values (useCourseRename)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    await seedAssessment(uid, semesterId, { courseName: "MATH 2050" });
+    await seedAssessment(uid, semesterId, { courseName: "STAT 2050" });
+    await admin
+      .doc(`users/${uid}/semesters/${semesterId}/coursePreferences/MATH 2050`)
+      .set({ color: "#2563EB", targetGrade: 75 });
+    await admin
+      .doc(`users/${uid}/semesters/${semesterId}/coursePreferences/STAT 2050`)
+      .set({ color: "#B45309" });
+
+    await renameCourse(
+      db,
+      uid,
+      semesterId,
+      { name: "MATH 2050", id: "MATH 2050" },
+      { name: "STAT 2050", id: "STAT 2050" },
+    );
+
+    const [oldSnap, newSnap] = await Promise.all([
+      admin.doc(`users/${uid}/semesters/${semesterId}/coursePreferences/MATH 2050`).get(),
+      admin.doc(`users/${uid}/semesters/${semesterId}/coursePreferences/STAT 2050`).get(),
+    ]);
+    expect(oldSnap.exists).toBe(false);
+    expect(newSnap.data()).toEqual({ color: "#B45309", targetGrade: 75 });
   });
 
   it("allows the rename's empty doc, when the old one held no valid value", async () => {

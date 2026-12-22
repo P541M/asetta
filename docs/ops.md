@@ -493,11 +493,11 @@ The latest numbers to compare a change against. Update the ones a change moves.
 
 - **Page sizes** (`npm run build`, `apps/web`, Next 15.5.31, 2026-12-22): First Load JS shared by every
   page 157 kB; `/login` 168 kB, `/register` 168, `/reset-password` 166, `/confirm-email` 163, `/404`
-  158, `/dashboard` 146, `/dashboard/*` and `/dashboard/[semester]/*` 276 (the Overview's route
-  included), `/settings` 284, `/onboarding` 271. A dashboard fetches the other tabs after first paint
+  158, `/dashboard` 146, `/dashboard/*` and `/dashboard/[semester]/*` 277 (the Overview's route
+  included), `/settings` 285, `/onboarding` 271. A dashboard fetches the other tabs after first paint
   and the semester drag list when its menu opens.
-- **Tests** (2026-12-22): 55 suites, 1,389 tests in each of the two time zones (2,778 in all). The rules
-  suite has 47 cases.
+- **Tests** (2026-12-22): 57 suites, 1,407 tests in each of the two time zones (2,814 in all). The rules
+  suite has 48 cases.
 - **`npm audit --omit=dev`** (2026-12-21): 6 vulnerabilities (5 high, 1 moderate), and the same 6 with
   dev dependencies. Dependabot: 6 open alerts (3 high, 2 medium, 1 low). "Dependencies and `npm audit`"
   says why each stays.
