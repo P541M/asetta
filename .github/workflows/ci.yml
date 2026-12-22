@@ -45,6 +45,14 @@ jobs:
       - name: Check copy (no em dash or emoji)
         run: npm run check:copy
 
+      # For information only: about 300 lines is where standards.md says to split a file.
+      - name: List files over 300 lines (web)
+        run: |
+          git ls-files -z 'apps/web/src/*.ts' 'apps/web/src/*.tsx' \
+            | xargs -0 wc -l \
+            | awk '$1 > 300 && $2 != "total" && $2 !~ /\.test\.ts$/' \
+            | sort -rn
+
       - name: Typecheck (web + landing)
         run: npm run typecheck
 

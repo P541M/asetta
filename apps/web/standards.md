@@ -18,11 +18,14 @@ All new code follows these.
 - **Pages are thin.** Files in `src/pages/` wire routing to components; they contain no business
   logic beyond auth/redirect glue.
 - **Components own markup, hooks own data.** Firestore reads/writes live in `src/hooks/` (client)
-  or `src/lib/` (server/API); components receive data and callbacks.
+  or `src/lib/` (server/API); components receive data and callbacks. ESLint stops `components/`,
+  `contexts/` and `pages/` (except `pages/api/`) from importing Firestore, `lib/firestore` or
+  `lib/firebaseUtils`; type-only imports are fine.
 - **One responsibility per file; ~300 lines is the smell threshold.** When a component grows past
   it, split into a folder: `ComponentName.tsx` stays the public coordinator, subparts live in a
   same-named folder (see `tables/assessments/`, `assessment/semester-tabs/`,
-  `assessment/grade-calculator/`, `components/auth/`).
+  `assessment/grade-calculator/`, `components/auth/`). CI lists the platform's source files over
+  300 lines, without failing.
 - **The user doc is read once, live.** `hooks/useUserDoc.ts` keeps one `onSnapshot` on
   `users/{uid}` for the session (`hooks/userDocListener.ts`, which it loads on sign-in; see the
   next rule), and `AuthContext` derives the profile, display preferences, notification settings,
