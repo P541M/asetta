@@ -5,6 +5,7 @@ import LegalPage, {
   QuickSummary,
   type LegalSectionData,
 } from "@/components/LegalPage";
+import TextLink from "@/components/TextLink";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 const SECTIONS: LegalSectionData[] = [
@@ -18,6 +19,15 @@ const SECTIONS: LegalSectionData[] = [
           Protection and Electronic Documents Act (PIPEDA) and the Copyright Act of Canada.
         </p>
         <p>Asetta is for post-secondary students. You must be at least 18 years old to use it.</p>
+        <p>
+          Uploading course outlines isn't offered in the European Economic Area, Switzerland, the
+          United Kingdom, or any place missing from{" "}
+          <TextLink href="https://aistudio.google.com/docs/available-regions">
+            Google's list of where Gemini is available
+          </TextLink>
+          , because of Google's terms for the AI that reads them. If you're in one of those places,
+          don't upload outlines. You can add your assessments by hand and use the rest of Asetta.
+        </p>
       </>
     ),
   },
