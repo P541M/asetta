@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { NAV_LINKS, REGISTER_URL } from "@/lib/site";
 import { useScrollLock } from "@/hooks/useScrollLock";
@@ -15,16 +15,22 @@ const linkClasses = (active: boolean) =>
     active ? "text-ink" : "text-muted hover:bg-fill hover:text-ink",
   );
 
+interface HeaderProps {
+  /** Held by `Layout`, which makes the rest of the page inert while the menu is open. */
+  menuOpen: boolean;
+  onMenuOpenChange: (open: boolean) => void;
+}
+
 /**
  * The fixed bar: the logo and the pages on the left, one "Try Asetta" on the right (Log in is in
  * the footer, and on the sign-up page it leads to). It is white and gains a soft shadow, not a
  * border, once the page scrolls. Below `md` the pages move into a sheet under the bar and the
  * button stays in it.
  */
-export default function Header() {
+export default function Header({ menuOpen, onMenuOpenChange }: HeaderProps) {
   const router = useRouter();
   const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   useScrollLock(menuOpen);
   useEffect(() => pauseSmoothScroll(menuOpen), [menuOpen]);
 
@@ -39,17 +45,27 @@ export default function Header() {
 
   useEffect(() => {
     if (!menuOpen) return;
-    const close = () => setMenuOpen(false);
+    const close = () => onMenuOpenChange(false);
     const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") close();
+      if (event.key !== "Escape") return;
+      close();
+      menuButton.current?.focus();
     };
+    // Tailwind's `md`, where CSS hides the menu: left open, it would keep the page locked and inert
+    const desktop = window.matchMedia("(min-width: 48rem)");
+
     document.addEventListener("keydown", handleEscape);
+    desktop.addEventListener("change", close);
     router.events.on("routeChangeStart", close);
+    // A link to the current page without its hash changes only the hash, not the route
+    router.events.on("hashChangeStart", close);
     return () => {
       document.removeEventListener("keydown", handleEscape);
+      desktop.removeEventListener("change", close);
       router.events.off("routeChangeStart", close);
+      router.events.off("hashChangeStart", close);
     };
-  }, [menuOpen, router.events]);
+  }, [menuOpen, onMenuOpenChange, router.events]);
 
   return (
     <header
@@ -79,11 +95,12 @@ export default function Header() {
         </ButtonLink>
 
         <button
+          ref={menuButton}
           type="button"
           aria-label={menuOpen ? "Close menu" : "Open menu"}
           aria-expanded={menuOpen}
           aria-controls="mobile-menu"
-          onClick={() => setMenuOpen((open) => !open)}
+          onClick={() => onMenuOpenChange(!menuOpen)}
           className="-mr-2 -ml-3 flex size-11 items-center justify-center rounded-control text-ink transition-colors duration-150 hover:bg-fill md:hidden"
         >
           {menuOpen ? <CloseIcon className="size-5" /> : <MenuIcon className="size-5" />}
