@@ -443,6 +443,29 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     await batch.commit();
   });
 
+  it("changes none of the rows when one update in a status batch is refused", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const first = await seedAssessment(uid, semesterId, { status: "Not started" });
+    const second = await seedAssessment(uid, semesterId, { status: "Not started" });
+    const batch = writeBatch(db);
+    batch.update(assessmentRef(db, uid, semesterId, first), {
+      status: "Submitted",
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(assessmentRef(db, uid, semesterId, second), {
+      status: "Done",
+      updatedAt: serverTimestamp(),
+    });
+    await expectDenied(batch.commit());
+    const [firstSnap, secondSnap] = await Promise.all([
+      admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${first}`).get(),
+      admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${second}`).get(),
+    ]);
+    expect(firstSnap.get("status")).toBe("Not started");
+    expect(secondSnap.get("status")).toBe("Not started");
+  });
+
   it("allows the edit row's save, which clears the review flag (useAssessmentWrites)", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);

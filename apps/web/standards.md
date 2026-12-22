@@ -683,6 +683,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   name or the course (`matchesSearch`). It isn't kept, so nobody comes back to a half-empty list.
 - **Bulk actions touch only the rows on screen.** A selected row that a search or the filter hides is
   left alone, and is selected again once it shows.
+- **The list renders the live data** (`withLocalChanges` in `utils/assessmentRows.ts`), with only a
+  pending delete and a just-closed note laid over it. A refused status save (one row or a batch)
+  says so above the list, keeping the selection so Confirm tries again.
 - **Phones select on request**: a card shows its checkbox only after "Select" over the list, which
   turns into "Select all" and "Done". A wide screen keeps its checkbox column.
 - **Finished work folds away** (`isFinishedEarlier`): with the list in date order, showing everything

@@ -1,36 +1,28 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { ChevronDown, CloudUpload } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CircleAlert } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
-import { useTab } from "../../contexts/TabContext";
 import { useAssessmentWrites } from "../../hooks/useAssessmentWrites";
 import { useNow } from "../../hooks/useNow";
+import { useUndoableDelete } from "../../hooks/useUndoableDelete";
 import { getDaysUntil } from "../../utils/dateUtils";
 import { Assessment, AssessmentStatus, AssessmentsTableProps } from "../../types/assessment";
+import { arrangeRows, withLocalChanges, type ClosedNote } from "../../utils/assessmentRows";
 import { coursesForEdit } from "../../utils/courseSuggestions";
-import {
-  arrangeAssessments,
-  matchesAssessmentFilter,
-  matchesSearch,
-  isFinishedEarlier,
-} from "../../utils/semesterAssessments";
 import { resolveCourseColor } from "../../constants/courseColors";
 import { isCompletedStatus } from "../../constants/assessment";
-import UndoNotice from "../ui/UndoNotice";
-import { useUndoableDelete } from "../../hooks/useUndoableDelete";
-import { Button } from "../ui/button";
-import EmptyState from "../ui/EmptyState";
+import { Alert, AlertDescription } from "../ui/alert";
 import PanelHeader from "../ui/PanelHeader";
 import SearchField from "../ui/SearchField";
-import BulkActionsBar from "./assessments/BulkActionsBar";
-import GroupHeader from "./assessments/GroupHeader";
-import ViewMenu from "./assessments/ViewMenu";
-import AssessmentRow from "./assessments/AssessmentRow";
+import UndoNotice from "../ui/UndoNotice";
 import AssessmentEditForm from "./assessments/AssessmentEditForm";
-
-// Fewer finished assessments than this stay in the list
-const FOLD_AT = 3;
+import AssessmentRow from "./assessments/AssessmentRow";
+import BulkActionsBar from "./assessments/BulkActionsBar";
+import EarlierToggle from "./assessments/EarlierToggle";
+import GroupHeader from "./assessments/GroupHeader";
+import NoRows from "./assessments/NoRows";
+import { useRowSelection } from "./assessments/useRowSelection";
+import ViewMenu from "./assessments/ViewMenu";
 
 const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   assessments,
@@ -40,32 +32,19 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   courseColors,
   settings,
 }) => {
-  const { user, displayPreferences } = useAuth();
-  const { setActiveTab } = useTab();
-  const [localAssessments, setLocalAssessments] = useState<Assessment[]>(assessments);
-
-  useEffect(() => {
-    setLocalAssessments(assessments);
-  }, [assessments]);
+  const { displayPreferences } = useAuth();
   const { saveEdit, saveStatus, saveStatuses } = useAssessmentWrites(semesterId);
+  const { notice, deletingIds, remove, undo, dismiss } = useUndoableDelete(semesterId);
   const { filter, setFilter, sort, setSort, search, setSearch } = settings;
-  // Phones show a checkbox on each card only once the student asks to select
-  const [isSelecting, setIsSelecting] = useState(false);
-  const [showEarlier, setShowEarlier] = useState(false);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const { showDaysTillDue, showWeight, showNotes } = displayPreferences;
   const now = useNow();
+  const [showEarlier, setShowEarlier] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
-  const { notice: deleteNotice, remove, undo, dismiss } = useUndoableDelete(semesterId);
-  const [showBulkStatusUpdate, setShowBulkStatusUpdate] = useState(false);
-  const [selectedStatus, setSelectedStatus] = useState<string>("");
-
-  const getDaysTillDue = (dueDate: string, dueTime: string, status: string): number | null => {
-    if (isCompletedStatus(status)) return null;
-
-    return getDaysUntil(dueDate, dueTime, now);
-  };
+  const [closedNote, setClosedNote] = useState<ClosedNote | null>(null);
+  const [bulkStatus, setBulkStatus] = useState<AssessmentStatus | null>(null);
+  // How many statuses the last refused save held; 0 when it went through
+  const [unsavedCount, setUnsavedCount] = useState(0);
 
   // No sort by what the rows don't show
   const hiddenSorts = showWeight ? [] : ["weight"];
@@ -75,73 +54,45 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   const columns = { showCourse: activeSort !== "course", showWeight };
   const colorOf = (courseName: string) => resolveCourseColor(courseColors[courseName], courseName);
 
-  const groups = useMemo(
-    () =>
-      arrangeAssessments(
-        localAssessments.filter(
-          (assessment) =>
-            // A save clears needsReview before the server answers, and the form must outlast that.
-            (editingId !== null && assessment.id === editingId) ||
-            (matchesAssessmentFilter(assessment, filter, now) && matchesSearch(assessment, search)),
-        ),
-        activeSort,
-      ),
-    [localAssessments, editingId, filter, search, now, activeSort],
+  const current = useMemo(
+    () => withLocalChanges(assessments, deletingIds, closedNote),
+    [assessments, deletingIds, closedNote],
   );
-  // Chronological order puts finished work on top as the term goes on, so it folds there
-  const earlier =
-    activeSort === "due" && filter === "all" && !search.trim()
-      ? groups.flatMap((group) => group.assessments).filter((a) => isFinishedEarlier(a, now))
-      : [];
-  const folds = earlier.length >= FOLD_AT;
-  const shownGroups =
-    folds && !showEarlier
-      ? groups.map((group) => ({
-          ...group,
-          assessments: group.assessments.filter((a) => !earlier.includes(a)),
-        }))
-      : groups;
-  const visibleIds = shownGroups.flatMap(({ assessments: rows }) =>
-    rows.map(({ id }) => id ?? "").filter(Boolean),
+  const { groups, earlierCount, visibleIds } = useMemo(
+    () => arrangeRows(current, { filter, search, sort: activeSort, editingId, showEarlier, now }),
+    [current, filter, search, activeSort, editingId, showEarlier, now],
   );
-  // Only what is on screen: a row a search or filter hides must not be deleted along
-  const selected = selectedRows.filter((id) => visibleIds.includes(id));
-  const showCheckboxes = isSelecting || selected.length > 0;
-  const allSelected = visibleIds.length > 0 && selected.length === visibleIds.length;
+  const selection = useRowSelection(visibleIds);
+  const { selected } = selection;
 
-  const handleStatusChange = async (assessmentId: string, newStatus: AssessmentStatus) => {
-    if (!user || !assessmentId) return;
-
-    setLocalAssessments((prev) =>
-      prev.map((assessment) =>
-        assessment.id === assessmentId ? { ...assessment, status: newStatus } : assessment,
-      ),
-    );
-
+  const handleStatusChange = async (assessmentId: string, status: AssessmentStatus) => {
+    setUnsavedCount(0);
     try {
-      await saveStatus(assessmentId, newStatus);
+      await saveStatus(assessmentId, status);
     } catch (error) {
       console.error("Error updating assessment status:", error);
-      setLocalAssessments(assessments);
+      setUnsavedCount(1);
+    }
+  };
+
+  // A refused batch changes nothing, so the rows stay selected and Confirm tries again
+  const handleBulkStatusUpdate = async () => {
+    if (!bulkStatus || selected.length === 0) return;
+    setUnsavedCount(0);
+    try {
+      await saveStatuses(selected, bulkStatus);
+      selection.clear();
+      setBulkStatus(null);
+    } catch (error) {
+      console.error("Error performing bulk status update:", error);
+      setUnsavedCount(selected.length);
     }
   };
 
   // Gone at once, with an undo in place of "Are you sure"
-  const handleDelete = async (toDelete: Assessment[]) => {
-    const ids = toDelete.map((assessment) => assessment.id);
-    setLocalAssessments((prev) => prev.filter((a) => !ids.includes(a.id)));
-    setSelectedRows((rows) => rows.filter((id) => !ids.includes(id)));
-    await remove(toDelete);
-  };
-
-  const toggleSelectAll = () => setSelectedRows(allSelected ? [] : visibleIds);
-
-  const toggleRowSelection = (id: string) => {
-    setSelectedRows(
-      selectedRows.includes(id)
-        ? selectedRows.filter((rowId) => rowId !== id)
-        : [...selectedRows, id],
-    );
+  const handleDelete = (toDelete: Assessment[]) => {
+    selection.drop(toDelete.map((assessment) => assessment.id ?? ""));
+    void remove(toDelete);
   };
 
   const handleEditClick = (assessment: Assessment) => {
@@ -164,38 +115,9 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
     target?.focus();
   };
 
-  // The listener shows the saved note a moment later; until then the row keeps what was typed
-  const handleNoteClose = (assessmentId: string | undefined, notes: string) => {
-    setLocalAssessments((prev) => prev.map((a) => (a.id === assessmentId ? { ...a, notes } : a)));
-    setOpenNoteId(null);
-  };
-
-  const handleBulkStatusUpdate = async (newStatus: AssessmentStatus) => {
-    if (!user || selected.length === 0) return;
-
-    try {
-      await saveStatuses(selected, newStatus);
-      setSelectedRows([]);
-      setShowBulkStatusUpdate(false);
-      setSelectedStatus("");
-    } catch (error) {
-      console.error("Error performing bulk status update:", error);
-    }
-  };
-
-  const handleStatusSelect = (status: string) => {
-    setSelectedStatus(status);
-    setShowBulkStatusUpdate(true);
-  };
-
-  const handleCancelStatusUpdate = () => {
-    setShowBulkStatusUpdate(false);
-    setSelectedStatus("");
-  };
-
   // A semester with nothing in it has nothing to search or filter, and its empty state leads to
   // the Add tab
-  const isEmpty = localAssessments.length === 0;
+  const isEmpty = current.length === 0;
 
   return (
     <div className="panel-body">
@@ -215,7 +137,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
               <ViewMenu
                 filter={filter}
                 onFilterChange={setFilter}
-                hasDatesToCheck={localAssessments.some((a) => a.needsReview)}
+                hasDatesToCheck={current.some((a) => a.needsReview)}
                 sorting={{ sort, onSortChange: setSort, hidden: hiddenSorts }}
               />
             </>
@@ -226,102 +148,77 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
       {/* Its own width, not the window's, decides between cards and columns (globals.css). The
           dialogs stay outside: a container would trap them. */}
       <div className="@container/list">
+        {unsavedCount > 0 && (
+          <Alert variant="destructive" className="mb-4">
+            <CircleAlert aria-hidden />
+            <AlertDescription>
+              {unsavedCount === 1
+                ? "The status wasn't saved. Try again."
+                : "The statuses weren't saved. Try again."}
+            </AlertDescription>
+          </Alert>
+        )}
         {selected.length > 0 && (
           <BulkActionsBar
             selectedCount={selected.length}
-            showBulkStatusUpdate={showBulkStatusUpdate}
-            selectedStatus={selectedStatus}
-            onStatusSelect={handleStatusSelect}
-            onConfirmStatusUpdate={() => handleBulkStatusUpdate(selectedStatus as AssessmentStatus)}
-            onCancelStatusUpdate={handleCancelStatusUpdate}
+            newStatus={bulkStatus}
+            onStatusSelect={setBulkStatus}
+            onConfirmStatusUpdate={handleBulkStatusUpdate}
+            onCancelStatusUpdate={() => {
+              setBulkStatus(null);
+              setUnsavedCount(0);
+            }}
             onDeleteSelected={() =>
-              handleDelete(localAssessments.filter((a) => selected.includes(a.id ?? "")))
+              handleDelete(current.filter((a) => selected.includes(a.id ?? "")))
             }
             onClearSelection={() => {
-              setSelectedRows([]);
-              setIsSelecting(false);
+              selection.clear();
+              selection.setIsSelecting(false);
+              setBulkStatus(null);
+              setUnsavedCount(0);
             }}
           />
         )}
 
         {groups.length === 0 ? (
-          isEmpty ? (
-            <EmptyState
-              title="No assessments yet"
-              description="Upload a course outline and every assessment in it is added for you."
-              action={
-                <Button type="button" onClick={() => setActiveTab("add")}>
-                  <CloudUpload aria-hidden />
-                  Upload an outline
-                </Button>
-              }
-            />
-          ) : (
-            <EmptyState
-              title="No assessments found"
-              description={
-                search.trim()
-                  ? `Nothing here matches "${search.trim()}".`
-                  : "Nothing matches the current filter."
-              }
-              action={
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => {
-                    setSearch("");
-                    setFilter("all");
-                  }}
-                >
-                  Show all
-                </Button>
-              }
-            />
-          )
+          <NoRows
+            isEmpty={isEmpty}
+            search={search}
+            onShowAll={() => {
+              setSearch("");
+              setFilter("all");
+            }}
+          />
         ) : (
           <div className="space-y-8">
-            {shownGroups.map(({ title: groupTitle, assessments: rows }, groupIndex) => (
-              <section key={groupTitle ?? "all"} className="space-y-2">
+            {groups.map(({ title, assessments: rows }, groupIndex) => (
+              <section key={title ?? "all"} className="space-y-2">
                 <GroupHeader
-                  title={groupTitle}
-                  courseColor={activeSort === "course" && groupTitle ? colorOf(groupTitle) : null}
+                  title={title}
+                  courseColor={activeSort === "course" && title ? colorOf(title) : null}
                   count={rows.length}
                   columns={columns}
                   selectAll={
                     groupIndex === 0
                       ? {
-                          checked: allSelected,
-                          onToggle: toggleSelectAll,
-                          isSelecting: showCheckboxes,
-                          onSelecting: setIsSelecting,
-                          onClear: () => setSelectedRows([]),
+                          checked: selection.allSelected,
+                          onToggle: selection.toggleAll,
+                          isSelecting: selection.showCheckboxes,
+                          onSelecting: selection.setIsSelecting,
+                          onClear: selection.clear,
                         }
                       : undefined
                   }
                 />
-                {groupIndex === 0 && folds && (
-                  <button
-                    type="button"
-                    aria-expanded={showEarlier}
-                    onClick={() => setShowEarlier(!showEarlier)}
-                    className="flex w-full items-center justify-between gap-3 rounded-card card-p-4 py-3 text-left text-muted-foreground outline-hidden transition-colors hover:bg-secondary/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {showEarlier
-                      ? "Hide the work finished before today"
-                      : `${earlier.length} finished before today`}
-                    <ChevronDown
-                      className={cn("size-4 shrink-0", showEarlier && "rotate-180")}
-                      aria-hidden
-                    />
-                  </button>
+                {groupIndex === 0 && earlierCount > 0 && (
+                  <EarlierToggle
+                    count={earlierCount}
+                    isOpen={showEarlier}
+                    onToggle={() => setShowEarlier(!showEarlier)}
+                  />
                 )}
-                {rows.map((assessment) => {
-                  const daysTillDue = getDaysTillDue(
-                    assessment.dueDate,
-                    assessment.dueTime,
-                    assessment.status,
-                  );
-                  return editingId === assessment.id ? (
+                {rows.map((assessment) =>
+                  editingId === assessment.id ? (
                     <AssessmentEditForm
                       key={`editing-${assessment.id}`}
                       assessment={assessment}
@@ -338,10 +235,14 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
                       semesterId={semesterId}
                       courseColor={columns.showCourse ? colorOf(assessment.courseName) : null}
                       now={now}
-                      daysTillDue={daysTillDue}
+                      daysTillDue={
+                        isCompletedStatus(assessment.status)
+                          ? null
+                          : getDaysUntil(assessment.dueDate, assessment.dueTime, now)
+                      }
                       isSelected={selected.includes(assessment.id || "")}
-                      onToggleSelect={() => toggleRowSelection(assessment.id || "")}
-                      showPhoneCheckbox={showCheckboxes}
+                      onToggleSelect={() => selection.toggle(assessment.id || "")}
+                      showPhoneCheckbox={selection.showCheckboxes}
                       columns={columns}
                       showDaysTillDue={showDaysTillDue}
                       showNotes={showNotes}
@@ -350,18 +251,23 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
                       }
                       isNoteOpen={openNoteId === assessment.id}
                       onNoteOpen={() => setOpenNoteId(assessment.id ?? null)}
-                      onNoteClose={(notes) => handleNoteClose(assessment.id, notes)}
+                      onNoteClose={(notes) => {
+                        if (assessment.id) {
+                          setClosedNote({ id: assessment.id, notes, over: assessments });
+                        }
+                        setOpenNoteId(null);
+                      }}
                       onEditClick={() => handleEditClick(assessment)}
                       onDeleteClick={() => handleDelete([assessment])}
                     />
-                  );
-                })}
+                  ),
+                )}
               </section>
             ))}
           </div>
         )}
       </div>
-      <UndoNotice notice={deleteNotice} onUndo={undo} onDismiss={dismiss} />
+      <UndoNotice notice={notice} onUndo={undo} onDismiss={dismiss} />
     </div>
   );
 };
