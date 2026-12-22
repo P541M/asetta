@@ -1,14 +1,16 @@
-import { Dispatch, SetStateAction } from "react";
 import type { TabType } from "../contexts/TabContext";
 import { Semester } from "./semester";
 
 export interface SemesterTabsProps {
   semesters: Semester[];
-  setSemesters: Dispatch<SetStateAction<Semester[]>>;
   activeSemester: Semester | null;
   isLoading: boolean;
+  /** The list couldn't be read, so an empty one doesn't mean there are none. */
+  failed: boolean;
   /** The tab another semester opens on. */
   tab: TabType;
+  /** Opens the Semesters dialog, which DashboardLayout holds. */
+  onManage: () => void;
   /** Hugging its name in the phone's bar, filling the sidebar, or an icon in its rail. */
   placement?: "bar" | "sidebar" | "rail";
 }

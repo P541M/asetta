@@ -2,12 +2,15 @@ import { useEffect } from "react";
 import { useRouter } from "next/router";
 import Head from "next/head";
 import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
+import { CircleAlert } from "lucide-react";
 import { useDashboardData } from "../../contexts/DashboardDataContext";
 import { useTab, TabType } from "../../contexts/TabContext";
 import type { PageWithLayout } from "../../types/page";
 import { getDashboardLayout } from "../layout/DashboardLayout";
 import DashboardPanel, { PanelHold, PanelLoading } from "../layout/DashboardPanel";
+import { Button } from "../ui/button";
 import ChunkLoading from "../ui/ChunkLoading";
+import EmptyState from "../ui/EmptyState";
 
 /* Each tab is its own chunk, so a dashboard page loads only the chrome up front. The open
    tab's chunk is fetched at mount, while auth and the Firestore reads are still loading, so it is
@@ -24,6 +27,22 @@ const TabLoading = (props: DynamicOptionsLoadingProps) => (
   <PanelHold>
     <ChunkLoading {...props} part="tab" />
   </PanelHold>
+);
+
+/** In place of every tab: without the list, each would say the student has nothing yet. */
+const SemestersError = () => (
+  <div role="alert">
+    <EmptyState
+      icon={CircleAlert}
+      title="Couldn't load your semesters"
+      description="Check your internet connection, then try again."
+      action={
+        <Button type="button" onClick={() => window.location.reload()}>
+          Try again
+        </Button>
+      }
+    />
+  </div>
 );
 
 // The tabs render only after the client has the user's data, never on the server. (next/dynamic
@@ -62,6 +81,8 @@ const UnifiedDashboardPage: PageWithLayout = () => {
       <DashboardPanel>
         {data === null ? (
           <PanelLoading />
+        ) : data.semestersFailed ? (
+          <SemestersError />
         ) : (
           /* The tab panels stay mounted (display-toggled) so their state survives switching and a
              tab opens with its data already loaded; memo keeps the hidden ones from re-rendering on
