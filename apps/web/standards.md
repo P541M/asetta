@@ -305,11 +305,14 @@ are what make Asetta look like Asetta and not a default shadcn app:
 - **Numeric fields that live-parse keep the raw string in the field while focused**
   (`ui/NumberField.tsx`): the parent owns parsed/clamped numbers,
   the field snaps to canonical on blur. Controlling an input with a value reformatted on
-  every keystroke ("12." re-rendering as "12") resets the caret. A keystroke that leaves no
-  number (an emptied field, "-", ".") saves nothing, so deleting a value to retype it never
-  writes 0; the field snaps back to the saved value on blur (`parsePercentInput` and
-  `weightEdit` in `utils/gradeCalculations.ts`). The mark field is the one where an emptied field
-  is an edit: it clears the mark, while "-" or "." still saves nothing (`applyMarkInput`). A
+  every keystroke ("12." re-rendering as "12") resets the caret. A percentage is read only by
+  `utils/numberInput.ts`, never `parseFloat` or `Number`: a comma is a decimal point, and text that
+  isn't all a number ("17/2", "12abc") is no number at all. Such text, or an emptied field, puts
+  back the value the field had when it was entered, taking back what a pause while typing already
+  saved, so deleting a value to retype it never writes 0 (`parsePercentInput`, `weightEdit` and
+  `revertedMark` in `utils/gradeCalculations.ts`). The mark field differs twice: emptying it is an
+  edit that clears the mark (`applyMarkInput`), and a fraction ("17/20") becomes its percentage when
+  the field is left, never before (`parseFractionInput`). A
   field whose save is a whole doc write with no debounce (the target grade) saves only when it is
   left, on blur or Enter (`NumberField`'s `onCommit`), and shows the typed value until then, so
   typing "72.5" writes once and the 8 on the way from "85" to empty is never saved. A reload or a

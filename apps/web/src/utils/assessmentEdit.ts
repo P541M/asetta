@@ -2,6 +2,7 @@ import { MAX_YEAR, MIN_YEAR } from "../lib/upload/normalize";
 import type { Assessment, AssessmentStatus } from "../types/assessment";
 import { validateCourseName } from "./courseName";
 import { matchingCourse } from "./courseSuggestions";
+import { parseNumberInput } from "./numberInput";
 
 /** The add or edit form as typed. The weight stays text, so "12." doesn't turn into "12" mid-word. */
 export interface EditValues {
@@ -67,8 +68,9 @@ export function checkEdit(
   }
   if (!values.dueTime) errors.dueTime = "Pick a time";
 
-  const weight = Number(values.weight);
   const isUntouched = original !== null && values.weight === String(original.weight);
+  const typedWeight = values.weight.trim() === "" ? 0 : parseNumberInput(values.weight);
+  const weight = isUntouched ? original.weight : (typedWeight ?? NaN);
   if (!isUntouched && !(weight >= 0 && weight <= 100)) {
     errors.weight = "Enter a weight from 0 to 100";
   }

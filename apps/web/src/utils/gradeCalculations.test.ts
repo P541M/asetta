@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeAssessment } from "@/test/assessments";
-import type { AssessmentStatus } from "@/types/assessment";
+import type { Assessment, AssessmentStatus } from "@/types/assessment";
 import {
   applyMarkInput,
   breakdownStatus,
@@ -11,6 +11,7 @@ import {
   earnedPoints,
   formatPercent,
   parsePercentInput,
+  revertedMark,
   pendingEdits,
   requiredGradeView,
   resolveTargetGrade,
@@ -187,13 +188,17 @@ describe("applyMarkInput", () => {
     ["12.", 12],
     ["0.5", 0.5],
     ["105", 105],
+    ["87,5", 87.5],
   ])("parses %s as %f, floored at 0 and with no cap (bonus marks)", (raw, mark) => {
     expect(applyMarkInput(course, "a1", raw)[0].mark).toBe(mark);
   });
 
-  it.each(["-", ".", "-.", " ", "abc"])("changes nothing for %j, which has no number", (raw) => {
-    expect(applyMarkInput(course, "a1", raw)).toBe(course);
-  });
+  it.each(["-", ".", "-.", " ", "abc", "17abc", "17/", "17/20", "17/0"])(
+    "changes nothing for %j, which isn't a number",
+    (raw) => {
+      expect(applyMarkInput(course, "a1", raw)).toBe(course);
+    },
+  );
 
   it("a stray '-' keeps a saved mark and its status", () => {
     const marked = applyMarkInput(course, "a1", "87.5");
@@ -217,6 +222,47 @@ describe("applyMarkInput", () => {
     const marked = applyMarkInput([notStarted(20)], "a1", "90");
     expect(computeCurrentGrade(marked)).toBeCloseTo(90);
     expect(computeCurrentGrade(applyMarkInput(marked, "a1", ""))).toBeNull();
+  });
+});
+
+describe("revertedMark", () => {
+  /** The row after each text the mark field held in turn, as the grades tab applies them. */
+  const typeMark = (before: Assessment, texts: string[]) =>
+    texts.reduce((row, raw) => {
+      const [marked] = applyMarkInput([row], "a1", raw);
+      return marked === row ? { ...row, ...revertedMark(row, before) } : marked;
+    }, before);
+
+  const unmarked = makeAssessment({ id: "a1", status: "Not started", mark: null, weight: 20 });
+  const marked = makeAssessment({ id: "a1", status: "Missed", mark: 70, weight: 20 });
+
+  it("typing 17/20 leaves no 17 and no Submitted behind on the way", () => {
+    expect(typeMark(unmarked, ["1", "17"])).toMatchObject({ mark: 17, status: "Submitted" });
+    for (const texts of [
+      ["1", "17", "17/"],
+      ["1", "17", "17/", "17/2"],
+      ["1", "17", "17/", "17/2", "17/20"],
+    ]) {
+      expect(typeMark(unmarked, texts)).toMatchObject({ mark: null, status: "Not started" });
+    }
+  });
+
+  it("text that stops being a number brings back the mark the field had", () => {
+    expect(typeMark(marked, ["", "8", "8x"])).toMatchObject({ mark: 70, status: "Missed" });
+    expect(typeMark(marked, ["", "17", "17/", "17/0"])).toMatchObject({ mark: 70 });
+  });
+
+  it("keeps a weight edited since", () => {
+    expect(revertedMark({ ...marked, mark: 8, weight: 25 }, marked)).toEqual({
+      mark: 70,
+      weight: 25,
+      status: "Missed",
+    });
+  });
+
+  it("saves nothing when the mark never changed", () => {
+    expect(revertedMark(marked, marked)).toBeNull();
+    expect(revertedMark(unmarked, { ...unmarked, mark: undefined })).toBeNull();
   });
 });
 
@@ -288,6 +334,7 @@ describe("parsePercentInput", () => {
   it.each([
     ["85", 85],
     ["72.5", 72.5],
+    ["72,5", 72.5],
     ["85.", 85],
     ["0", 0],
     ["100", 100],
@@ -295,7 +342,7 @@ describe("parsePercentInput", () => {
     expect(parsePercentInput(raw)).toBe(target);
   });
 
-  it.each(["", "  ", "-", ".", "abc"])(
+  it.each(["", "  ", "-", ".", "abc", "85abc", "17/", "17/20"])(
     "gives nothing to save for %j, so the saved target stays",
     (raw) => {
       expect(parsePercentInput(raw)).toBeNull();

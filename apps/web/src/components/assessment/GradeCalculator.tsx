@@ -11,10 +11,12 @@ import {
   earnedPoints,
   GradeEdit,
   pendingEdits,
+  revertedMark,
   targetToSave,
   weightEdit,
   withEdits,
 } from "../../utils/gradeCalculations";
+import { parseFractionInput } from "../../utils/numberInput";
 import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription } from "../ui/alert";
 import EmptyState from "../ui/EmptyState";
@@ -77,14 +79,26 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   );
 
   const saveEdit = (assessmentId: string, edit: GradeEdit) => {
-    setEdits((current) => ({ ...current, [assessmentId]: edit }));
+    // An edit back to what the live data shows isn't kept: no save of it would bring news to drop it
+    setEdits((current) => pendingEdits({ ...current, [assessmentId]: edit }, semesterAssessments));
     queueSave(assessmentId, edit);
+  };
+
+  // The row as it was when its mark or weight field was entered, for text that turns out not to be
+  // a number: the live data can't say, since a pause while typing saves what is there so far
+  const rowBefore = useRef<Assessment | null>(null);
+  const handleFieldEnter = (assessmentId: string) => {
+    rowBefore.current = assessments.find((assessment) => assessment.id === assessmentId) ?? null;
   };
 
   const handleMarkChange = (assessmentId: string, value: string) => {
     const marked = applyMarkInput(assessments, assessmentId, value);
-    // Text with no number changes nothing, so nothing is queued
-    if (marked === assessments) return;
+    if (marked === assessments) {
+      const shown = assessments.find((assessment) => assessment.id === assessmentId);
+      const edit = shown && rowBefore.current ? revertedMark(shown, rowBefore.current) : null;
+      if (edit) saveEdit(assessmentId, edit);
+      return;
+    }
     const edited = marked.find((assessment) => assessment.id === assessmentId);
     if (edited?.id) {
       saveEdit(edited.id, {
@@ -95,10 +109,15 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
     }
   };
 
+  const handleMarkCommit = (assessmentId: string, value: string) => {
+    const mark = parseFractionInput(value);
+    if (mark !== null) handleMarkChange(assessmentId, String(mark));
+  };
+
   const handleWeightChange = (assessmentId: string, value: string) => {
     const edited = assessments.find((assessment) => assessment.id === assessmentId);
-    const saved = courseAssessments.find((assessment) => assessment.id === assessmentId);
-    const edit = edited && saved ? weightEdit(edited, value, saved.weight) : null;
+    const edit =
+      edited && rowBefore.current ? weightEdit(edited, value, rowBefore.current.weight) : null;
     if (edited?.id && edit) saveEdit(edited.id, edit);
   };
 
@@ -192,8 +211,10 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
 
       <AssessmentBreakdown
         assessments={assessments}
+        onFieldEnter={handleFieldEnter}
         onWeightChange={handleWeightChange}
         onMarkChange={handleMarkChange}
+        onMarkCommit={handleMarkCommit}
       />
     </div>
   );
