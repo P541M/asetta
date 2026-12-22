@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { getAdmin } from "../../lib/firebase-admin";
+import { tokenCheckFailure } from "../../lib/tokenCheck";
 import { sendWelcomeEmail } from "../../lib/email";
 
 const MAX_NAME_LENGTH = 100;
@@ -40,8 +41,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       email_verified: emailVerified,
       name: tokenName,
     } = await getAuth(adminApp).verifyIdToken(authHeader.slice(7)));
-  } catch {
-    return res.status(401).json({ error: "Invalid authentication token" });
+  } catch (error) {
+    const { status, message } = tokenCheckFailure("Welcome email", error);
+    return res.status(status).json({ error: message });
   }
 
   // The recipient is always the signed-in account's own address; any email in the body is ignored.

@@ -1,6 +1,7 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import type { Fields, Files } from "formidable";
 import { getAdmin } from "../../lib/firebase-admin";
+import { tokenCheckFailure } from "../../lib/tokenCheck";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { alreadyThereText, newAssessments } from "../../lib/upload/alreadyThere";
@@ -58,8 +59,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     const adminApp = await getAdmin();
     try {
       userId = (await getAuth(adminApp).verifyIdToken(authHeader.slice(7))).uid;
-    } catch {
-      return res.status(401).json({ success: false, error: "Invalid authentication token" });
+    } catch (error) {
+      const { status, message } = tokenCheckFailure("Upload", error);
+      return res.status(status).json({ success: false, error: message });
     }
 
     let fields: Fields;
