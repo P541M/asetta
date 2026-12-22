@@ -1,6 +1,5 @@
 import { User, signOut } from "firebase/auth";
 import {
-  DocumentData,
   DocumentSnapshot,
   onSnapshot,
   serverTimestamp,
@@ -12,10 +11,11 @@ import { getUserDocRef } from "../lib/firestore";
 import { devError } from "../utils/devLog";
 import { browserTimeZone } from "../utils/timeZone";
 import {
+  isSameUserDocUpdate,
   lastLoginToWrite,
   timeZoneToWrite,
-  UserDocError,
   userDocErrorKind,
+  UserDocUpdate,
 } from "../utils/userDoc";
 
 /**
@@ -83,11 +83,6 @@ async function bootstrapUserDoc(user: User, snapshot: DocumentSnapshot): Promise
   );
 }
 
-export interface UserDocUpdate {
-  data: DocumentData | undefined;
-  error: UserDocError | null;
-}
-
 /**
  * Listens to the signed-in user's doc and runs the sign-in writes on the server's first answer.
  *
@@ -102,6 +97,14 @@ export function listenToUserDoc(
   let bootstrapped = false;
   let createFailed = false;
   let existed = false;
+  let reported: UserDocUpdate | null = null;
+
+  // Each save is reported twice, and so are going offline and coming back
+  const report = (update: UserDocUpdate) => {
+    if (reported && isSameUserDocUpdate(reported, update)) return;
+    reported = update;
+    onUpdate(update);
+  };
 
   // Metadata changes too, so the server confirming what the cache showed still counts as its
   // first answer
@@ -120,10 +123,10 @@ export function listenToUserDoc(
         return;
       }
       if (!fromServer && !snapshot.exists()) {
-        onUpdate({ data: undefined, error: "offline" });
+        report({ data: undefined, error: "offline" });
         return;
       }
-      onUpdate({ data: snapshot.data(), error: null });
+      report({ data: snapshot.data(), error: null });
 
       if (bootstrapped || !fromServer) return;
       bootstrapped = true;
@@ -132,13 +135,13 @@ export function listenToUserDoc(
         // Without its doc the account can't work; a skipped lastLogin or zone write can wait
         if (!snapshot.exists()) {
           createFailed = true;
-          onUpdate({ data: undefined, error: userDocErrorKind(error) });
+          report({ data: undefined, error: userDocErrorKind(error) });
         }
       });
     },
     (error) => {
       console.error("Could not load the user doc:", error);
-      onUpdate({ data: undefined, error: userDocErrorKind(error) });
+      report({ data: undefined, error: userDocErrorKind(error) });
     },
   );
 }

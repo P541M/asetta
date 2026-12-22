@@ -27,7 +27,9 @@ All new code follows these.
   `users/{uid}` for the session (`hooks/userDocListener.ts`, which it loads on sign-in; see the
   next rule), and `AuthContext` derives the profile, display preferences, notification settings,
   onboarding status and the choices onboarding starts from (`onboardingChoices`): read them from
-  `useAuth()`, never with a `getDoc` of your own. A page that routes by the doc waits for
+  `useAuth()`, never with a `getDoc` of your own. Any field a screen reads goes in `userDocValues`
+  (`utils/userDoc.ts`), because the listener drops reports that change nothing in it. A page that
+  routes by the doc waits for
   `loading` to end and then reads `onboardingStatus` (the sign-in pages through
   `hooks/useRedirectAfterAuth.ts`); a doc that couldn't be read has no status and goes to the
   dashboard, whose error screen shows it, never to onboarding. A form that starts from the doc
