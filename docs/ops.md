@@ -280,9 +280,7 @@ secret out of Preview too.
   replays every client write in the app plus writes the rules must refuse. Run it before every
   rules deploy; CI runs it on every pull request, and `npm test` leaves it out. Against an emulator that is already running,
   set `FIRESTORE_EMULATOR_HOST` and run `npx vitest run --config vitest.rules.config.ts` in
-  `apps/web`. On Windows with Oracle's Java the emulator outlives `emulators:exec`, and the next run
-  fails with "port taken": the `java` on the PATH is a launcher, and only it gets stopped. Stop the
-  emulator with `curl -X POST http://127.0.0.1:8080/shutdown` (`dev:local` does this itself).
+  `apps/web`.
 - Storage is unused and has no rules.
 
 ## Testing on the emulators
@@ -308,9 +306,7 @@ goes with it.
   In development the route also takes `?now=<ISO instant>` and runs as of that moment, so a script
   can walk through each zone's 9:30.
 - **Ports:** 3000, 9099 (Auth) and 8080 (Firestore), from `firebase.json`. `npm run test:rules` uses
-  8080 too, so stop one before starting the other. On Windows the rules suite can leave its
-  emulator running ([#66](https://github.com/P541M/asetta/issues/66)):
-  `curl -X POST http://127.0.0.1:8080/shutdown` stops it.
+  8080 too, so stop one before starting the other.
 - `npx` runs firebase-tools at a pinned version, because it isn't a dependency: 14 and later need the
   emulators' newer Java.
 
