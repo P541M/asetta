@@ -16,10 +16,9 @@ export const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 // Only `npm run dev:local` sets the host, and the NODE_ENV check drops this from every build.
-// `emulatorConfig` is set after the first run: connecting again on a hot reload would throw.
 // The SDK's warning bar is off because it covers the tab bar on a phone.
 const emulatorHost =
   process.env.NODE_ENV === "development" && process.env.NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST;
-if (emulatorHost && !auth.emulatorConfig) {
+if (emulatorHost) {
   connectAuthEmulator(auth, `http://${emulatorHost}`, { disableWarnings: true });
 }
