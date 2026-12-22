@@ -10,12 +10,29 @@ export function minimalPdf(lines: string[]): Buffer {
       "ET",
     )
     .join("\n");
+  return onePagePdf(
+    stream,
+    "/Font << /F1 5 0 R >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+  );
+}
+
+/** A one-page PDF as a scanner makes it: the page is a picture (here one gray pixel), with no text. */
+export const scannedPdf = (): Buffer =>
+  onePagePdf(
+    "q 612 0 0 792 0 0 cm /Im1 Do Q",
+    "/XObject << /Im1 5 0 R >>",
+    "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\n\x80\nendstream",
+  );
+
+/** One page that draws `stream` with object 5, which `resources` names. */
+function onePagePdf(stream: string, resources: string, object5: string): Buffer {
   const objects = [
     "<< /Type /Catalog /Pages 2 0 R >>",
     "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << ${resources} >> >>`,
     `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
-    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    object5,
   ];
   let pdf = "%PDF-1.4\n";
   const offsets: number[] = [];

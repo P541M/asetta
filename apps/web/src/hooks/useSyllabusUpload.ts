@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type React from "react";
 import { useAuth } from "../contexts/AuthContext";
-import { UploadStatus } from "../types/upload";
+import { UnreadFile, UploadStatus } from "../types/upload";
 import { RETRY_AFTER_SECONDS } from "../lib/upload/constants";
 import {
   failedUpload,
@@ -20,6 +20,7 @@ import {
 export function useSyllabusUpload(semesterId: string) {
   const { user } = useAuth();
   const [files, setFiles] = useState<File[]>([]);
+  const [leftOut, setLeftOut] = useState<UnreadFile[]>([]);
   const [pickError, setPickError] = useState("");
   const [uploading, setUploading] = useState(false);
   const [outcome, setOutcome] = useState<UploadOutcome | null>(null);
@@ -42,13 +43,17 @@ export function useSyllabusUpload(semesterId: string) {
     // A refused pick changes nothing else, so files a success already sent stay out of the list
     if ("error" in selection) {
       setPickError(selection.error);
-      if (selection.clearList) setFiles([]);
+      if (selection.clearList) {
+        setFiles([]);
+        setLeftOut([]);
+      }
       return;
     }
     // New files start over, whatever the last upload ended in
     setOutcome(null);
     setPickError("");
     setFiles(selection.files);
+    setLeftOut(selection.leftOut);
   };
 
   const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -105,6 +110,7 @@ export function useSyllabusUpload(semesterId: string) {
 
   const reset = () => {
     setFiles([]);
+    setLeftOut([]);
     setPickError("");
     setOutcome(null);
     setResultOpen(false);
@@ -112,13 +118,17 @@ export function useSyllabusUpload(semesterId: string) {
     setCopyrightAgreed(false);
   };
 
+  const result = outcome?.status === "success" ? outcome.result : null;
+
   return {
     files,
     status,
     canUpload,
-    message: outcome?.status === "success" ? outcome.message : "",
+    message: outcome?.status === "success" && result?.processedFiles ? outcome.message : "",
     error: pickError || (outcome && outcome.status !== "success" ? outcome.error : ""),
-    result: outcome?.status === "success" ? outcome.result : null,
+    result,
+    /** The picked files that added nothing or, before the upload, won't be sent. */
+    unreadFiles: [...(outcome?.unreadFiles ?? []), ...leftOut],
     resultOpen,
     retryAfter: outcome?.status === "rate_limited" ? outcome.retryAfter : RETRY_AFTER_SECONDS,
     limitModalOpen,

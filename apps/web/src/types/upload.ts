@@ -5,6 +5,17 @@ export interface UploadFormProps {
 export type UploadStatus =
   "idle" | "uploading" | "success" | "error" | "rate_limited" | "daily_quota_exceeded";
 
+/**
+ * Why a file added nothing: its pages hold no text, it couldn't be opened, reading or saving it
+ * failed on our side, or it wasn't a PDF and was never sent.
+ */
+export type UnreadReason = "no_text" | "damaged" | "try_again" | "not_pdf";
+
+export interface UnreadFile {
+  name: string;
+  reason: UnreadReason;
+}
+
 export interface ExtractionResult {
   processedFiles: number;
   /** Assessments added. */
@@ -17,6 +28,4 @@ export interface ExtractionResult {
     assessmentCount: number;
   }>;
   processingTime?: number;
-  /** Files that couldn't be read, and so added nothing. */
-  failedFiles?: number;
 }

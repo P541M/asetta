@@ -140,6 +140,11 @@ All new code follows these.
   stored date is only the upload day. Repeats inside one outline are all kept, so matching counts
   them. The check and the save share a transaction, because two files or requests can hold the same
   outline.
+- **A file that adds nothing is named, with why and what to do** (`forms/UnreadFilesNotice`, worded in
+  `lib/upload/unread.ts`): a PDF with no text (a scan), one that won't open, one we failed on, and a
+  picked file that isn't a PDF. It never stands in the semester as a made-up assessment, and an
+  upload nothing was read from is never shown as done. Only an outline that has text but no
+  assessments keeps a placeholder to review.
 
 ### API routes and server code
 

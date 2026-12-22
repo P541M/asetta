@@ -9,6 +9,7 @@ import {
   type ParsedUploadResponse,
 } from "./uploadClient";
 import { MAX_FILE_BYTES, MAX_FILES_PER_UPLOAD } from "./upload/constants";
+import type { UnreadFile } from "../types/upload";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -172,10 +173,14 @@ describe("pdfSelection", () => {
     expect(pdfSelection([])).toBeNull();
   });
 
-  it("keeps the PDFs of a mixed pick", () => {
+  it("keeps the PDFs of a mixed pick, and names the rest", () => {
     const a = pdf("a.pdf");
     const b = pdf("b.pdf");
-    expect(pdfSelection([a, docx("notes.docx"), b])).toEqual({ files: [a, b] });
+    expect(pdfSelection([a, docx("notes.docx"), b])).toEqual({
+      files: [a, b],
+      leftOut: [{ name: "notes.docx", reason: "not_pdf" }],
+    });
+    expect(pdfSelection([a])).toEqual({ files: [a], leftOut: [] });
   });
 
   it("refuses a pick with no PDF and keeps the list", () => {
@@ -206,6 +211,24 @@ describe("uploadOutcome", () => {
     expect(
       uploadOutcome(answer(200, { success: true, message: "Processed 1 file", data }), NOW),
     ).toEqual({ status: "success", message: "Processed 1 file", result: data });
+  });
+
+  it("keeps the files that weren't read, after a success and a refusal alike", () => {
+    const unreadFiles: UnreadFile[] = [{ name: "scan.pdf", reason: "no_text" }];
+    expect(uploadOutcome(answer(200, { success: true, data, unreadFiles }), NOW)).toMatchObject({
+      status: "success",
+      unreadFiles,
+    });
+    const refusals: [number, string][] = [
+      [429, "RATE_LIMITED"],
+      [429, "DAILY_QUOTA_EXCEEDED"],
+      [503, "EXTRACTION_UNAVAILABLE"],
+    ];
+    for (const [status, error] of refusals) {
+      expect(uploadOutcome(answer(status, { error, unreadFiles }), NOW)).toMatchObject({
+        unreadFiles,
+      });
+    }
   });
 
   it("reads a success without a summary or data as nothing extracted", () => {

@@ -11,3 +11,6 @@ import pdfParse from "pdf-parse/lib/pdf-parse.js";
 export async function pdfText(data: Buffer): Promise<string> {
   return (await pdfParse(new Uint8Array(data))).text;
 }
+
+/** Whether a PDF's text says anything: a scan's pages are pictures, and give only line breaks. */
+export const hasWords = (text: string): boolean => /[\p{L}\p{N}]/u.test(text);

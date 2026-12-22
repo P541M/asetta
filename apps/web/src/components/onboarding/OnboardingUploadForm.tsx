@@ -8,6 +8,7 @@ import { Button } from "../ui/button";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "../forms/CopyrightAgreement";
 import OutlineNotice from "../forms/OutlineNotice";
+import UnreadFilesNotice from "../forms/UnreadFilesNotice";
 import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
 
 interface OnboardingUploadFormProps {
@@ -26,6 +27,7 @@ export function OnboardingUploadForm({
     status: uploadStatus,
     error,
     result,
+    unreadFiles,
     limitModalOpen,
     quota,
     copyrightAgreed,
@@ -40,16 +42,19 @@ export function OnboardingUploadForm({
 
   const handleUpload = async () => {
     const outcome = await upload();
-    if (outcome?.status === "success") {
+    // An upload nothing was read from leaves the step as it was, to try again or skip
+    if (outcome?.status === "success" && outcome.result.processedFiles > 0) {
       onUploadSuccess(outcome.result);
     }
   };
 
+  const processedFiles = result?.processedFiles ?? 0;
+  const unreadNames = new Set(unreadFiles.map(({ name }) => name));
   const message =
     uploadStatus === "uploading"
       ? "Uploading files..."
-      : uploadStatus === "success"
-        ? `Successfully processed ${result?.processedFiles ?? 0} file(s).`
+      : processedFiles > 0
+        ? `Successfully processed ${processedFiles} file(s).`
         : "";
   const isBusy = uploadStatus === "uploading";
 
@@ -124,7 +129,7 @@ export function OnboardingUploadForm({
                         <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
                         Processing...
                       </span>
-                    ) : uploadStatus === "success" ? (
+                    ) : uploadStatus === "success" && !unreadNames.has(file.name) ? (
                       <CircleCheck className="size-5 text-success" aria-hidden />
                     ) : uploadStatus !== "idle" ? (
                       <CircleX className="size-5 text-destructive" aria-hidden />
@@ -170,6 +175,8 @@ export function OnboardingUploadForm({
         </Alert>
       )}
 
+      <UnreadFilesNotice files={unreadFiles} className="mt-4" />
+
       {error && (
         <Alert variant="destructive" className="mt-4">
           <CircleAlert aria-hidden />
@@ -192,12 +199,14 @@ export function OnboardingUploadForm({
 
       {uploadStatus === "success" && (
         <div className="mt-4 flex items-center justify-between gap-3">
-          <p className="flex items-center gap-2 text-body font-medium text-success">
-            <CircleCheck className="size-4" aria-hidden />
-            Files processed successfully
-          </p>
-          <Button type="button" variant="link" size="sm" onClick={reset}>
-            Upload more files
+          {processedFiles === files.length && (
+            <p className="flex items-center gap-2 text-body font-medium text-success">
+              <CircleCheck className="size-4" aria-hidden />
+              Files processed successfully
+            </p>
+          )}
+          <Button type="button" variant="link" size="sm" onClick={reset} className="ml-auto">
+            {processedFiles > 0 ? "Upload more files" : "Choose another file"}
           </Button>
         </div>
       )}
