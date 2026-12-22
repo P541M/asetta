@@ -45,7 +45,7 @@ jobs:
       - name: Check copy (no em dash or emoji)
         run: npm run check:copy
 
-      - name: Typecheck (web)
+      - name: Typecheck (web + landing)
         run: npm run typecheck
 
       - name: Test (web)

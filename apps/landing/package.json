@@ -3,13 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-only",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@next/third-parties": "^16.5.3",
@@ -29,7 +33,7 @@
     "eslint": "^9.39.4",
     "eslint-config-next": "^16.5.3",
     "postcss": "^8.5.15",
-    "prettier": "3.8.4",
+    "prettier": "^3.9.5",
     "tailwindcss": "^4.3.0",
     "typescript": "^5.9.3"
   }

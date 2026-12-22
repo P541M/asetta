@@ -54,7 +54,7 @@ npm run build          # build both apps
 npm run lint           # lint both apps
 npm run format:check   # Prettier check, both apps
 npm run check:copy     # no em dash or emoji in any tracked text file (see Writing)
-npm run typecheck      # tsc for apps/web
+npm run typecheck      # tsc, both apps
 npm test               # Vitest unit tests for apps/web
 npm run test:rules     # Firestore rules suite on the emulator (Java; see docs/ops.md)
 ```
