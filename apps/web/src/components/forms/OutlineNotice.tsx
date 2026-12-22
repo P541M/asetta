@@ -9,7 +9,7 @@ const OutlineNotice = ({ id }: { id: string }) => (
       href="https://www.asetta.me/privacy#ai-processing"
       target="_blank"
       rel="noopener noreferrer"
-      className="text-primary hover:underline"
+      className="text-primary underline underline-offset-4"
     >
       Learn more<span className="sr-only"> about how Gemini uses outlines</span>
     </a>

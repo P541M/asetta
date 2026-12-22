@@ -11,7 +11,8 @@ import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 
@@ -90,19 +91,20 @@ const StatusSelect = ({
         <ChevronDown className="size-4 shrink-0 opacity-60" aria-hidden />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        {statusOptions.map((option) => {
-          const OptionIcon = statusIcons[option];
-          return (
-            <DropdownMenuItem
-              key={option}
-              data-selected={value === option}
-              onSelect={() => onChange(option)}
-            >
-              <OptionIcon aria-hidden />
-              {option}
-            </DropdownMenuItem>
-          );
-        })}
+        <DropdownMenuRadioGroup
+          value={value ?? ""}
+          onValueChange={(next) => onChange(next as AssessmentStatus)}
+        >
+          {statusOptions.map((option) => {
+            const OptionIcon = statusIcons[option];
+            return (
+              <DropdownMenuRadioItem key={option} value={option}>
+                <OptionIcon aria-hidden />
+                {option}
+              </DropdownMenuRadioItem>
+            );
+          })}
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -126,33 +126,13 @@ const CoursesOverviewTable = ({
           return (
             <div
               key={course.courseName}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                /* A card with its editor open is not a navigation surface.
-                   Also swallows the click the browser synthesizes ON the card
-                   (nearest common ancestor) when a color-canvas drag starts in
-                   the non-portaled popover and is released over the card. */
-                if (editingCourse === course.courseName) return;
-                onSelectCourse(course.courseName);
-              }}
-              onKeyDown={(e) => {
-                // Only when the card itself is focused; ignore keys from the rename controls
-                if (editingCourse === course.courseName) return;
-                if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
-                  e.preventDefault();
-                  onSelectCourse(course.courseName);
-                }
-              }}
-              aria-label={`Open ${course.courseName}`}
-              className="flex max-w-2xl flex-col rounded-card card-p-5 bg-secondary/50 outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+              className="relative flex max-w-2xl flex-col rounded-card card-p-5 bg-secondary/50 transition-colors hover:bg-accent"
             >
               {/* Course name is the card's single emphasized element */}
               {editingCourse === course.courseName ? (
-                /* tabIndex -1: Safari and Firefox on macOS never focus a clicked
-                   button; they focus its nearest focusable ancestor instead. Without
-                   this that ancestor is the card, so clicking the color trigger read
-                   as focus leaving the editor and closed it. */
+                /* tabIndex -1: Safari and Firefox on macOS never focus a clicked button; they
+                   focus its nearest focusable ancestor instead. Without this that is outside the
+                   editor, so clicking the color trigger read as focus leaving it and closed it. */
                 <div
                   tabIndex={-1}
                   className="outline-hidden"
@@ -166,15 +146,11 @@ const CoursesOverviewTable = ({
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setEditingCourse(null);
                   }}
-                  onClick={(e) => e.stopPropagation()}
                 >
                   <Input
                     value={editValue}
                     onChange={(e) => setEditValue(e.target.value)}
-                    onKeyDown={(e) => {
-                      e.stopPropagation();
-                      handleKeyDown(e, course.courseName);
-                    }}
+                    onKeyDown={(e) => handleKeyDown(e, course.courseName)}
                     className="h-9"
                     aria-label="Course name"
                     autoFocus
@@ -190,19 +166,26 @@ const CoursesOverviewTable = ({
                 </div>
               ) : (
                 <div className="flex min-h-9 items-center gap-2">
-                  <h3 className="line-clamp-2 min-w-0 flex-1 text-heading text-foreground">
-                    <CourseColorDot
-                      color={color}
-                      className="mb-0.5 mr-2 inline-block align-middle"
-                    />
-                    {course.courseName}
+                  <h3 className="min-w-0 flex-1 text-heading text-foreground">
+                    {/* Its ::after covers the card, so a click anywhere opens the course while the
+                        menu stays a control of its own, not one inside another */}
+                    <button
+                      type="button"
+                      onClick={() => onSelectCourse(course.courseName)}
+                      className="block w-full text-left outline-hidden after:absolute after:inset-0 after:rounded-card focus-visible:after:ring-2 focus-visible:after:ring-ring focus-visible:after:ring-offset-2 focus-visible:after:ring-offset-card"
+                    >
+                      <span className="line-clamp-2">
+                        <CourseColorDot
+                          color={color}
+                          className="mb-0.5 mr-2 inline-block align-middle"
+                        />
+                        {course.courseName}
+                      </span>
+                    </button>
                   </h3>
-                  {/* A click in the menu is not a click on the card, though React sends it there */}
-                  <div
-                    className="-mr-2 shrink-0"
-                    onClick={(e) => e.stopPropagation()}
-                    onKeyDown={(e) => e.stopPropagation()}
-                  >
+                  {/* Above the name's ::after. The wrapper, not only the button, because a disabled
+                      button lets clicks through to what is under it */}
+                  <div className="relative -mr-2 shrink-0">
                     <CourseMenu
                       courseName={course.courseName}
                       disabled={isRenaming}

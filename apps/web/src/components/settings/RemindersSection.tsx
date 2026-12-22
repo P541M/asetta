@@ -12,7 +12,8 @@ import { Button } from "../ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { Input } from "../ui/input";
@@ -116,21 +117,20 @@ const RemindersSection = ({
                 align="end"
                 className="w-[var(--radix-dropdown-menu-trigger-width)]"
               >
-                {PRESET_TIMINGS.map((preset) => (
-                  <DropdownMenuItem
-                    key={preset}
-                    data-selected={!isCustom && preset === days}
-                    onSelect={() => {
-                      setChoseCustom(false);
-                      onApply({ notificationDaysBefore: preset });
-                    }}
-                  >
-                    {timingLabel(preset)}
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuItem data-selected={isCustom} onSelect={() => setChoseCustom(true)}>
-                  Custom
-                </DropdownMenuItem>
+                <DropdownMenuRadioGroup
+                  value={isCustom ? "custom" : String(days)}
+                  onValueChange={(value) => {
+                    setChoseCustom(value === "custom");
+                    if (value !== "custom") onApply({ notificationDaysBefore: Number(value) });
+                  }}
+                >
+                  {PRESET_TIMINGS.map((preset) => (
+                    <DropdownMenuRadioItem key={preset} value={String(preset)}>
+                      {timingLabel(preset)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                  <DropdownMenuRadioItem value="custom">Custom</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
           </SettingsRow>

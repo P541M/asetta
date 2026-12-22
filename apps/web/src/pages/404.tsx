@@ -13,7 +13,7 @@ const Custom404 = () => {
       <div className="flex min-h-screen items-center justify-center bg-background px-4 sm:px-6 lg:px-8">
         <div className="w-full max-w-md space-y-8 text-center">
           <div>
-            <p className="text-hero text-muted-foreground/30">404</p>
+            <p className="text-hero text-muted-foreground">404</p>
             <h1 className="mt-6 text-title text-foreground">Page not found</h1>
             <p className="mt-2 text-body text-muted-foreground">
               Sorry, we couldn&apos;t find the page you&apos;re looking for.
