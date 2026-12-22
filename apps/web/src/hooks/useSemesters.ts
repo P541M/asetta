@@ -14,16 +14,16 @@ import { semesterFromDoc, sortSemesters } from "@/utils/semesterOrder";
  */
 export function useSemesters(user: User | null, forceSemesterId?: string) {
   const [semesters, setSemesters] = useState<Semester[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  // Whose semesters are in, so signing in counts as loading until the first snapshot
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const isLoading = user !== null && loadedFor !== user.uid;
 
   useEffect(() => {
     if (!user) {
       setSemesters([]);
-      setIsLoading(false);
       return;
     }
 
-    setIsLoading(true);
     const semColRef = collection(db, "users", user.uid, "semesters");
 
     const unsubscribe = onSnapshot(
@@ -33,11 +33,11 @@ export function useSemesters(user: User | null, forceSemesterId?: string) {
           snapshot.docs.map((docSnap) => semesterFromDoc(docSnap.id, docSnap.data())),
         );
         setSemesters(sorted.map(({ id, name }) => ({ id, name })));
-        setIsLoading(false);
+        setLoadedFor(user.uid);
       },
       (error) => {
         console.error("Error listening to semesters:", error);
-        setIsLoading(false);
+        setLoadedFor(user.uid);
       },
     );
 

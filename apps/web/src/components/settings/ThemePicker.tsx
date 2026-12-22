@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -10,12 +9,13 @@ const THEMES: { value: string; label: string; icon: LucideIcon }[] = [
   { value: "system", label: "System", icon: Monitor },
 ];
 
-/** Light, dark or system, as one segmented control of native radios (arrow keys included). */
+/**
+ * Light, dark or system, as one segmented control of native radios (arrow keys included). Settings
+ * renders only in the browser, once the student's data is in, so the choice is marked from the first
+ * frame.
+ */
 const ThemePicker = ({ labelledBy }: { labelledBy: string }) => {
   const { theme, setTheme } = useTheme();
-  // next-themes has no theme until it mounts; the segments hold their place and mark none
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
 
   return (
     <div
@@ -24,7 +24,7 @@ const ThemePicker = ({ labelledBy }: { labelledBy: string }) => {
       className="grid grid-cols-3 rounded-control control-p-1 bg-secondary"
     >
       {THEMES.map(({ value, label, icon: Icon }) => {
-        const isActive = mounted && theme === value;
+        const isActive = theme === value;
         return (
           <label
             key={value}

@@ -1,11 +1,3 @@
-import { useRouter } from "next/router";
 import UnifiedDashboardPage from "../../../components/pages/UnifiedDashboardPage";
 
-const SemesterAddAssessmentPage = () => {
-  const router = useRouter();
-  const { semester: semesterId } = router.query;
-
-  return <UnifiedDashboardPage forceSemesterId={semesterId as string} />;
-};
-
-export default SemesterAddAssessmentPage;
+export default UnifiedDashboardPage;

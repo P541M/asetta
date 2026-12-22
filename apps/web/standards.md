@@ -47,8 +47,15 @@ All new code follows these.
   webpack from tree-shaking Firestore, which added 30 kB to every page that uses it. After
   changing what `_app` or a page imports, compare `npm run build`'s First Load JS with
   "Baseline" in `docs/ops.md`.
+- **Every signed-in page shares one layout that stays mounted** (`layout/DashboardLayout`): the account
+  check, the semesters, the open semester's data and the frame around the page. A page takes it with
+  `getLayout = getDashboardLayout`, and `_app` renders what `getLayout` returns, so nothing in
+  `_app`'s own imports grows. Never render `AppShell` or call `useSemesters` in a page: a second one
+  starts over, and the sidebar blinks. Every dashboard route exports the same
+  `UnifiedDashboardPage`, because React rebuilds a page whose component is a different one.
 - **The dashboard's assessments come from one live listener** (`useSemesterAssessments`,
-  passed down as `DashboardData`). Tabs derive their views from it; no tab reads assessments
+  passed down as `DashboardData` through `useDashboardData`, which is null while anything it needs
+  loads: `isDashboardLoading`, where semesters that aren't in yet count as loading). Tabs derive their views from it; no tab reads assessments
   with `getDocs` or refreshes another tab by hand. Listing docs in order to write them (course
   rename, semester delete) is the only exception.
 - **Each dashboard tab is its own chunk** (`next/dynamic` in
@@ -538,7 +545,7 @@ variables in `globals.css`.
   (`utils/theme.ts`): the crossfade, not a Save round-trip. `defaultTheme` stays `"light"` on
   purpose: System is an explicit opt-in, so no existing user's appearance changes without their
   action. When rendering UI keyed off the selected theme, guard the highlight with a mounted flag
-  (theme is undefined pre-hydration) but always render the controls so layout doesn't shift.
+  (theme is undefined pre-hydration; Settings renders only in the browser, so its pickers need none) but always render the controls so layout doesn't shift.
 - **The color applies and is kept the same way** (`AccentPicker`, under the theme in Settings):
   `setAccentWithTransition` (`utils/theme.ts`) sets `data-accent` on `<html>` and saves it in this
   browser, like the theme. A script in `_document` puts it back before the first paint, so a page
@@ -634,7 +641,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   The rail lists none; on a phone the course cards lead to each page.
 - **"Add" is the panel's primary action, not a place.** `PanelHeader` puts it in the same corner of
   every tab, except the Add tab itself.
-- **Every signed-in page uses `AppShell`.** Settings gets its semester from `?semester=` (`UserMenu`
+- **Every signed-in page uses `AppShell`**, through `DashboardLayout`, so the sidebar, the switcher and
+  the open list of courses stay as they are from page to page, and while another semester loads.
+  Settings gets its semester from `?semester=` (`UserMenu`
   adds it), so the sidebar keeps showing it and leads back to it.
 - **The dashboard opens on the Overview** (founder call; `OverviewTab`), which took the place of the
   statistics strip: what is overdue, the week ahead, each course against its target, and the term's
@@ -765,6 +774,10 @@ never duplicated into component state (duplicating it caused a flicker on switch
 
 ### Tab panels & empty states
 
+- **A short wait shows nothing, and never moves the page.** A spinner waits 200 ms (`show-after-200`,
+  or `pastDelay` in a `next/dynamic` part), and the panel keeps the height it had (`PanelHold` in
+  `layout/DashboardPanel`) until the new content is in. An empty state shows only once the data says
+  it is empty.
 - **The tabs are views of one thing, so they share one anatomy** (founder call). Top to
   bottom, in a `panel` with `panel-body`:
   1. `ui/PanelHeader`: the tab's name as the sidebar has it, on a fixed 40px line; under it the

@@ -5,8 +5,10 @@ import "../styles/globals.css";
 import "../styles/rich-text-editor.css";
 import "../styles/color-picker.css";
 import { AuthProvider } from "../contexts/AuthContext";
+import type { PageWithLayout } from "../types/page";
 
-function MyApp({ Component, pageProps }: AppProps) {
+function MyApp({ Component, pageProps }: AppProps & { Component: PageWithLayout }) {
+  const page = <Component {...pageProps} />;
   return (
     <AuthProvider>
       {/* defaultTheme stays "light": System is an explicit opt-in, so nobody's appearance changes without their action (zero drift - see standards.md) */}
@@ -37,9 +39,7 @@ function MyApp({ Component, pageProps }: AppProps) {
           />
           <meta name="theme-color" content="#ffffff" />
         </Head>
-        <main>
-          <Component {...pageProps} />
-        </main>
+        <main>{Component.getLayout ? Component.getLayout(page) : page}</main>
       </ThemeProvider>
     </AuthProvider>
   );

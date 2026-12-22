@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 import { useRouter } from "next/router";
+import Head from "next/head";
 import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
-import { TabProvider, useTab, TabType } from "../../contexts/TabContext";
-import DashboardLayout from "../layout/DashboardLayout";
+import { useDashboardData } from "../../contexts/DashboardDataContext";
+import { useTab, TabType } from "../../contexts/TabContext";
+import type { PageWithLayout } from "../../types/page";
+import { getDashboardLayout } from "../layout/DashboardLayout";
+import DashboardPanel, { PanelHold, PanelLoading } from "../layout/DashboardPanel";
 import ChunkLoading from "../ui/ChunkLoading";
-
-interface UnifiedDashboardPageProps {
-  forceSemesterId?: string;
-}
 
 /* Each tab is its own chunk, so a dashboard page loads only the chrome up front. The open
    tab's chunk is fetched at mount, while auth and the Firestore reads are still loading, so it is
@@ -20,7 +20,11 @@ const TAB_LOADERS = {
   add: () => import("./dashboard-tabs/AddTab"),
 } satisfies Record<TabType, () => Promise<unknown>>;
 
-const TabLoading = (props: DynamicOptionsLoadingProps) => <ChunkLoading {...props} part="tab" />;
+const TabLoading = (props: DynamicOptionsLoadingProps) => (
+  <PanelHold>
+    <ChunkLoading {...props} part="tab" />
+  </PanelHold>
+);
 
 // The tabs render only after the client has the user's data, never on the server. (next/dynamic
 // needs its options as a literal in each call.)
@@ -30,8 +34,15 @@ const AssessmentsTab = dynamic(TAB_LOADERS.assessments, { ssr: false, loading: T
 const CalendarTab = dynamic(TAB_LOADERS.calendar, { ssr: false, loading: TabLoading });
 const AddTab = dynamic(TAB_LOADERS.add, { ssr: false, loading: TabLoading });
 
-const DashboardContent = ({ urlSemesterId }: { urlSemesterId?: string }) => {
+/**
+ * Every dashboard route's page. The routes export this one component, so moving between them
+ * (switching semester after a tab click) keeps it mounted instead of building the page again.
+ */
+const UnifiedDashboardPage: PageWithLayout = () => {
   const { activeTab } = useTab();
+  const { semester } = useRouter().query;
+  const urlSemesterId = typeof semester === "string" ? semester : undefined;
+  const data = useDashboardData();
 
   useEffect(() => {
     // A failed fetch is retried, and shown, by the tab's own load
@@ -39,51 +50,51 @@ const DashboardContent = ({ urlSemesterId }: { urlSemesterId?: string }) => {
   }, [activeTab]);
 
   return (
-    <DashboardLayout
-      title="Dashboard | Asetta"
-      description="See what's due, your courses and grades, and your calendar."
-      forceSemesterId={urlSemesterId}
-    >
-      {(data) => (
-        /* The tab panels stay mounted (display-toggled) so their state survives switching and a
-           tab opens with its data already loaded; memo keeps the hidden ones from re-rendering on
-           every interaction. Rendering the hidden ones is what fetches their chunks, once the
-           data is in. */
-        <div>
-          <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
-            <OverviewTab data={data} />
-          </div>
+    <>
+      <Head>
+        <title>Dashboard | Asetta</title>
+        <meta
+          name="description"
+          content="See what's due, your courses and grades, and your calendar."
+        />
+      </Head>
 
-          <div style={{ display: activeTab === "courses" ? "block" : "none" }}>
-            <CoursesTab data={data} />
-          </div>
+      <DashboardPanel>
+        {data === null ? (
+          <PanelLoading />
+        ) : (
+          /* The tab panels stay mounted (display-toggled) so their state survives switching and a
+             tab opens with its data already loaded; memo keeps the hidden ones from re-rendering on
+             every interaction. Rendering the hidden ones is what fetches their chunks, once the
+             data is in. Another semester starts them over: no search, selection or half-typed edit
+             carries across. */
+          <div key={data.selectedSemesterId}>
+            <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
+              <OverviewTab data={data} />
+            </div>
 
-          <div style={{ display: activeTab === "assessments" ? "block" : "none" }}>
-            <AssessmentsTab data={data} />
-          </div>
+            <div style={{ display: activeTab === "courses" ? "block" : "none" }}>
+              <CoursesTab data={data} />
+            </div>
 
-          <div style={{ display: activeTab === "calendar" ? "block" : "none" }}>
-            <CalendarTab data={data} />
-          </div>
+            <div style={{ display: activeTab === "assessments" ? "block" : "none" }}>
+              <AssessmentsTab data={data} />
+            </div>
 
-          <div style={{ display: activeTab === "add" ? "block" : "none" }}>
-            <AddTab data={data} urlSemesterId={urlSemesterId} />
+            <div style={{ display: activeTab === "calendar" ? "block" : "none" }}>
+              <CalendarTab data={data} />
+            </div>
+
+            <div style={{ display: activeTab === "add" ? "block" : "none" }}>
+              <AddTab data={data} urlSemesterId={urlSemesterId} />
+            </div>
           </div>
-        </div>
-      )}
-    </DashboardLayout>
+        )}
+      </DashboardPanel>
+    </>
   );
 };
 
-const UnifiedDashboardPage = ({ forceSemesterId }: UnifiedDashboardPageProps) => {
-  const router = useRouter();
-  const urlSemesterId = forceSemesterId || (router.query.semester as string);
-
-  return (
-    <TabProvider>
-      <DashboardContent urlSemesterId={urlSemesterId} />
-    </TabProvider>
-  );
-};
+UnifiedDashboardPage.getLayout = getDashboardLayout;
 
 export default UnifiedDashboardPage;

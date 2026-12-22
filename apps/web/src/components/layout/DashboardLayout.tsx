@@ -1,45 +1,49 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/router";
-import Head from "next/head";
-import { useTab } from "../../contexts/TabContext";
+import { DashboardDataProvider } from "../../contexts/DashboardDataContext";
+import { TabProvider, useTab, type TabType } from "../../contexts/TabContext";
 import AppShell from "./AppShell";
 import { DashboardData } from "../../types/dashboard";
 import LoadErrorScreen from "../ui/LoadErrorScreen";
 import LoadingScreen from "../ui/LoadingScreen";
-import LoadingSpinner from "../ui/LoadingSpinner";
 import { useSemesters } from "../../hooks/useSemesters";
 import { useSemesterAssessments } from "../../hooks/useSemesterAssessments";
 import { useCourseColors } from "../../hooks/useCourseColors";
 import { resolveCourseColor } from "../../constants/courseColors";
+import { isDashboardLoading } from "../../utils/dashboardLoading";
 
-interface DashboardLayoutProps {
-  children: (props: DashboardData) => React.ReactNode;
-  title: string;
-  description: string;
-  forceSemesterId?: string;
-}
-
-const DashboardLayout = ({
-  children,
-  title,
-  description,
-  forceSemesterId,
-}: DashboardLayoutProps) => {
+/**
+ * What every signed-in page shares: the account check, the open semester's data and the frame around
+ * the page. `_app` keeps it mounted between the dashboard and Settings (`getDashboardLayout`), so
+ * the sidebar and the listeners behind it never start over.
+ */
+const DashboardLayout = ({ children }: { children: ReactNode }) => {
   const { user, loading, userDocError } = useAuth();
   const router = useRouter();
   const { activeTab, setActiveTab, activeCourse, openCourse } = useTab();
+  const inDashboard = router.pathname.startsWith("/dashboard");
+  // The dashboard has the semester in its path, and Settings in its query (UserMenu), so the
+  // sidebar still shows it there and leads back to it
+  const urlSemesterId =
+    typeof router.query.semester === "string" ? router.query.semester : undefined;
 
   const {
     semesters,
     setSemesters,
     isLoading: semestersLoading,
     activeSemester,
-  } = useSemesters(user, forceSemesterId);
+  } = useSemesters(user, urlSemesterId);
   const selectedSemester = activeSemester?.name ?? "";
   const selectedSemesterId = activeSemester?.id ?? "";
-  const { assessments, courses, availableCourses, isLoading, error, stats } =
-    useSemesterAssessments(user, selectedSemesterId);
+  const {
+    assessments,
+    courses,
+    availableCourses,
+    isLoading: assessmentsLoading,
+    error,
+    stats,
+  } = useSemesterAssessments(user, selectedSemesterId);
   const {
     courseColors,
     courseTargets,
@@ -47,6 +51,11 @@ const DashboardLayout = ({
     setCourseTarget,
     loading: preferencesLoading,
   } = useCourseColors(user, selectedSemesterId);
+  const isLoading = isDashboardLoading({
+    semesters: semestersLoading,
+    assessments: assessmentsLoading,
+    coursePreferences: preferencesLoading,
+  });
 
   useEffect(() => {
     if (!loading && !user) {
@@ -56,7 +65,7 @@ const DashboardLayout = ({
 
   /* Stable identity so the memoized tab components skip re-rendering when an
      unrelated part of the layout (e.g. the active tab) changes */
-  const childData = useMemo(
+  const childData = useMemo<DashboardData>(
     () => ({
       selectedSemester,
       selectedSemesterId,
@@ -85,57 +94,59 @@ const DashboardLayout = ({
     ],
   );
 
-  const sidebarCourses = useMemo(
-    () => ({
-      list: courses.map((course) => ({
+  const courseList = useMemo(
+    () =>
+      courses.map((course) => ({
         name: course.courseName,
         color: resolveCourseColor(courseColors[course.courseName], course.courseName),
         overdue: course.overdueAssessments,
       })),
-      active: activeCourse,
-      onSelect: openCourse,
-    }),
-    [courses, courseColors, activeCourse, openCourse],
+    [courses, courseColors],
   );
+  // While another semester loads the sidebar keeps the last list: closing and opening again, it
+  // would push the places under it up and down. Adjusted during render, as in Sidebar
+  const [shownCourses, setShownCourses] = useState(courseList);
+  if (!isLoading && shownCourses !== courseList) setShownCourses(courseList);
 
-  if (loading) {
+  if (loading || !user) {
     return <LoadingScreen />;
   }
   if (userDocError) {
     return <LoadErrorScreen error={userDocError} />;
   }
 
+  // From Settings, a place is another page
+  const openFromSettings = (tab: TabType, courseName?: string) =>
+    router.push({
+      pathname: activeSemester ? `/dashboard/${activeSemester.id}/${tab}` : `/dashboard/${tab}`,
+      query: courseName === undefined ? {} : { course: encodeURIComponent(courseName) },
+    });
+
   return (
     <AppShell
-      activeTab={activeTab}
-      onSelectTab={setActiveTab}
-      courses={sidebarCourses}
+      activeTab={inDashboard ? activeTab : null}
+      onSelectTab={inDashboard ? setActiveTab : (tab) => openFromSettings(tab)}
+      courses={{
+        list: shownCourses,
+        active: activeCourse,
+        onSelect: inDashboard ? openCourse : (name) => openFromSettings("courses", name),
+      }}
       semester={{
         semesters,
         setSemesters,
         activeSemester,
         isLoading: semestersLoading,
-        tab: activeTab,
+        tab: inDashboard ? activeTab : "assessments",
       }}
     >
-      <Head>
-        <title>{title}</title>
-        <meta name="description" content={description} />
-      </Head>
-
-      <div className="panel bg-card shadow-soft">
-        {/* The courses' colors and targets come with the assessments, so a page never shows a
-            default and then the student's own */}
-        {isLoading || preferencesLoading ? (
-          <div className="flex justify-center py-16">
-            <LoadingSpinner />
-          </div>
-        ) : (
-          children(childData)
-        )}
-      </div>
+      <DashboardDataProvider value={isLoading ? null : childData}>{children}</DashboardDataProvider>
     </AppShell>
   );
 };
 
-export default DashboardLayout;
+/** The `getLayout` of every signed-in page. */
+export const getDashboardLayout = (page: ReactElement) => (
+  <TabProvider>
+    <DashboardLayout>{page}</DashboardLayout>
+  </TabProvider>
+);
