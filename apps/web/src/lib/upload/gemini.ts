@@ -17,6 +17,8 @@ const CALL_TIMEOUT_MS = 40 * SECOND;
 /** Gemini refuses a call that gives it less time than this. */
 const MIN_CALL_MS = 10 * SECOND;
 const BUSY_WAIT_MS = 4 * SECOND;
+/** Several times the longest outline. Past this, a PDF is a book, and its text is only cost. */
+const MAX_TEXT_LENGTH = 200_000;
 
 /** Gemini gave no answer, so the file gets nothing and doesn't count toward the student's day. */
 export class GeminiError extends Error {
@@ -84,16 +86,19 @@ async function askGemini(text: string, localDate: string): Promise<string> {
     }
     failures.push(failure);
   }
+  // A plain error, so the file counts: Gemini worked on it until the time ran out
+  if (failures.includes("timeout")) throw new Error("Gemini took too long to read the outline");
   throw new GeminiError(reasonFor(failures));
 }
 
 /**
  * The assessments Gemini finds in an outline's text. Throws a `GeminiError` when Gemini gave no
- * answer, and a plain error when its answer wasn't the list it was asked for.
+ * answer, and a plain error when it took too long or its answer wasn't the list it was asked for.
  */
 export async function extractAssessmentsWithAI(
   extractedText: string,
   localDate: string,
 ): Promise<ExtractedAssessment[]> {
-  return parseAiAssessments(await askGemini(extractedText, localDate), extractedText, localDate);
+  const text = extractedText.slice(0, MAX_TEXT_LENGTH);
+  return parseAiAssessments(await askGemini(text, localDate), text, localDate);
 }

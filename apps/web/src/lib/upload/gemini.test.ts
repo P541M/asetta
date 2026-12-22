@@ -149,8 +149,17 @@ describe("extractAssessmentsWithAI", () => {
           );
         }),
     );
-    expect(await reason()).toBe("RATE_LIMITED");
+    const { error } = await extract();
     expect(Date.now() - start).toBeLessThanOrEqual(70 * SECOND);
+    // Not a GeminiError: the file used Gemini's time, so it counts toward the student's day
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(GeminiError);
+  });
+
+  it("sends no more than the start of a very long text", async () => {
+    generateContent.mockResolvedValue(answer);
+    await extractAssessmentsWithAI("a".repeat(5_000_000), LOCAL_DATE);
+    expect(generateContent.mock.calls[0][0].contents.length).toBeLessThan(210_000);
   });
 
   it("throws a plain error for a reply that isn't the list asked for", async () => {

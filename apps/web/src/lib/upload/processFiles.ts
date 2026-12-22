@@ -9,13 +9,13 @@ import { pdfText } from "./pdfText";
 export interface ProcessedFiles {
   processedFiles: number;
   failedFiles: number;
-  /** Files Gemini answered for, whatever the answer: the ones the day's count keeps. */
+  /** Files Gemini worked on, whatever came of it: the ones the day's count keeps. */
   countedFiles: number;
   /** Files Gemini refused for its own daily quota. */
   quotaFiles: number;
   /** Files Gemini was too busy for, or refused for its rate limit. */
   rateLimitedFiles: number;
-  /** Files Gemini couldn't be asked about, or answered with something unreadable. */
+  /** Files Gemini couldn't be asked about, took too long on, or gave an unreadable answer for. */
   unansweredFiles: number;
   /** In upload order, whichever file finished first: the success modal lists courses in it. */
   saved: ExtractedAssessment[];
