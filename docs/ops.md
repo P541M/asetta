@@ -325,8 +325,10 @@ the server, a second copy):
   build, which fixes their values: a build made for another project answers 401 to every token.
 - A production build connects its browser side through a `__FIREBASE_DEFAULTS__` cookie, set on the
   server's origin before the app loads: web-safe base64 (no padding) of
-  `{"emulatorHosts":{"auth":"127.0.0.1:9099","firestore":"127.0.0.1:8080"}}`. The page then shows a
-  "Running in emulator mode" bar; type no credentials until it does. Delete the cookie afterwards.
+  `{"emulatorHosts":{"auth":"127.0.0.1:9099","firestore":"127.0.0.1:8080"}}`. The cookie works only
+  when both the page and the emulators are on `localhost` or `127.0.0.1`; from any other address the
+  SDK ignores it and talks to production. The page then shows a "Running in emulator mode" bar; type
+  no credentials until it does. Delete the cookie afterwards.
 
 **Seed** more with firebase-admin, which has no namespaced API since 14 (`admin.auth()` is not a
 function): import `getAuth` and `getFirestore` from `firebase-admin/auth` and `/firestore`.
@@ -398,17 +400,14 @@ the captures when the platform's screens change. They come from the dev build on
 - Fix with `npm audit fix`, never `--force`. A major upgrade is its own pull request,
   smoke-tested ([#74](https://github.com/P541M/asetta/issues/74) lists the ones to do).
 - Every high that stays gets a written reason here. Today's:
-  - `@grpc/grpc-js` 1.9.16, under the firebase client SDK (GHSA-m9gg-hp2v-232j; npm counts it four
-    times). It is about a gRPC server trusting client certificates. Asetta runs no gRPC server, and the
-    browser talks to Firestore over WebChannel. Clears with firebase 13.5.
   - `postcss` 8.4.31, which web's Next 15 pins exactly (GHSA-r28c-9q8g-f849, GHSA-6g55-p6wh-862q).
     Both read files through a `sourceMappingURL` in the CSS being compiled, and a build compiles only
     our own CSS. Clears with Next 16.
-  - The lower alerts still open are on the same two packages and clear with them.
+  - The lower alerts still open are on `postcss` as well and clear with it.
 - Dependabot's list is `gh api "repos/P541M/asetta/dependabot/alerts?per_page=100"`. It counts each
   advisory once per manifest, so its total is higher than npm's; an alert closes when the fixed
   lockfile reaches `main`.
-- CI has no audit step yet: it would fail until those two are gone
+- CI has no audit step yet: it would fail until `postcss` is gone
   ([#74](https://github.com/P541M/asetta/issues/74)).
 
 **npm workspaces (npm 10.9):**
@@ -464,9 +463,10 @@ the captures when the platform's screens change. They come from the dev build on
   that uses `firebase-admin/auth` crashes at module load (`ERR_REQUIRE_ESM`), as the upload route
   once did. A local `next start` passes with jose 6, so it proves nothing: drop the override only
   after a Vercel deployment without it answers 401, not 500, from `/api/upload`.
-- `@firebase/database-types` (under firebase-admin) is held at 1.0.22 by the lockfile alone: 1.0.23
-  brings in `@firebase/util` 1.15.4, which asks for Node 24.12, and we run 22. If an update moves it,
-  npm prints an `EBADENGINE` warning. The package holds only types, so nothing breaks at runtime.
+- `firebase` 13.5 (and its `@firebase/*` packages, which `firebase-admin` shares at the root)
+  declares `node >= 24.12.0` while we run Node 22, so `npm install` and `npm ci` print `EBADENGINE`
+  warnings. Firebase picked 24.12 for a flag its own test scripts use; the SDK runs in Node here
+  only during prerendering and tests, and passes build, unit tests and rules tests on Node 22.
 - `google-auth-library` 11 logs two warnings when a server instance starts with a service account
   ("The `credentials` option is deprecated", "The `fromJSON` method is deprecated"). They come from
   inside firebase-admin and Google's own packages, not from our code, and are harmless.
@@ -490,15 +490,15 @@ the captures when the platform's screens change. They come from the dev build on
 The latest numbers to compare a change against. Update the ones a change moves.
 
 - **Page sizes** (`npm run build`, `apps/web`, Next 15.5.31, 2026-12-22): First Load JS shared by every
-  page 157 kB; `/login` 168 kB, `/register` 168, `/reset-password` 166, `/confirm-email` 163, `/404`
-  158, `/dashboard` 146, `/dashboard/*` and `/dashboard/[semester]/*` 277 (the Overview's route
-  included), `/settings` 285, `/onboarding` 271. A dashboard fetches the other tabs after first paint
+  page 161 kB; `/login` 171 kB, `/register` 172, `/reset-password` 170, `/confirm-email` 167, `/404`
+  162, `/dashboard` 150, `/dashboard/*` and `/dashboard/[semester]/*` 353 (the Overview's route
+  included), `/settings` 361, `/onboarding` 347. A dashboard fetches the other tabs after first paint
   and the semester drag list when its menu opens.
 - **Tests** (2026-12-22): 57 suites, 1,407 tests in each of the two time zones (2,814 in all). The rules
   suite has 48 cases.
-- **`npm audit --omit=dev`** (2026-12-21): 6 vulnerabilities (5 high, 1 moderate), and the same 6 with
-  dev dependencies. Dependabot: 6 open alerts (3 high, 2 medium, 1 low). "Dependencies and `npm audit`"
-  says why each stays.
+- **`npm audit --omit=dev`** (2026-12-22): 2 vulnerabilities (1 high, 1 moderate), and the same 2 with
+  dev dependencies. Dependabot: 4 open alerts (2 high, 2 medium) once this lockfile merges.
+  "Dependencies and `npm audit`" says why each stays.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8
   seconds. Four real outlines with real Gemini took 39 seconds. One file may take 70 seconds at most
   (`lib/upload/gemini.ts`), so ten take 280 at worst, and the route is stopped at 300.
