@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { minimalPdf } from "@/test/pdf";
+import { minimalPdf, scannedPdf } from "@/test/pdf";
 import { courseBreakdown } from "./extract";
 import { newAssessments } from "./alreadyThere";
 import { GeminiError, extractAssessmentsWithAI } from "./gemini";
@@ -35,6 +35,7 @@ describe("processFiles", () => {
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
 
   beforeEach(() => {
+    vi.mocked(extractAssessmentsWithAI).mockReset();
     vi.useFakeTimers();
     vi.spyOn(console, "error").mockImplementation(() => {});
   });
@@ -91,10 +92,30 @@ describe("processFiles", () => {
       processFiles(names.map(outline), { uid: "u1", localDate: LOCAL_DATE, save }),
     );
 
-    expect(result).toMatchObject({ processedFiles: 10, failedFiles: 0, countedFiles: 10 });
+    expect(result).toMatchObject({ processedFiles: 10, unread: [], countedFiles: 10 });
     expect(save).toHaveBeenCalledTimes(10);
     expect(calls.peak).toBe(3);
     expect(seconds).toBe(40);
+  });
+
+  it("adds nothing for a scan, and never asks Gemini about it", async () => {
+    geminiAnswers({});
+    const scan = write("scan.pdf", scannedPdf());
+    const save = vi.fn(keepAll);
+
+    const { result } = await timed(() =>
+      processFiles([scan], { uid: "u1", localDate: LOCAL_DATE, save }),
+    );
+
+    expect(result).toMatchObject({
+      processedFiles: 0,
+      unread: [{ file: scan, reason: "no_text" }],
+      countedFiles: 0,
+      unansweredFiles: 0,
+      saved: [],
+    });
+    expect(extractAssessmentsWithAI).not.toHaveBeenCalled();
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("gives a mixed batch's totals in upload order, whichever file finishes first", async () => {
@@ -130,8 +151,9 @@ describe("processFiles", () => {
     });
     const files = [
       outline("Slow-calculus"),
-      write("unreadable.pdf", "not a PDF"),
+      write("damaged.pdf", "not a PDF"),
       outline("Software"),
+      write("scan.pdf", scannedPdf()),
       outline("Rate-limited"),
       outline("Over-quota"),
       outline("Unsaved"),
@@ -153,11 +175,19 @@ describe("processFiles", () => {
       }),
     );
 
-    const { saved, ...totals } = result;
+    const { saved, unread, ...totals } = result;
+    expect(unread.map(({ file, reason }) => [file.name, reason])).toEqual([
+      ["damaged.pdf", "damaged"],
+      ["scan.pdf", "no_text"],
+      ["Rate-limited.pdf", "try_again"],
+      ["Over-quota.pdf", "try_again"],
+      ["Unsaved.pdf", "try_again"],
+      ["Gemini-down.pdf", "try_again"],
+      ["Bad-reply.pdf", "try_again"],
+    ]);
     expect(totals).toEqual({
       processedFiles: 3,
-      failedFiles: 6,
-      // The unreadable file and the three Gemini never answered for go back to the student's day
+      // The two unreadable files and the three Gemini never answered for go back to the student's day
       countedFiles: 5,
       quotaFiles: 1,
       rateLimitedFiles: 1,
@@ -195,7 +225,7 @@ describe("processFiles", () => {
       }),
     );
 
-    expect(result).toMatchObject({ processedFiles: 3, failedFiles: 0, alreadyThere: 3 });
+    expect(result).toMatchObject({ processedFiles: 3, unread: [], alreadyThere: 3 });
     expect(courseBreakdown(result.saved)).toEqual([
       { courseName: "CIS3760", assessmentCount: 3 },
       { courseName: "MATH1010", assessmentCount: 2 },
@@ -225,9 +255,8 @@ describe("processFiles", () => {
       }),
     );
 
-    expect(result).toEqual({
+    expect(result).toMatchObject({
       processedFiles: 0,
-      failedFiles: 3,
       countedFiles: 0,
       quotaFiles: 1,
       rateLimitedFiles: 2,
@@ -235,6 +264,7 @@ describe("processFiles", () => {
       alreadyThere: 0,
       saved: [],
     });
+    expect(result.unread).toHaveLength(3);
     expect(save).not.toHaveBeenCalled();
   });
 });

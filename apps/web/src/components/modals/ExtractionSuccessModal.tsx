@@ -1,10 +1,11 @@
 import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
-import { CalendarDays, CircleAlert, Info, ListChecks, Plus, X } from "lucide-react";
-import { ExtractionResult } from "../../types/upload";
+import { CalendarDays, Info, ListChecks, Plus, X } from "lucide-react";
+import { ExtractionResult, UnreadFile } from "../../types/upload";
 import { alreadyThereText } from "../../lib/upload/alreadyThere";
 import { resolveCourseColor } from "../../constants/courseColors";
+import UnreadFilesNotice from "../forms/UnreadFilesNotice";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import CourseColorDot from "../ui/CourseColorDot";
@@ -15,6 +16,7 @@ interface ExtractionSuccessModalProps {
   isOpen: boolean;
   onClose: () => void;
   result: ExtractionResult;
+  unreadFiles: UnreadFile[];
   semesterId: string;
 }
 
@@ -24,6 +26,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
   isOpen,
   onClose,
   result,
+  unreadFiles,
   semesterId,
 }) => {
   const router = useRouter();
@@ -44,9 +47,14 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
     router.push(`/dashboard/${semesterId}/calendar`);
   };
 
+  const nothingRead = result.processedFiles === 0;
   const alreadyThere = alreadyThereText(result);
   const nothingNew = alreadyThere !== null && result.totalAssessments === 0;
-  const title = nothingNew ? "Nothing new to add" : "Extraction complete";
+  const title = nothingRead
+    ? "Nothing was added"
+    : nothingNew
+      ? "Nothing new to add"
+      : "Extraction complete";
   const hiddenCourseCount = (result.courseBreakdown?.length ?? 0) - COURSE_DISPLAY_LIMIT;
 
   const modalContent = (
@@ -77,30 +85,36 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
           </Button>
         </div>
         <div className="px-5 pb-5">
-          <p className="text-body text-muted-foreground">
-            {nothingNew
-              ? alreadyThere
-              : ["Your course outline has been processed.", alreadyThere].filter(Boolean).join(" ")}
-          </p>
+          {!nothingRead && (
+            <>
+              <p className="text-body text-muted-foreground">
+                {nothingNew
+                  ? alreadyThere
+                  : ["Your course outline has been processed.", alreadyThere]
+                      .filter(Boolean)
+                      .join(" ")}
+              </p>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
-            <div className="rounded-card card-p-3 bg-secondary/50 text-center">
-              <div className="text-figure tabular-nums text-foreground">
-                {result.processedFiles}
+              <div className="mt-4 grid grid-cols-2 gap-2">
+                <div className="rounded-card card-p-3 bg-secondary/50 text-center">
+                  <div className="text-figure tabular-nums text-foreground">
+                    {result.processedFiles}
+                  </div>
+                  <div className="text-meta text-muted-foreground">
+                    File{result.processedFiles !== 1 ? "s" : ""} processed
+                  </div>
+                </div>
+                <div className="rounded-card card-p-3 bg-secondary/50 text-center">
+                  <div className="text-figure tabular-nums text-foreground">
+                    {result.totalAssessments}
+                  </div>
+                  <div className="text-meta text-muted-foreground">
+                    Assessment{result.totalAssessments !== 1 ? "s" : ""} added
+                  </div>
+                </div>
               </div>
-              <div className="text-meta text-muted-foreground">
-                File{result.processedFiles !== 1 ? "s" : ""} processed
-              </div>
-            </div>
-            <div className="rounded-card card-p-3 bg-secondary/50 text-center">
-              <div className="text-figure tabular-nums text-foreground">
-                {result.totalAssessments}
-              </div>
-              <div className="text-meta text-muted-foreground">
-                Assessment{result.totalAssessments !== 1 ? "s" : ""} added
-              </div>
-            </div>
-          </div>
+            </>
+          )}
 
           {result.courseBreakdown && result.courseBreakdown.length > 0 && (
             <div className="mt-4">
@@ -128,18 +142,9 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
             </div>
           )}
 
-          {(result.failedFiles ?? 0) > 0 && (
-            <Alert variant="destructive" className="mt-4">
-              <CircleAlert aria-hidden />
-              <AlertDescription>
-                {result.failedFiles === 1
-                  ? "1 file couldn't be read, so nothing from it was added."
-                  : `${result.failedFiles} files couldn't be read, so nothing from them was added.`}
-              </AlertDescription>
-            </Alert>
-          )}
+          <UnreadFilesNotice files={unreadFiles} className="mt-4" />
 
-          {!nothingNew && (
+          {!nothingNew && !nothingRead && (
             <Alert className="mt-4">
               <Info aria-hidden />
               <AlertTitle>Review your data</AlertTitle>
@@ -150,30 +155,36 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
             </Alert>
           )}
 
-          <div className="mt-5 space-y-2">
-            <Button type="button" className="w-full" onClick={handleViewAssessments}>
-              <ListChecks aria-hidden />
-              Review your assessments
+          {nothingRead ? (
+            <Button type="button" className="mt-5 w-full" onClick={onClose}>
+              Got it
             </Button>
-            <div className="grid grid-cols-2 gap-2">
-              <Button type="button" variant="secondary" onClick={onClose}>
-                <Plus aria-hidden />
-                Add more
+          ) : (
+            <div className="mt-5 space-y-2">
+              <Button type="button" className="w-full" onClick={handleViewAssessments}>
+                <ListChecks aria-hidden />
+                Review your assessments
               </Button>
-              <Button type="button" variant="secondary" onClick={handleGoToCalendar}>
-                <CalendarDays aria-hidden />
-                Calendar
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="secondary" onClick={onClose}>
+                  <Plus aria-hidden />
+                  Add more
+                </Button>
+                <Button type="button" variant="secondary" onClick={handleGoToCalendar}>
+                  <CalendarDays aria-hidden />
+                  Calendar
+                </Button>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                className="w-full text-muted-foreground"
+                onClick={onClose}
+              >
+                I&apos;ll do this later
               </Button>
             </div>
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full text-muted-foreground"
-              onClick={onClose}
-            >
-              I&apos;ll do this later
-            </Button>
-          </div>
+          )}
         </div>
       </div>
     </div>

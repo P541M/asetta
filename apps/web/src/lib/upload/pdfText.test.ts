@@ -2,11 +2,23 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { minimalPdf } from "@/test/pdf";
-import { pdfText } from "./pdfText";
+import { minimalPdf, scannedPdf } from "@/test/pdf";
+import { hasWords, pdfText } from "./pdfText";
 
 const outline = (code: string) =>
   minimalPdf([`${code} Course Outline`, "Midterm Exam: November 12"]);
+
+describe("hasWords", () => {
+  it("is false for a scan's text, and true for an outline's", async () => {
+    expect(hasWords(await pdfText(scannedPdf()))).toBe(false);
+    expect(hasWords(await pdfText(outline("CIS 3760")))).toBe(true);
+  });
+
+  it("reads any alphabet, and no meaning into line breaks and stray marks", () => {
+    expect(hasWords("数学 課程")).toBe(true);
+    expect(hasWords("\n\n \u0000 . - \n")).toBe(false);
+  });
+});
 
 describe("pdfText", () => {
   it('reads a PDF under 4 KB, which pdf-parse fails on as a Buffer ("bad XRef entry")', async () => {

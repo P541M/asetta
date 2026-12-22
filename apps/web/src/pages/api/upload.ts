@@ -30,6 +30,7 @@ import {
   uploadUsageDay,
   uploadUsagePath,
 } from "../../lib/upload/quota";
+import type { UnreadFile } from "../../types/upload";
 import { countOf } from "../../utils/text";
 import { isValidDocId } from "../../utils/validation";
 
@@ -158,7 +159,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     );
     const {
       processedFiles,
-      failedFiles,
+      unread,
       countedFiles,
       quotaFiles,
       rateLimitedFiles,
@@ -203,6 +204,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
     }
 
+    const unreadFiles: UnreadFile[] = unread.map(({ file, reason }) => ({
+      name: file.originalFilename || "unknown.pdf",
+      reason,
+    }));
+    // A refusal's own message covers the files worth trying again
+    const unreadable = unreadFiles.filter(({ reason }) => reason !== "try_again");
+
     if (quotaFiles > 0 && processedFiles === 0) {
       return res.status(429).json({
         success: false,
@@ -210,6 +218,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         message:
           "We've read all the outlines we can today. The limit resets at midnight Pacific time. Please try again tomorrow.",
         quotaType: "daily",
+        unreadFiles: unreadable,
       });
     }
 
@@ -221,6 +230,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           "Our servers are currently busy processing requests. Please wait 1-2 minutes and try again.",
         retryAfter: RETRY_AFTER_SECONDS,
         quotaType: "temporary",
+        unreadFiles: unreadable,
       });
     }
 
@@ -230,6 +240,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         error: "EXTRACTION_UNAVAILABLE",
         message:
           "We couldn't read your outlines, so nothing was added. Please try again later, or add your assessments by hand.",
+        unreadFiles: unreadable,
       });
     }
 
@@ -243,7 +254,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           nothingNew ? "" : `, added ${countOf(saved.length, "assessment")}`
         }.`,
         alreadyThereText({ totalAssessments: saved.length, alreadyThere }),
-        failedFiles > 0 && `Failed to process ${countOf(failedFiles, "file")}.`,
       ]
         .filter(Boolean)
         .join(" "),
@@ -253,8 +263,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         alreadyThere,
         courseBreakdown: courseBreakdown(saved),
         processingTime,
-        failedFiles,
       },
+      unreadFiles,
     });
   } catch (error) {
     console.error("Upload: request failed", { uid: userId, error });

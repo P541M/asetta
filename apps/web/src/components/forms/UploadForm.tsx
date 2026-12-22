@@ -10,6 +10,7 @@ import ExtractionSuccessModal from "../modals/ExtractionSuccessModal";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "./CopyrightAgreement";
 import OutlineNotice from "./OutlineNotice";
+import UnreadFilesNotice from "./UnreadFilesNotice";
 import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
 
 const UploadForm = ({ semesterId }: UploadFormProps) => {
@@ -20,6 +21,7 @@ const UploadForm = ({ semesterId }: UploadFormProps) => {
     message,
     error,
     result,
+    unreadFiles,
     resultOpen,
     retryAfter,
     limitModalOpen,
@@ -166,6 +168,8 @@ const UploadForm = ({ semesterId }: UploadFormProps) => {
           </Alert>
         )}
 
+        {!resultOpen && <UnreadFilesNotice files={unreadFiles} />}
+
         {uploadStatus === "rate_limited" ? (
           <RateLimitNotice onRetry={upload} retryAfter={retryAfter} autoRetry={true} />
         ) : (
@@ -219,6 +223,7 @@ const UploadForm = ({ semesterId }: UploadFormProps) => {
           isOpen
           onClose={closeResult}
           result={result}
+          unreadFiles={unreadFiles}
           semesterId={semesterId}
         />
       )}

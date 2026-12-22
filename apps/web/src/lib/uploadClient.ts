@@ -1,5 +1,5 @@
 import { User } from "firebase/auth";
-import { ExtractionResult } from "../types/upload";
+import { ExtractionResult, UnreadFile } from "../types/upload";
 import {
   ACCEPTED_MIME_TYPE,
   formatBytes,
@@ -10,18 +10,22 @@ import {
 import { getTodayDateString } from "../utils/dateUtils";
 
 /**
- * What a pick or a drop does to the upload list: its PDFs replace the list, or a message says why
- * not. A pick with no PDF leaves the list as it was; one over the limits empties it. Null for an
- * empty pick.
+ * What a pick or a drop does to the upload list: its PDFs replace the list, with the files left out
+ * for not being PDFs beside them, or a message says why not. A pick with no PDF leaves the list as
+ * it was; one over the limits empties it. Null for an empty pick.
  */
 export function pdfSelection<T extends { name: string; size: number; type: string }>(
   picked: T[],
-): { files: T[] } | { error: string; clearList: boolean } | null {
+): { files: T[]; leftOut: UnreadFile[] } | { error: string; clearList: boolean } | null {
   if (picked.length === 0) return null;
   const files = picked.filter((file) => file.type === ACCEPTED_MIME_TYPE);
   if (files.length === 0) return { error: "Please select PDF files only.", clearList: false };
   const error = validateUploadSelection(files);
-  return error ? { error, clearList: true } : { files };
+  if (error) return { error, clearList: true };
+  const leftOut = picked
+    .filter((file) => file.type !== ACCEPTED_MIME_TYPE)
+    .map(({ name }): UnreadFile => ({ name, reason: "not_pdf" }));
+  return { files, leftOut };
 }
 
 /**
@@ -58,6 +62,8 @@ export interface UploadApiPayload {
   /** With quotaType "user": the files the account can still upload today. */
   remaining?: number;
   data?: ExtractionResult;
+  /** The files that added nothing; on a refusal, only those that trying again won't help. */
+  unreadFiles?: UnreadFile[];
 }
 
 /** The account's daily upload limit, as the limit modal shows it. */
@@ -185,7 +191,7 @@ export async function parseUploadResponse(response: Response): Promise<ParsedUpl
 }
 
 /** Where an upload ends, as the forms show it. */
-export type UploadOutcome =
+export type UploadOutcome = { unreadFiles?: UnreadFile[] } & (
   | { status: "success"; message: string; result: ExtractionResult }
   | { status: "rate_limited"; error: string; retryAfter: number }
   | {
@@ -196,15 +202,18 @@ export type UploadOutcome =
        * limit, or null for Gemini's.
        */
       limit?: { quota: UploadQuota | null };
-    };
+    }
+);
 
 export const failedUpload = (error: string): UploadOutcome => ({ status: "error", error });
 
 /** How an /api/upload answer ends the upload. */
 export function uploadOutcome(response: ParsedUploadResponse, now: Date): UploadOutcome {
   const { ok, status, payload, errorMessage } = response;
+  const unreadFiles = payload?.unreadFiles;
   if (ok) {
     return {
+      unreadFiles,
       status: "success",
       message: payload?.message || "Upload complete.",
       result: payload?.data ?? { processedFiles: 0, totalAssessments: 0 },
@@ -213,6 +222,7 @@ export function uploadOutcome(response: ParsedUploadResponse, now: Date): Upload
   if (status === 429 && payload?.error === "DAILY_QUOTA_EXCEEDED") {
     const quota = uploadQuotaFromPayload(payload, now);
     return {
+      unreadFiles,
       // With files left today, Extract stays enabled so the student can pick fewer
       status: quota && quota.remaining > 0 ? "error" : "daily_quota_exceeded",
       error: payload.message || "Daily processing limit reached",
@@ -221,10 +231,11 @@ export function uploadOutcome(response: ParsedUploadResponse, now: Date): Upload
   }
   if (status === 429 && payload?.error === "RATE_LIMITED") {
     return {
+      unreadFiles,
       status: "rate_limited",
       error: payload.message || "Servers are busy. Please wait and try again.",
       retryAfter: payload.retryAfter || RETRY_AFTER_SECONDS,
     };
   }
-  return failedUpload(errorMessage || "Upload failed");
+  return { ...failedUpload(errorMessage || "Upload failed"), unreadFiles };
 }

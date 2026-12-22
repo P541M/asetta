@@ -1,14 +1,16 @@
 import fs from "fs";
+import type { UnreadReason } from "../../types/upload";
 import { mapWithConcurrency } from "../../utils/async";
 import { FILES_AT_ONCE } from "./constants";
 import { assessmentsFromText } from "./extract";
 import { GeminiError } from "./gemini";
 import type { ExtractedAssessment } from "./normalize";
-import { pdfText } from "./pdfText";
+import { hasWords, pdfText } from "./pdfText";
 
-export interface ProcessedFiles {
+export interface ProcessedFiles<F> {
   processedFiles: number;
-  failedFiles: number;
+  /** The files that added nothing, in upload order. */
+  unread: { file: F; reason: UnreadReason }[];
   /** Files Gemini worked on, whatever came of it: the ones the day's count keeps. */
   countedFiles: number;
   /** Files Gemini refused for its own daily quota. */
@@ -25,7 +27,7 @@ export interface ProcessedFiles {
 
 type FileOutcome =
   | { status: "saved"; assessments: ExtractedAssessment[]; alreadyThere: number }
-  | { status: "unreadable" | "unsaved" | "failed" | GeminiError["reason"] };
+  | { status: "no_text" | "damaged" | "unsaved" | "failed" | GeminiError["reason"] };
 
 interface Options<F> {
   uid: string;
@@ -44,8 +46,9 @@ async function processFile<F extends { filepath: string }>(
     text = await pdfText(fs.readFileSync(file.filepath));
   } catch (error) {
     console.error("Upload: could not parse a PDF", { uid, error });
-    return { status: "unreadable" };
+    return { status: "damaged" };
   }
+  if (!hasWords(text)) return { status: "no_text" };
 
   let assessments: ExtractedAssessment[];
   try {
@@ -76,16 +79,19 @@ async function processFile<F extends { filepath: string }>(
 export async function processFiles<F extends { filepath: string }>(
   files: readonly F[],
   options: Options<F>,
-): Promise<ProcessedFiles> {
+): Promise<ProcessedFiles<F>> {
   const outcomes = await mapWithConcurrency(files, FILES_AT_ONCE, (file) =>
     processFile(file, options),
   );
   const count = (...statuses: FileOutcome["status"][]) =>
     outcomes.filter(({ status }) => statuses.includes(status)).length;
-  const processedFiles = count("saved");
   return {
-    processedFiles,
-    failedFiles: files.length - processedFiles,
+    processedFiles: count("saved"),
+    unread: outcomes.flatMap(({ status }, i) => {
+      if (status === "saved") return [];
+      const ownFault = status === "no_text" || status === "damaged";
+      return [{ file: files[i], reason: ownFault ? status : ("try_again" as const) }];
+    }),
     countedFiles: count("saved", "unsaved", "failed"),
     quotaFiles: count("DAILY_QUOTA_EXCEEDED"),
     rateLimitedFiles: count("RATE_LIMITED"),
