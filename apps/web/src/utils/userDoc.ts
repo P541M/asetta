@@ -65,14 +65,25 @@ export function shouldRedirectToOnboarding(onboardingStatus: OnboardingStatus | 
 }
 
 /**
+ * Whether a path stays inside the app. It is resolved the way a browser does it, because browsers
+ * drop tabs and read "\" as "/": "/<tab>/example.com" looks like a path and opens another site.
+ */
+function isAppPath(path: string | null): path is string {
+  if (!path?.startsWith("/")) return false;
+  const app = "https://app.invalid";
+  try {
+    return new URL(path, app).origin === app;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Where sign-in and sign-up go once the user doc is in: onboarding for an account that hasn't
  * finished it, the requested app path for a finished account, or the dashboard without one. A
  * doc that couldn't be read has no status and goes to the dashboard too, which shows the error
  * screen: never to onboarding over an account it can't read.
  */
-const isAppPath = (path: string | null): path is string =>
-  path !== null && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
-
 export function pathAfterAuth(
   onboardingStatus: OnboardingStatus | null,
   requestedPath: string | null = null,

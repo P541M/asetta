@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/router";
 import { DashboardDataProvider } from "../../contexts/DashboardDataContext";
@@ -57,10 +57,16 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
     coursePreferences: preferencesLoading,
   });
 
+  // Only someone who came here signed out goes back to the page: after logging out, the next
+  // sign-in opens the dashboard
+  const wasSignedIn = useRef(false);
   useEffect(() => {
-    if (!loading && !user) {
-      router.push({ pathname: "/login", query: { redirect: router.asPath } });
-    }
+    if (user) wasSignedIn.current = true;
+    // Until the router is ready, asPath holds "[semester]" instead of the semester
+    if (loading || user || !router.isReady) return;
+    router.push(
+      wasSignedIn.current ? "/login" : { pathname: "/login", query: { redirect: router.asPath } },
+    );
   }, [user, loading, router]);
 
   /* Stable identity so the memoized tab components skip re-rendering when an
