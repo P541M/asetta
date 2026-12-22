@@ -28,7 +28,7 @@ const SECTIONS: LegalSectionData[] = [
         <BulletList
           items={[
             "Your name and email address, from sign-up or from your Google account",
-            "The course outlines you upload, which are read and then deleted",
+            "The course outlines you upload: Google's Gemini AI reads their text, and we then delete the files",
             "What your account holds: semesters, courses and their colors, assessments with their due dates, weights, statuses and marks, target grades, and notes",
             "Your reminder settings, the address reminders go to, and your time zone, so reminders arrive at about 9:30 AM where you are",
             "When you signed up and when you last signed in",
@@ -45,10 +45,11 @@ const SECTIONS: LegalSectionData[] = [
         <p>We use your information only for the purposes you expect:</p>
         <BulletList
           items={[
-            "Provide AI-powered assessment tracking and deadline management",
+            "Find the assessments in the outlines you upload, by sending their text to Google's Gemini AI",
+            "Keep track of your assessments, deadlines and grades",
             "Send email notifications about upcoming deadlines (if you choose)",
             "Store and sync your academic data securely",
-            "Improve our platform functionality and AI accuracy",
+            "See how visitors use this website, so we can improve it",
             "Provide customer support when needed",
           ]}
         />
@@ -59,14 +60,34 @@ const SECTIONS: LegalSectionData[] = [
     title: "AI processing",
     body: (
       <>
-        <p>We use AI to extract academic information from your course outlines:</p>
+        <p>
+          When you upload a course outline, we send its text to Google's Gemini AI, which finds the
+          assessments in it. We don't send your name, your email address or anything else from your
+          account, but whatever is written in the outline goes with it.
+        </p>
+        <p>
+          We use Gemini's free plan. Under{" "}
+          <TextLink href="https://aistudio.google.com/docs/terms">Google's terms</TextLink> for that
+          plan:
+        </p>
         <BulletList
           items={[
-            "Your uploaded files are processed using Google's Gemini AI",
-            "Files are deleted after processing; we don't store the original documents",
-            "You can request to opt-out of AI processing (this limits functionality)",
+            "Google may use the text we send, and Gemini's answer, to provide, improve and develop its products and its AI",
+            "People at Google may read the text and the answer. Google says it first separates them from our account with Google",
+            "Personal, sensitive or confidential information shouldn't be sent",
           ]}
         />
+        <Callout title="Before you upload">
+          <p>
+            Remove personal details from the outline first, such as your name, your student number
+            or an instructor's phone number. We delete the file once it has been read, but we can't
+            take back or delete the text Google has received.
+          </p>
+        </Callout>
+        <p>
+          If you don't want an outline sent to Google, don't upload it. You can add your assessments
+          by hand instead, and everything else in Asetta works the same.
+        </p>
         <Callout title="AI accuracy notice">
           <p>
             AI-extracted information may contain errors. Always verify important dates and details
@@ -107,7 +128,7 @@ const SECTIONS: LegalSectionData[] = [
         />
 
         <h3 className="pt-2 text-lg font-semibold text-ink">Your control over tracking</h3>
-        <p>You have several options to control or disable tracking:</p>
+        <p>You can limit or turn off tracking in two ways:</p>
         <BulletList
           items={[
             "Use browser settings to block or delete cookies",
@@ -117,7 +138,6 @@ const SECTIONS: LegalSectionData[] = [
                 Google Analytics Opt-out Browser Add-on
               </TextLink>
             </>,
-            'Enable "Do Not Track" in your browser settings',
           ]}
         />
 
@@ -190,7 +210,6 @@ const SECTIONS: LegalSectionData[] = [
             "Correct any inaccurate information",
             "Delete your account and all associated data",
             "Withdraw consent for data processing",
-            "Control how your data is used for AI processing",
             "Opt-out of website analytics and tracking",
             "File complaints with the Privacy Commissioner of Canada",
           ]}
@@ -212,6 +231,7 @@ const SECTIONS: LegalSectionData[] = [
         items={[
           "Academic data: kept while your account is active",
           "Uploaded files: deleted as soon as they are read, and never kept longer than 24 hours",
+          "Outline text sent to Google's Gemini AI: Google may keep it under its own terms, even after you delete your account",
           "Account deletion: everything is deleted at once, from Settings (by email request, within 30 days)",
           "Usage analytics: anonymized after 2 years",
           "Google Analytics data: automatically deleted after 14 months",
@@ -227,7 +247,7 @@ const SECTIONS: LegalSectionData[] = [
         <BulletList
           items={[
             "Google Firebase for secure data storage and authentication",
-            "Google Gemini AI for document processing",
+            'Google Gemini AI, on its free plan, to read the text of the outlines you upload (see "AI processing")',
             "Email services for deadline notifications",
             "Google Analytics 4 for website analytics and user behavior insights",
           ]}
@@ -283,7 +303,7 @@ export default function PrivacyPage() {
       metaDescription="How Asetta collects, uses and protects your information, where it is stored, and the rights you have under Canadian privacy law (PIPEDA)."
       title="Privacy Policy"
       subtitle="How we collect, use, and protect your personal information."
-      lastUpdated="December 21, 2026"
+      lastUpdated="December 22, 2026"
       sections={SECTIONS}
     >
       <QuickSummary
@@ -294,11 +314,11 @@ export default function PrivacyPage() {
           },
           {
             heading: "How we use it",
-            text: "AI processing, deadline notifications, platform improvements",
+            text: "To track your deadlines and grades and send reminders. Outlines you upload are read by Google's Gemini AI, and Google may use their text to improve its products",
           },
           {
             heading: "Your rights",
-            text: "Access, correct, delete data; control AI processing; opt-out of analytics",
+            text: "Access, correct, delete data; opt-out of analytics; add assessments by hand to avoid AI",
           },
           {
             heading: "Security",

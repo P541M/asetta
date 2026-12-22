@@ -57,12 +57,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Do you keep my course outline?",
         answer:
-          "No. The file is read to find the assessments and then deleted; only the assessments it found are kept in your account.",
+          "No. We delete the file once it has been read, and keep only its name and the assessments found in it. Google's Gemini AI does the reading, on its free plan, so Google may keep the outline's text, have people read it and use it to improve its products. Remove personal details before you upload.",
       },
       {
         question: "Can I add assessments by hand?",
         answer:
-          "Yes. Add one at a time from the Add page, or click any day in the calendar to add something due that day.",
+          "Yes, and you never have to upload an outline. Add one at a time from the Add page, or click any day in the calendar to add something due that day.",
       },
     ],
   },
