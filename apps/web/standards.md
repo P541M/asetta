@@ -922,7 +922,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   Jo"); the outlines; reminders. No step only to greet or to say it's done, and nothing asked that
   Settings holds (the institution).
 - **Uploading is the step's action**: the drop zone leads, and moving on is "Skip for now" in the
-  `secondary` style until something is uploaded, then "Continue" in the primary one.
+  `secondary` style until something is uploaded, then "Continue" in the primary one. It starts as
+  on the Add tab: the consent box sits above the drop zone, and once it is ticked, picked files are
+  read at once.
 - **Progress is one bar and "Step 2 of 3"**, no numbered circles or percentage. "Skip setup" is on
   every step but the last, whose "Finish" saves exactly what it shows and stays disabled while a
   reminder address is half typed.
