@@ -21,7 +21,6 @@ import {
   getDocs,
   getFirestore,
   limit,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -328,15 +327,15 @@ describe("users/{uid}", () => {
 describe("users/{uid}/semesters/{semesterId}", () => {
   const semesters = (db: Firestore, uid: string) => collection(db, "users", uid, "semesters");
 
-  it("allows adding a semester (SemestersDialog handleAddSemester)", async () => {
+  it("allows adding a semester (semesterWrites createSemester)", async () => {
     const { uid, db } = newUser();
-    await getDocs(query(semesters(db, uid), orderBy("order", "desc")));
+    await getDocs(semesters(db, uid));
     await addDoc(semesters(db, uid), { name: "Winter 2027", createdAt: new Date(), order: 1 });
   });
 
-  it("allows the onboarding semester (SemesterStep createSemester)", async () => {
+  it("allows the onboarding semester (semesterWrites createSemester)", async () => {
     const { uid, db } = newUser();
-    await getDocs(query(semesters(db, uid), orderBy("name")));
+    await getDocs(semesters(db, uid));
     await addDoc(semesters(db, uid), {
       name: "Fall 2026",
       createdAt: new Date(),
@@ -344,7 +343,7 @@ describe("users/{uid}/semesters/{semesterId}", () => {
     });
   });
 
-  it("allows a rename and a reorder (handleEditSave, handleReorder)", async () => {
+  it("allows a rename and a reorder (semesterWrites renameSemester, saveSemesterOrder)", async () => {
     const { uid, db } = newUser();
     await seedSemester(uid, "fall");
     await seedSemester(uid, "winter");
@@ -358,18 +357,43 @@ describe("users/{uid}/semesters/{semesterId}", () => {
     await batch.commit();
   });
 
-  it("allows deleting a semester with its assessments (handleConfirmDelete)", async () => {
+  it("allows deleting a semester with its assessments and course preferences (semesterWrites deleteSemester)", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
     const assessmentId = await seedAssessment(uid, semesterId);
-    const assessments = await getDocs(
-      collection(db, "users", uid, "semesters", semesterId, "assessments"),
-    );
+    await Promise.all([
+      admin
+        .doc(`users/${uid}/semesters/${semesterId}/coursePreferences/CIS 3760`)
+        .set({ color: "#2563EB" }),
+      admin
+        .doc(`users/${uid}/semesters/${semesterId}/coursePreferences/%MATH%2FSTAT 2050`)
+        .set({ targetGrade: 80 }),
+    ]);
+    const [assessments, preferences] = await Promise.all([
+      getDocs(collection(db, "users", uid, "semesters", semesterId, "assessments")),
+      getDocs(collection(db, "users", uid, "semesters", semesterId, "coursePreferences")),
+    ]);
     expect(assessments.docs.map((snapshot) => snapshot.id)).toEqual([assessmentId]);
+    expect(preferences.docs.map((snapshot) => snapshot.id).sort()).toEqual([
+      "%MATH%2FSTAT 2050",
+      "CIS 3760",
+    ]);
     const batch = writeBatch(db);
     batch.delete(doc(db, "users", uid, "semesters", semesterId));
     assessments.docs.forEach((snapshot) => batch.delete(snapshot.ref));
+    preferences.docs.forEach((snapshot) => batch.delete(snapshot.ref));
     await batch.commit();
+
+    const [semesterSnap, assessmentSnap, plainPrefsSnap, escapedPrefsSnap] = await Promise.all([
+      admin.doc(`users/${uid}/semesters/${semesterId}`).get(),
+      admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${assessmentId}`).get(),
+      admin.doc(`users/${uid}/semesters/${semesterId}/coursePreferences/CIS 3760`).get(),
+      admin.doc(`users/${uid}/semesters/${semesterId}/coursePreferences/%MATH%2FSTAT 2050`).get(),
+    ]);
+    expect(semesterSnap.exists).toBe(false);
+    expect(assessmentSnap.exists).toBe(false);
+    expect(plainPrefsSnap.exists).toBe(false);
+    expect(escapedPrefsSnap.exists).toBe(false);
   });
 
   it("denies other keys, wrong types and long names", async () => {

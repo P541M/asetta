@@ -61,6 +61,10 @@ All new code follows these.
   loads: `isDashboardLoading`, where semesters that aren't in yet count as loading). Tabs derive their views from it; no tab reads assessments
   with `getDocs` or refreshes another tab by hand. Listing docs in order to write them (course
   rename, semester delete) is the only exception.
+- **Semester writes live in `hooks/semesterWrites.ts`**, shared by Manage semesters and onboarding.
+  Deleting a semester removes its assessments and `coursePreferences` in the same batch; any new
+  subcollection under a semester joins `deleteSemester` in the same change, or deleted semesters
+  leave it behind.
 - **Each dashboard tab is its own chunk** (`next/dynamic` in
   `components/pages/UnifiedDashboardPage.tsx`, the tabs in `components/pages/dashboard-tabs/`),
   so a dashboard page loads only the chrome up front. The open tab's chunk is fetched at mount,
@@ -997,6 +1001,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   the destructive button). No decorative icons in confirmations. Deleting the account is the one
   that asks for more than a click, so it has its own dialog on the same recipe
   (`settings/DeleteAccountDialog`, "Settings page").
+- **A dialog shows a failed action inside itself** with an inline `role="alert"` message (or a
+  destructive `Alert` where it is already loaded), never with `alert()`. Close a stacked
+  confirmation first so its backdrop doesn't cover the message.
 - Modals that must escape a stacking context (`ExtractionSuccessModal`,
   `ApiLimitReachedModal`) portal to `document.body`; recipe `z-150` still applies.
 - Content-listing overlays (e.g. `DayDialog`) may widen to `max-w-lg`; `max-w-sm` is the

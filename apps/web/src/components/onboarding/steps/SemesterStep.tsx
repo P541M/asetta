@@ -1,11 +1,10 @@
 import React, { useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
+import { createSemester } from "../../../hooks/semesterWrites";
 import { StepNavigation } from "../ui/StepNavigation";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
-import { db } from "../../../lib/firestore";
-import { collection, addDoc, query, orderBy, limit, getDocs } from "firebase/firestore";
 
 export function SemesterStep() {
   const { user, profile } = useAuth();
@@ -20,41 +19,22 @@ export function SemesterStep() {
     if (state.error) setError(null);
   };
 
-  const createSemester = async () => {
-    if (!user || !name.trim()) return;
+  const handleCreate = async () => {
+    const semesterName = name.trim();
+    if (!user || !semesterName) return;
 
     try {
       setIsCreating(true);
       setError(null);
 
-      const semesterName = name.trim();
-      const semColRef = collection(db, "users", user.uid, "semesters");
-
-      const existingQuery = query(semColRef, orderBy("name"));
-      const existingSnapshot = await getDocs(existingQuery);
-      const exists = existingSnapshot.docs.some(
-        (doc) => doc.data().name.toLowerCase() === semesterName.toLowerCase(),
-      );
-
-      if (exists) {
+      const id = await createSemester(user.uid, semesterName);
+      if (id === null) {
         setError(`Semester "${semesterName}" already exists. Please choose a different name.`);
         setIsCreating(false);
         return;
       }
 
-      const orderQuery = query(semColRef, orderBy("order", "desc"), limit(1));
-      const orderSnapshot = await getDocs(orderQuery);
-      const currentHighestOrder = orderSnapshot.docs[0]?.data()?.order ?? -1;
-
-      const semesterData = {
-        name: semesterName,
-        createdAt: new Date(),
-        order: currentHighestOrder + 1,
-      };
-
-      const docRef = await addDoc(semColRef, semesterData);
-      setCreatedSemesterId(docRef.id);
-
+      setCreatedSemesterId(id);
       setIsCreating(false);
       nextStep();
     } catch (error) {
@@ -92,7 +72,7 @@ export function SemesterStep() {
       <StepNavigation
         canGoNext={canContinue}
         nextLabel={state.createdSemesterId ? "Continue" : "Create semester"}
-        onNext={state.createdSemesterId ? undefined : createSemester}
+        onNext={state.createdSemesterId ? undefined : handleCreate}
         isLoading={isCreating}
       />
     </div>

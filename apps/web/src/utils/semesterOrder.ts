@@ -22,6 +22,16 @@ export const semesterFromDoc = (id: string, data: DocumentData) => ({
 const orderOf = (semester: SemesterSortFields): number | null =>
   typeof semester.order === "number" && Number.isFinite(semester.order) ? semester.order : null;
 
+/** The order that lists a new semester last: the highest one plus 1, or 0 when none has one. */
+export function nextSemesterOrder(semesters: readonly SemesterSortFields[]): number {
+  let highest = -1;
+  for (const semester of semesters) {
+    const order = orderOf(semester);
+    if (order !== null && order > highest) highest = order;
+  }
+  return highest + 1;
+}
+
 const createdAtOf = (semester: SemesterSortFields): number => {
   const time = storedDate(semester.createdAt)?.getTime();
   return time === undefined || Number.isNaN(time) ? -Infinity : time;
