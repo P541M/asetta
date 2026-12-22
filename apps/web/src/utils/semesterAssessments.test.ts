@@ -8,6 +8,7 @@ import {
   courseNames,
   matchesAssessmentFilter,
   matchesSearch,
+  NEEDS_REVIEW_FILTER,
   isFinishedEarlier,
   processCourseStats,
 } from "./semesterAssessments";
@@ -245,8 +246,23 @@ describe("computeStats", () => {
       submitted: 0,
       upcomingDeadlines: 0,
       overdue: 0,
+      needsReview: 0,
       completionRate: 0,
     });
+  });
+
+  it("counts every flagged assessment, open or finished, as needing review", () => {
+    const stats = computeStats(
+      [
+        makeAssessment({ id: "open-flag", status: "Not started", needsReview: true }),
+        makeAssessment({ id: "done-flag", status: "Submitted", needsReview: true }),
+        makeAssessment({ id: "missed-flag", status: "Missed", needsReview: true }),
+        makeAssessment({ id: "dated", status: "Not started", needsReview: false }),
+        makeAssessment({ id: "plain", status: "In progress" }),
+      ],
+      now,
+    );
+    expect(stats.needsReview).toBe(3);
   });
 
   it("counts open, unflagged work past its due time as overdue", () => {
@@ -337,6 +353,15 @@ describe("matchesAssessmentFilter", () => {
     expect(matches({ dueDate: "2026-10-12", status: "Missed" }, "due_week")).toBe(false);
     expect(matches({ dueDate: "2026-10-09", needsReview: true }, "overdue")).toBe(false);
     expect(matches({ dueDate: "2026-10-12", needsReview: true }, "due_week")).toBe(false);
+  });
+
+  it.each(statuses)("lists flagged %s work under Dates to check", (status) => {
+    expect(matches({ status, needsReview: true }, NEEDS_REVIEW_FILTER)).toBe(true);
+  });
+
+  it("leaves unflagged work out of Dates to check, even when overdue", () => {
+    expect(matches({ dueDate: "2026-10-09", needsReview: false }, NEEDS_REVIEW_FILTER)).toBe(false);
+    expect(matches({ dueDate: "2026-10-09" }, NEEDS_REVIEW_FILTER)).toBe(false);
   });
 });
 

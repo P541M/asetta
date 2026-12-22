@@ -22,6 +22,8 @@ export interface ExtractionResult {
   totalAssessments: number;
   /** Assessments found that the semester already had, so they weren't added again. */
   alreadyThere?: number;
+  /** Added assessments the outline gave no clear date for. */
+  datesToCheck?: number;
   /** The added assessments, by course. */
   courseBreakdown?: Array<{
     courseName: string;

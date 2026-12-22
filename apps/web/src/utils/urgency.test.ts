@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysUntilLabel, urgencyTextClass } from "./urgency";
+import { datesToCheckText, daysUntilLabel, urgencyTextClass } from "./urgency";
 
 describe("daysUntilLabel", () => {
   it.each([
@@ -24,5 +24,12 @@ describe("urgency thresholds", () => {
     [8, "text-foreground"],
   ])("tints %i days with %s", (days, textClass) => {
     expect(urgencyTextClass(days)).toBe(textClass);
+  });
+});
+
+describe("datesToCheckText", () => {
+  it("uses singular and plural wording", () => {
+    expect(datesToCheckText(1)).toContain("1 due date needs");
+    expect(datesToCheckText(3)).toContain("3 due dates need");
   });
 });

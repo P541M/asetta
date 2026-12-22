@@ -12,6 +12,8 @@ export interface DashboardStats {
   submitted: number;
   upcomingDeadlines: number;
   overdue: number;
+  /** Assessments whose due date is a placeholder, whatever their status. */
+  needsReview: number;
   completionRate: number;
 }
 
@@ -141,15 +143,20 @@ export function computeStats(assessmentsList: Assessment[], now: Date): Dashboar
     submitted: submittedCount,
     upcomingDeadlines: upcomingCount,
     overdue: assessmentsList.filter((a) => isOverdue(a, now)).length,
+    needsReview: assessmentsList.filter((a) => a.needsReview).length,
     completionRate: completionRate,
   };
 }
 
+/** The filter for assessments whose date is a placeholder (`needsReview`). */
+export const NEEDS_REVIEW_FILTER = "needs_review";
+
 /**
  * Whether the assessments table's filter (`useTableSettings`, stored in localStorage) shows an
  * assessment. "not_submitted" is To do (Not started, In progress) and "submitted" is Done
- * (Submitted, Missed): a Missed assessment needs no more work, so it stays off the to-do list. An
- * unknown stored filter shows every one, like "all".
+ * (Submitted, Missed): a Missed assessment needs no more work, so it stays off the to-do list.
+ * `NEEDS_REVIEW_FILTER` matches every flagged assessment, finished ones too, as the row's label
+ * does. An unknown stored filter shows every one, like "all".
  */
 export function matchesAssessmentFilter(
   assessment: Assessment,
@@ -163,6 +170,8 @@ export function matchesAssessmentFilter(
       return isOverdue(assessment, now);
     case "due_week":
       return isDueThisWeek(assessment, now);
+    case NEEDS_REVIEW_FILTER:
+      return assessment.needsReview === true;
     case "submitted":
       return !isOpen(assessment);
     default:
