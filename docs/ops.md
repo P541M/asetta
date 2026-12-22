@@ -85,7 +85,8 @@ The repo is public (`P541M/asetta`). What its settings do:
   (it emails a warning first; re-enable from the Actions tab).
 - The route accepts only that header. With the secret unset or empty, every request gets 401
   and logs `Reminder cron: CRON_SECRET is not set`, so a missing secret stops reminders loudly.
-- **How a run works** (`lib/notifications.ts`; the date math is in `lib/reminderSchedule.ts`):
+- **How a run works** (`lib/notifications.ts`; `lib/studentReminders.ts` handles one student, and
+  the date math is in `lib/reminderSchedule.ts`):
   - Each user doc has `timeZone`, the browser's IANA zone, and `nextReminderAt`, when the cron
     should look at the user next. Users without a valid `timeZone` get `America/Toronto`.
   - The client writes `timeZone` at sign-in when it is missing or has changed, and sets
