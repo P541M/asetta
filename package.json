@@ -17,7 +17,7 @@
     "format:check": "npm run format:check -w apps/web && npm run format:check -w apps/landing",
     "check:copy": "node scripts/check-copy.mjs",
     "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w apps/landing",
-    "test": "npm run test -w apps/web",
+    "test": "npm run test -w apps/web && npm run test -w apps/landing",
     "test:rules": "npm run test:rules -w apps/web"
   },
   "overrides": {

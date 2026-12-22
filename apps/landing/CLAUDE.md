@@ -16,6 +16,7 @@ The marketing site for Asetta, a free academic planner for students: assessment 
 - **Fonts**: Manrope, the platform's face, via `next/font` (CSS variable `--font-manrope`, inlined into `--font-sans` with `@theme inline`, because the variable exists only on the app's wrapper, not on `:root`)
 - **Analytics**: Google Analytics 4 via `@next/third-parties`
 - **Lint and format**: ESLint flat config (`npm run lint -w apps/landing`); Prettier with printWidth 100 (`npm run format -w apps/landing` writes fixes; `.md` files and `public/` are ignored)
+- **Tests**: Vitest in the node environment (`apps/landing/vitest.config.ts`); `<module>.test.ts` beside the module, never under `src/pages/` (every file there becomes a route). Run with `npm run test -w apps/landing` or from the root with `npm test`.
 
 ## Structure
 

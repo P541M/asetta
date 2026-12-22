@@ -18,5 +18,5 @@ Students upload course outlines, Gemini extracts the assessments, and they track
 ## Verifying
 
 - Run the verification loop (root `CLAUDE.md`); check UI changes on `npm run dev:local`, in both themes and at mobile width.
-- `npm test` runs the Vitest suites in two time zones. How to write tests, and how known bugs are marked, is under "Testing" in `standards.md`.
+- `npm test` runs the platform's Vitest suites in two time zones, then the marketing site's. How to write tests, and how known bugs are marked, is under "Testing" in `standards.md`.
 - Never call `/api/cron/notifications` locally with the real `CRON_SECRET`: it reads production data and sends real emails. Test API routes on `npm run dev:local`; see `docs/ops.md`, "Testing on the emulators".

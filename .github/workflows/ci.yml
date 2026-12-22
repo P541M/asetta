@@ -48,7 +48,7 @@ jobs:
       - name: Typecheck (web + landing)
         run: npm run typecheck
 
-      - name: Test (web)
+      - name: Test (web + landing)
         run: npm test
 
       - name: Build (web + landing)

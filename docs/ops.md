@@ -441,8 +441,8 @@ the captures when the platform's screens change. They come from the dev build on
   reports an invalid nested package as valid.
 - npm 10.9 crashes with `Cannot read properties of null (reading 'edgesOut')` when peer
   dependencies form a loop (Vite 8 and `vitest`, see "Pins to know"), and on
-  `npm install vitest@<version> -w apps/web` even with Vite 6: change the range by hand and delete the
-  `vitest` and `@vitest/*` lockfile entries instead. `npm install --dry-run`
+  `npm install vitest@<version> -w <app>` for either app even with Vite 6: change the range by hand
+  and delete the `vitest` and `@vitest/*` lockfile entries instead. `npm install --dry-run`
   reproduces it without touching anything, and the debug log's `placeDep` lines show which
   package pulled the loop in.
 - Deleting a nested package folder by hand can leave a stale shim in `node_modules/.bin`
@@ -474,8 +474,8 @@ the captures when the platform's screens change. They come from the dev build on
   `@vitejs/devtools` peer brings in `@vitejs/devtools-vitest`, which peers back on `vitest`. Vite 7
   and 8 also want `@types/node` `^20.19`, and npm then hoists a `@types/node` 26 to the root
   above web's 20.17. Revisit with web's `@types/node` move.
-- Web's `vitest` is `^4.1.12`, not 5: Vitest 5 declares `@types/node` `^22 || >=24` as a peer and
-  web is on `^20`.
+- Both apps' `vitest` is `^4.1.12`, not 5: Vitest 5 declares `@types/node` `^22 || >=24` as a peer
+  and web is on `^20`. Move them together.
 - `next lint` is deprecated in Next 15.5 and removed in 16; the codemod to the ESLint CLI is part
   of web's Next 16 move. The landing already lints with `eslint .`.
 - Next 16's `next dev` writes an `AGENTS.md` into the app unless `next.config.ts` sets both
@@ -543,5 +543,5 @@ The latest numbers to compare a change against. Update the ones a change moves.
   pixels (a screenshot does), and animation frames stretch to as much as a second, so a fade is caught
   halfway and anything timed by a frame reads as slow.
 - Git Bash doesn't pass `TZ` through to Node (`TZ=UTC node ...` still runs in the host zone). Set
-  it from PowerShell (`$env:TZ = "UTC"`) to run something under another zone. The Vitest config
-  doesn't depend on this: Node applies `process.env.TZ` when it is assigned at runtime.
+  it from PowerShell (`$env:TZ = "UTC"`) to run something under another zone. The platform's Vitest
+  config doesn't depend on this: Node applies `process.env.TZ` when it is assigned at runtime.
