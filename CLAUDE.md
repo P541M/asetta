@@ -35,10 +35,9 @@ Each fact has one home. Link to it; don't restate it.
 | `apps/web/CLAUDE.md`     | Platform: where things live, how to verify a UI change.                                     |
 | `apps/web/standards.md`  | Platform code and UI rules. The source of truth for how platform code is written.          |
 | `apps/landing/CLAUDE.md` | Marketing site: stack, structure and design system.                                         |
-| `PRODUCT.md`             | Product facts for both apps (users, purpose, brand commitments, the WCAG 2.2 AA bar), read by the Impeccable design skill. No UI rules. |
-| `.claude/skills/impeccable/` | The vendored Impeccable design skill (`/impeccable audit`, `critique` and the rest). Source, pin and update steps: `docs/ops.md`, "Impeccable". |
+| `PRODUCT.md`             | Product facts for both apps (users, purpose, brand commitments, the WCAG 2.2 AA bar). No UI rules. |
 | [GitHub Issues](https://github.com/P541M/asetta/issues) | The open work: one issue per piece of work, with its plan. How to use them: "Rules". |
-| `docs/ops.md`            | Vercel projects, CI and GitHub settings, the reminder cron, limits, the env matrix, using your own Firebase project, Firestore rules deploy, testing on the emulators, retaking the marketing screenshots, the Impeccable skill, the `npm audit` policy, the baseline numbers (page sizes, tests, audit, reminder runs), npm workspace and Windows gotchas. |
+| `docs/ops.md`            | Vercel projects, CI and GitHub settings, the reminder cron, limits, the env matrix, using your own Firebase project, Firestore rules deploy, testing on the emulators, retaking the marketing screenshots, the `npm audit` policy, the baseline numbers (page sizes, tests, audit, reminder runs), npm workspace and Windows gotchas. |
 | `.github/workflows/ci.yml` | One CI job covering both apps: the verification loop, the rules suite, then the local setup (`dev:local`). |
 | `.github/workflows/reminders.yml` | A backstop for the Vercel schedule that sends reminders (needs the `CRON_SECRET` Actions secret; `docs/ops.md`). |
 
