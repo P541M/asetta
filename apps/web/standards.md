@@ -152,6 +152,10 @@ All new code follows these.
   firebase-admin first, so an unauthenticated request never gets parsed or written to disk.
   Act only on the identity in the token (its uid and email), never on a uid or email address
   from the body.
+- **A failed token check goes through `tokenCheckFailure`** (`lib/tokenCheck.ts`): a bad token gets a
+  quiet 401; anything else is ours, so it is logged with its code and answers 503. The code alone
+  can't tell them apart: firebase-admin gives a failed fetch of Google's signing keys the code of a
+  made-up token.
 - **Validate every input** at the boundary: method, types, lengths, and path-segment safety for
   anything used in a Firestore path (no `/`). Reject with a 4xx and a short message.
 - **Server-only state is written with the admin SDK** into collections no client rule matches
