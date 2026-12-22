@@ -66,12 +66,22 @@ export function shouldRedirectToOnboarding(onboardingStatus: OnboardingStatus | 
 
 /**
  * Where sign-in and sign-up go once the user doc is in: onboarding for an account that hasn't
- * finished it, else the dashboard. A doc that couldn't be read has no status and goes to the
- * dashboard too, which shows the error screen: never to onboarding over an account it
- * can't read.
+ * finished it, the requested app path for a finished account, or the dashboard without one. A
+ * doc that couldn't be read has no status and goes to the dashboard too, which shows the error
+ * screen: never to onboarding over an account it can't read.
  */
-export function pathAfterAuth(onboardingStatus: OnboardingStatus | null): string {
-  return shouldRedirectToOnboarding(onboardingStatus) ? "/onboarding" : "/dashboard";
+const isAppPath = (path: string | null): path is string =>
+  path !== null && path.startsWith("/") && !path.startsWith("//") && !path.includes("\\");
+
+export function pathAfterAuth(
+  onboardingStatus: OnboardingStatus | null,
+  requestedPath: string | null = null,
+): string {
+  if (shouldRedirectToOnboarding(onboardingStatus)) {
+    return "/onboarding";
+  }
+
+  return isAppPath(requestedPath) ? requestedPath : "/dashboard";
 }
 
 /** Display preferences from the user doc's data, defaulting each one that isn't set. */

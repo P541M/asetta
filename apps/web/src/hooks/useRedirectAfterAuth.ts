@@ -11,7 +11,9 @@ import { pathAfterAuth } from "../utils/userDoc";
 export function useRedirectAfterAuth() {
   const { user, loading, onboardingStatus } = useAuth();
   const router = useRouter();
-  const destination = user && !loading ? pathAfterAuth(onboardingStatus) : null;
+  const requestedPath = typeof router.query.redirect === "string" ? router.query.redirect : null;
+  const destination =
+    router.isReady && user && !loading ? pathAfterAuth(onboardingStatus, requestedPath) : null;
 
   useEffect(() => {
     if (destination) router.push(destination);

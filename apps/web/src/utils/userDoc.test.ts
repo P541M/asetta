@@ -71,9 +71,35 @@ describe("shouldRedirectToOnboarding", () => {
 });
 
 describe("pathAfterAuth", () => {
+  it("returns the requested app path for a finished account", () => {
+    expect(
+      pathAfterAuth(
+        onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }),
+        "/settings#reminders",
+      ),
+    ).toBe("/settings#reminders");
+  });
+
+  it("falls back to the dashboard without a requested path", () => {
+    expect(pathAfterAuth(onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }))).toBe(
+      "/dashboard",
+    );
+  });
+
+  it("rejects a path outside the app", () => {
+    expect(
+      pathAfterAuth(
+        onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }),
+        "https://example.com/settings",
+      ),
+    ).toBe("/dashboard");
+  });
+
   it("sends an account that hasn't finished onboarding to onboarding", () => {
     expect(pathAfterAuth(onboardingStatusFromUserDoc(undefined))).toBe("/onboarding");
-    expect(pathAfterAuth(onboardingStatusFromUserDoc({ institution: "" }))).toBe("/onboarding");
+    expect(
+      pathAfterAuth(onboardingStatusFromUserDoc({ institution: "" }), "/settings#reminders"),
+    ).toBe("/onboarding");
   });
 
   it("sends an account that finished onboarding to the dashboard", () => {
