@@ -112,12 +112,14 @@ const SemesterTabs = ({
       const assessmentSnapshot = await getDocs(assessmentsRef);
       assessmentSnapshot.docs.forEach((assessmentDoc) => batch.delete(assessmentDoc.ref));
 
-      await batch.commit();
-
+      // Leave the semester before it goes: the list drops it as the write starts, and its page
+      // would turn into the empty one behind the dialog
       if (semesterToDelete.id === activeSemester?.id) {
         const next = semesters.find((sem) => sem.id !== semesterToDelete.id);
-        router.push(next ? `/dashboard/${next.id}/${tab}` : "/dashboard/assessments");
+        await router.push(next ? `/dashboard/${next.id}/${tab}` : "/dashboard/assessments");
       }
+
+      await batch.commit();
 
       setShowDeleteModal(false);
       setSemesterToDelete(null);

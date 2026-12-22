@@ -1,13 +1,12 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Check } from "lucide-react";
-import { ACCENTS, type AccentId } from "../../constants/accents";
+import { ACCENTS } from "../../constants/accents";
 import { currentAccent, setAccentWithTransition } from "../../utils/theme";
 
 /** The app's color, as one row of native radios (arrow keys included). Applies at once. */
 const AccentPicker = ({ labelledBy }: { labelledBy: string }) => {
-  // The server doesn't know the browser's choice, so nothing is marked until this mounts
-  const [accent, setAccent] = useState<AccentId | null>(null);
-  useEffect(() => setAccent(currentAccent()), []);
+  // Settings renders only in the browser, once the student's data is in (as in ThemePicker)
+  const [accent, setAccent] = useState(currentAccent);
 
   return (
     <div role="radiogroup" aria-labelledby={labelledBy} className="-mx-1.5 flex flex-wrap">

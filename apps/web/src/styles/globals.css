@@ -335,6 +335,11 @@
   }
 }
 
+/* For a spinner: a wait shorter than this shows nothing, so it doesn't blink. Not a fade, a delay */
+@utility show-after-200 {
+  animation: fadeIn 0s 200ms backwards;
+}
+
 /* Circles and pills stay true circles; the squircle below would flatten them */
 @utility rounded-full {
   corner-shape: round;

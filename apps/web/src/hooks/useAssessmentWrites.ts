@@ -1,6 +1,7 @@
 import { useMemo } from "react";
-import { addDoc, deleteField, serverTimestamp, updateDoc } from "firebase/firestore";
+import { addDoc, deleteField, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
+import { db } from "../lib/firestore";
 import { getAssessmentDocRef, getAssessmentsRef } from "../lib/firebaseUtils";
 import type { AssessmentStatus } from "../types/assessment";
 import type { EditFields } from "../utils/assessmentEdit";
@@ -38,6 +39,18 @@ export function useAssessmentWrites(semesterId: string) {
           status,
           updatedAt: serverTimestamp(),
         });
+      },
+      // One batch, so the rows change together instead of one after another
+      saveStatuses: async (assessmentIds: string[], status: AssessmentStatus): Promise<void> => {
+        const userId = signedIn();
+        const batch = writeBatch(db);
+        for (const id of assessmentIds) {
+          batch.update(getAssessmentDocRef(userId, semesterId, id), {
+            status,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
       },
     };
   }, [uid, semesterId]);

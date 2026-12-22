@@ -14,14 +14,14 @@ import UserMenu from "./UserMenu";
 
 interface AppShellProps extends NavigationProps {
   semester: SemesterTabsProps;
-  /** The semester's courses for the sidebar, inside the dashboard. */
-  courses?: SidebarCourses;
+  courses: SidebarCourses;
   children: ReactNode;
 }
 
 /**
  * Every signed-in page's frame. From `lg` up, the sidebar; below it, a bar with the account (and,
  * inside the dashboard, the semester and "Add") and the bottom bar, which is the way between pages.
+ * Only DashboardLayout renders it, which stays mounted from page to page, and so does this.
  */
 const AppShell = ({ activeTab, onSelectTab, semester, courses, children }: AppShellProps) => {
   const { logout } = useAuth();

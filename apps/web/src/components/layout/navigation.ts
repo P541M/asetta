@@ -15,7 +15,7 @@ export interface SidebarCourse {
   overdue: number;
 }
 
-/** The semester's courses, which the sidebar lists under Courses inside the dashboard. */
+/** The semester's courses, which the sidebar lists under Courses. */
 export interface SidebarCourses {
   list: SidebarCourse[];
   /** The course whose page is open. */
