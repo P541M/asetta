@@ -18,6 +18,7 @@ import {
   isFinishedEarlier,
 } from "../../utils/semesterAssessments";
 import { resolveCourseColor } from "../../constants/courseColors";
+import { isCompletedStatus } from "../../constants/assessment";
 import UndoNotice from "../ui/UndoNotice";
 import { useUndoableDelete } from "../../hooks/useUndoableDelete";
 import { Button } from "../ui/button";
@@ -64,9 +65,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<string>("");
 
   const getDaysTillDue = (dueDate: string, dueTime: string, status: string): number | null => {
-    // Includes legacy status values that may still exist on old Firestore documents
-    const completedStatuses = ["Submitted", "Under Review", "Completed", "Missed"];
-    if (completedStatuses.includes(status)) return null;
+    if (isCompletedStatus(status)) return null;
 
     return getDaysUntil(dueDate, dueTime, now);
   };

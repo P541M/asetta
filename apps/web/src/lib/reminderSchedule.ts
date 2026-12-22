@@ -8,6 +8,7 @@
  */
 
 import { TZDateMini } from "@date-fns/tz";
+import { normalizeStatus } from "../constants/assessment";
 import { isValidTimeZone } from "../utils/timeZone";
 import { RETRY_DELAY_MS } from "./reminderCron";
 import { DEFAULT_DUE_TIME, parseDueDate, parseDueTime } from "./upload/normalize";
@@ -102,8 +103,9 @@ export function dueReminders({
   const reminders: DueReminder[] = [];
   for (const assessment of assessments) {
     if (assessment.needsReview) continue; // the date is a placeholder
-    if (assessment.status === "Missed") continue;
-    if (assessment.status === "Submitted" && !settings.notifySubmitted) continue;
+    const status = typeof assessment.status === "string" ? normalizeStatus(assessment.status) : "";
+    if (status === "Missed") continue;
+    if (status === "Submitted" && !settings.notifySubmitted) continue;
 
     const dueDate = storedDate(assessment.dueDate);
     if (!dueDate) continue;
