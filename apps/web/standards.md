@@ -136,9 +136,10 @@ All new code follows these.
   Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
   sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
   (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
-  next deadline and gets no reminder; saving the row's edit clears the flag. A stored doc with no
-  `dueDate` reads the same way (`assessmentFromDoc`), so the listener's query never sorts by it:
-  `orderBy` leaves out docs without the field.
+  next deadline and gets no reminder; saving the row's edit clears the flag. The upload dialog and
+  the Overview say how many there are (`datesToCheckText`). A stored doc with no `dueDate` reads
+  the same way (`assessmentFromDoc`), so the listener's query never sorts by it: `orderBy` leaves
+  out docs without the field.
 - **An upload adds only what the semester doesn't have** (`newAssessments` in
   `lib/upload/alreadyThere.ts`): the same course, name and due date is the same assessment, and the
   saved one is never changed. One without a due date is matched by course and name alone, since its
@@ -671,10 +672,11 @@ never duplicated into component state (duplicating it caused a flicker on switch
   it is due, then its weight, status and actions. The due column leads with what the date means ("Due
   tomorrow", tinted by `urgencyTextClass`) and puts the date under it. Finished work is muted.
 - **One menu holds both what the list shows and its order** (founder call; `ViewMenu`, kept by
-  `useTableSettings`): "Show" (all assessments, to do, overdue, due this week, done) and "Sort by" (due date,
-  course, weight). Its button names the filter, and the sort when it isn't the due date ("To do, by
-  course"). Chronological is the default and the order inside every other sort
-  (`arrangeAssessments`). A sort by something the rows don't show isn't offered.
+  `useTableSettings`): "Show" (all assessments, to do, overdue, due this week, dates to check, done)
+  and "Sort by" (due date, course, weight). "Dates to check" is offered only while there are some,
+  isn't kept, and ends when the last date is set. Its button names the filter, and the sort when it
+  isn't the due date ("To do, by course"). Chronological is the default and the order inside every
+  other sort (`arrangeAssessments`). A sort by something the rows don't show isn't offered.
 - **The list has the app's search** (`ui/SearchField`, founder call): every word typed must be in the
   name or the course (`matchesSearch`). It isn't kept, so nobody comes back to a half-empty list.
 - **Bulk actions touch only the rows on screen.** A selected row that a search or the filter hides is
@@ -703,9 +705,10 @@ never duplicated into component state (duplicating it caused a flicker on switch
 - **An assessment is edited in its place in the list, never in a pop-up** (founder call;
   `AssessmentEditForm`). The row opens into a labeled form on a raised card (`bg-card shadow-lg`, a
   faint ring), not `bg-popover`, whose dark gray hides the fields. The name has the focus, Enter saves, Escape cancels,
-  and closing puts the focus back on the row's menu. It owns its draft; what may be saved is
-  `checkEdit` (`utils/assessmentEdit.ts`). A wrong field says so under itself, and a refused save keeps
-  the form open with what was typed.
+  and closing puts the focus back on the row's menu. The row being edited stays in the list until
+  its form closes, even when the filter no longer matches it. It owns its draft; what may be saved
+  is `checkEdit` (`utils/assessmentEdit.ts`). A wrong field says so under itself, and a refused save
+  keeps the form open with what was typed.
 - **A note is read and written on its row, never in a pop-up** (founder call; `RowNote` and
   `NoteEditor` in `tables/assessments/`). Closed, it shows its first two lines as plain text
   (`notesText`), so a long note never makes a long row; a click anywhere on it opens the editor in
@@ -719,8 +722,10 @@ never duplicated into component state (duplicating it caused a flicker on switch
 - **The filter asks what is left to do** (the founder's call): "To do" is Not started and In progress,
   "Done" is Submitted and Missed, so a missed assessment never clutters the to-do list and no filter
   called "Submitted" lists a Missed one. "Overdue" and "Due this week" split the dated part of To
-  do, and the tab's summary line counts by the same rules. The rule is `matchesAssessmentFilter` (`utils/semesterAssessments.ts`); the stored keys
-  (`not_submitted`, `submitted`) are older than the labels and stay, so a saved filter carries over.
+  do, and the tab's summary line counts by the same rules. "Dates to check" is every flagged
+  assessment, finished ones too, as their rows say. The rule is `matchesAssessmentFilter`
+  (`utils/semesterAssessments.ts`); the stored keys (`not_submitted`, `submitted`) are older than
+  the labels and stay, so a saved filter carries over.
 - **A course's page titles the panel with a breadcrumb**: "Courses / {course}" as the
   `PanelHeader` title; the parent crumb is a muted text button (`text-muted-foreground
   hover:text-foreground`) that navigates back, the current name truncates. No separate back
@@ -840,10 +845,12 @@ never duplicated into component state (duplicating it caused a flicker on switch
 - **A grade is a percentage** (founder call): no letter and no GPA, since scales differ by school
   and country.
 - **The Overview** (`OverviewTab`, `components/overview/`) is two columns on a wide panel
-  (`list-lg`): overdue work (with its date, `DueItem`'s `showDate`) and the week ahead on the left,
-  the courses and the workload on the right. The week ahead is seven day buttons from today, each
-  with a dot per assessment in its course's color, and the chosen day's list under them; it opens on
-  the first day with something due. Each course shows its grade on a meter with its target marked.
+  (`list-lg`): dates to check (when there are any; the row leads to the list filtered to them, with
+  the search cleared), overdue work (with its date, `DueItem`'s `showDate`) and the week ahead on
+  the left, the courses and the workload on the right. The week ahead is seven day buttons from
+  today, each with a dot per assessment in its course's color, and the chosen day's list under them;
+  it opens on the first day with something due. Each course shows its grade on a meter with its
+  target marked.
 - **The workload chart** (`WorkloadChart`) is one series in the app's color: a column per week, at
   most 24px wide with a 4px rounded top, and only the heaviest week labeled. Each column is a button
   whose accessible name gives its week, weight and count, with the same in a tooltip on hover and

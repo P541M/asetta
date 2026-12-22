@@ -1,6 +1,7 @@
 import { memo } from "react";
 import { DashboardData } from "../../../types/dashboard";
 import type { DashboardStats } from "../../../utils/semesterAssessments";
+import type { TableSettings } from "../../tables/assessments/useTableSettings";
 import AssessmentsTable from "../../tables/AssessmentsTable";
 import TabError from "./TabError";
 
@@ -19,7 +20,13 @@ const DueSummary = ({ stats }: { stats: DashboardStats }) => (
   </>
 );
 
-const AssessmentsTab = memo(function AssessmentsTab({ data }: { data: DashboardData }) {
+const AssessmentsTab = memo(function AssessmentsTab({
+  data,
+  settings,
+}: {
+  data: DashboardData;
+  settings: TableSettings;
+}) {
   const { selectedSemesterId, assessments, availableCourses, error, courseColors, stats } = data;
 
   return error ? (
@@ -30,6 +37,7 @@ const AssessmentsTab = memo(function AssessmentsTab({ data }: { data: DashboardD
       semesterId={selectedSemesterId}
       courses={availableCourses}
       courseColors={courseColors}
+      settings={settings}
       summary={assessments.length > 0 && <DueSummary stats={stats} />}
     />
   );

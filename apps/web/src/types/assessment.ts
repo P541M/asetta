@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Timestamp } from "firebase/firestore";
+import type { TableSettings } from "../components/tables/assessments/useTableSettings";
 
 export type AssessmentStatus = "Not started" | "In progress" | "Submitted" | "Missed";
 
@@ -27,4 +28,5 @@ export interface AssessmentsTableProps {
   /** One line under the title. */
   summary?: ReactNode;
   courseColors: Record<string, string>;
+  settings: TableSettings;
 }

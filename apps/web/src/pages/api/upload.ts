@@ -263,6 +263,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         processedFiles,
         totalAssessments: saved.length,
         alreadyThere,
+        datesToCheck: saved.filter(({ needsReview }) => needsReview).length,
         courseBreakdown: courseBreakdown(saved),
         processingTime,
       },

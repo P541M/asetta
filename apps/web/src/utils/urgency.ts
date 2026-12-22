@@ -1,3 +1,5 @@
+import { countOf } from "./text";
+
 /**
  * Due-date urgency: one label + tint recipe shared by the assessments table and
  * the course cards, so "how urgent is this" always reads the same everywhere.
@@ -14,6 +16,10 @@ export const daysUntilLabel = (days: number): string =>
 
 /** Shown instead of the urgency label while an assessment's date is a placeholder. */
 export const NEEDS_REVIEW_LABEL = "Check the due date";
+
+/** How many placeholder dates there are, worded the same after an upload and on the Overview. */
+export const datesToCheckText = (count: number): string =>
+  `${countOf(count, "due date")} ${count === 1 ? "needs" : "need"} checking`;
 
 export const urgencyTextClass = (days: number): string =>
   days <= 3 ? "text-destructive" : days <= 7 ? "text-warning" : "text-foreground";

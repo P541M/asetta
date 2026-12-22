@@ -6,7 +6,11 @@ import type { Assessment } from "../../types/assessment";
 import { addMonths, monthSummary } from "../../utils/calendar";
 import { dateString } from "../../utils/dateUtils";
 import { generateICSFile } from "../../utils/icsGenerator";
-import { arrangeAssessments, matchesAssessmentFilter } from "../../utils/semesterAssessments";
+import {
+  arrangeAssessments,
+  matchesAssessmentFilter,
+  NEEDS_REVIEW_FILTER,
+} from "../../utils/semesterAssessments";
 import ViewMenu from "../tables/assessments/ViewMenu";
 import { Button } from "../ui/button";
 import PanelHeader from "../ui/PanelHeader";
@@ -45,6 +49,13 @@ const CalendarView = ({
   const [cursor, setCursor] = useState(() => new Date());
   const [openDay, setOpenDay] = useState<Date | null>(null);
   const [filter, setFilter] = useState("all");
+  const unconfirmedCount = useMemo(
+    () => assessments.filter((a) => a.needsReview).length,
+    [assessments],
+  );
+  if (filter === NEEDS_REVIEW_FILTER && unconfirmedCount === 0) {
+    setFilter("all");
+  }
 
   const allByDay = useMemo(() => byDay(assessments), [assessments]);
   const shownByDay = useMemo(
@@ -57,10 +68,6 @@ const CalendarView = ({
   const dueThisMonth = assessments.filter((a) => a.dueDate.startsWith(monthKey));
   const toDo = dueThisMonth.filter((a) => !isCompletedStatus(a.status));
 
-  const unconfirmedCount = useMemo(
-    () => assessments.filter((a) => a.needsReview).length,
-    [assessments],
-  );
   const [exportedSkipped, setExportedSkipped] = useState(0);
 
   const handleExport = () => {
@@ -96,7 +103,12 @@ const CalendarView = ({
             {/* A semester with nothing in it has nothing to filter or export */}
             {assessments.length > 0 && (
               <>
-                <ViewMenu filter={filter} onFilterChange={setFilter} className="max-sm:flex-1" />
+                <ViewMenu
+                  filter={filter}
+                  onFilterChange={setFilter}
+                  hasDatesToCheck={unconfirmedCount > 0}
+                  className="max-sm:flex-1"
+                />
                 <Button type="button" variant="secondary" onClick={handleExport}>
                   <Download aria-hidden />
                   <span className="sr-only sm:not-sr-only">Export</span>
