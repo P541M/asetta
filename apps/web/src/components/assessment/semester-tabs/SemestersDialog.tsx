@@ -1,22 +1,16 @@
 import { useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/router";
 import { createPortal } from "react-dom";
-import {
-  addDoc,
-  collection,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  updateDoc,
-  writeBatch,
-} from "firebase/firestore";
 import { Semester } from "@/types/semester";
 import { newSemesterPath } from "@/utils/semesterList";
 import { useAuth } from "../../../contexts/AuthContext";
 import type { TabType } from "../../../contexts/TabContext";
-import { db } from "../../../lib/firestore";
+import {
+  createSemester,
+  deleteSemester,
+  renameSemester,
+  saveSemesterOrder,
+} from "../../../hooks/semesterWrites";
 import ConfirmationModal from "../../common/ConfirmationModal";
 import ManageSemestersModal from "./ManageSemestersModal";
 
@@ -46,40 +40,29 @@ const SemestersDialog = ({
   const router = useRouter();
   const [newSemester, setNewSemester] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [semesterToDelete, setSemesterToDelete] = useState<Semester | null>(null);
 
   const handleAddSemester = async () => {
-    if (newSemester.trim() === "" || !user) return;
+    const semesterName = newSemester.trim();
+    if (semesterName === "" || !user) return;
 
+    setError(null);
+    setIsAdding(true);
     try {
-      setIsAdding(true);
-      const semesterName = newSemester.trim();
-      const semColRef = collection(db, "users", user.uid, "semesters");
-
-      const exists = semesters.some((sem) => sem.name.toLowerCase() === semesterName.toLowerCase());
-      if (exists) {
-        alert(`Semester "${semesterName}" already exists.`);
-        setIsAdding(false);
+      const id = await createSemester(user.uid, semesterName);
+      if (id === null) {
+        setError(`Semester "${semesterName}" already exists. Choose another name.`);
         return;
       }
 
-      const orderQuery = query(semColRef, orderBy("order", "desc"), limit(1));
-      const orderSnapshot = await getDocs(orderQuery);
-      const currentHighestOrder = orderSnapshot.docs[0]?.data()?.order ?? -1;
-
-      const docRef = await addDoc(semColRef, {
-        name: semesterName,
-        createdAt: new Date(),
-        order: currentHighestOrder + 1,
-      });
-
-      router.push(newSemesterPath(docRef.id, tab));
+      router.push(newSemesterPath(id, tab));
       setNewSemester("");
       onClose();
-    } catch (error) {
-      console.error("Error adding semester:", error);
-      alert("Failed to add semester. Please try again.");
+    } catch (err) {
+      console.error("Error adding semester:", err);
+      setError("The semester wasn't added. Try again.");
     } finally {
       setIsAdding(false);
     }
@@ -89,6 +72,7 @@ const SemestersDialog = ({
     const semToDelete = semesters.find((sem) => sem.id === id);
     if (!semToDelete) return;
 
+    setError(null);
     setSemesterToDelete(semToDelete);
     setShowDeleteModal(true);
   };
@@ -96,58 +80,38 @@ const SemestersDialog = ({
   const handleConfirmDelete = async () => {
     if (!user || !semesterToDelete) return;
 
+    setError(null);
     try {
-      const batch = writeBatch(db);
-      batch.delete(doc(db, "users", user.uid, "semesters", semesterToDelete.id));
-
-      const assessmentsRef = collection(
-        db,
-        "users",
-        user.uid,
-        "semesters",
-        semesterToDelete.id,
-        "assessments",
-      );
-      const assessmentSnapshot = await getDocs(assessmentsRef);
-      assessmentSnapshot.docs.forEach((assessmentDoc) => batch.delete(assessmentDoc.ref));
-
-      // Leave the semester before it goes: the list drops it as the write starts, and its page
-      // would turn into the empty one behind the dialog
-      if (semesterToDelete.id === activeSemester?.id) {
-        const next = semesters.find((sem) => sem.id !== semesterToDelete.id);
-        await router.push(next ? `/dashboard/${next.id}/${tab}` : "/dashboard/assessments");
-      }
-
-      await batch.commit();
-
+      await deleteSemester(user.uid, semesterToDelete.id, async () => {
+        // Leave the semester before it goes: the list drops it as the write starts, and its page
+        // would turn into the empty one behind the dialog
+        if (semesterToDelete.id === activeSemester?.id) {
+          const next = semesters.find((sem) => sem.id !== semesterToDelete.id);
+          await router.push(next ? `/dashboard/${next.id}/${tab}` : "/dashboard/assessments");
+        }
+      });
+    } catch (err) {
+      console.error("Error deleting semester:", err);
+      setError("The semester wasn't deleted. Try again.");
+    } finally {
       setShowDeleteModal(false);
       setSemesterToDelete(null);
-    } catch (error) {
-      console.error("Error deleting semester:", error);
-      alert("Failed to delete semester. Please try again.");
     }
   };
 
   const handleEditSave = async (id: string, newName: string) => {
     if (!user) return;
 
+    setError(null);
     try {
       const updatedName = newName.trim();
-      const existingWithSameName = semesters.some(
-        (sem) => sem.id !== id && sem.name.toLowerCase() === updatedName.toLowerCase(),
-      );
-      if (existingWithSameName) {
-        alert(`Semester "${updatedName}" already exists.`);
-        return;
+      const renamed = await renameSemester(user.uid, id, updatedName);
+      if (!renamed) {
+        setError(`Semester "${updatedName}" already exists. Choose another name.`);
       }
-
-      await updateDoc(doc(db, "users", user.uid, "semesters", id), {
-        name: updatedName,
-        updatedAt: new Date(),
-      });
-    } catch (error) {
-      console.error("Error updating semester:", error);
-      alert("Failed to update semester name. Please try again.");
+    } catch (err) {
+      console.error("Error updating semester:", err);
+      setError("The semester wasn't renamed. Try again.");
     }
   };
 
@@ -157,13 +121,12 @@ const SemestersDialog = ({
 
     if (user) {
       try {
-        const batch = writeBatch(db);
-        newSemesters.forEach((sem, index) => {
-          batch.update(doc(db, "users", user.uid, "semesters", sem.id), { order: index });
-        });
-        await batch.commit();
-      } catch (error) {
-        console.error("Error updating semester order:", error);
+        await saveSemesterOrder(
+          user.uid,
+          newSemesters.map((sem) => sem.id),
+        );
+      } catch (err) {
+        console.error("Error updating semester order:", err);
       }
     }
   };
@@ -183,14 +146,19 @@ const SemestersDialog = ({
           onClose={() => {
             onClose();
             setNewSemester("");
+            setError(null);
           }}
           onReorder={handleReorder}
           onEdit={handleEditSave}
           onDelete={handleDeleteSemester}
           addValue={newSemester}
-          onAddValueChange={setNewSemester}
+          onAddValueChange={(value) => {
+            setNewSemester(value);
+            if (error) setError(null);
+          }}
           onAdd={handleAddSemester}
           isAdding={isAdding}
+          error={error}
         />
       )}
 

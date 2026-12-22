@@ -50,6 +50,7 @@ interface ManageSemestersModalProps {
   onAddValueChange: (value: string) => void;
   onAdd: () => void;
   isAdding: boolean;
+  error: string | null;
 }
 
 /** Single home for semesters: add, drag-reorder, rename, delete. */
@@ -64,6 +65,7 @@ const ManageSemestersModal = ({
   onAddValueChange,
   onAdd,
   isAdding,
+  error,
 }: ManageSemestersModalProps) => {
   useScrollLock();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -114,6 +116,12 @@ const ManageSemestersModal = ({
               Add
             </Button>
           </div>
+
+          {error && (
+            <p role="alert" className="mb-4 text-body text-destructive wrap-anywhere">
+              {error}
+            </p>
+          )}
 
           {semesters.length === 0 ? (
             <div className="rounded-card bg-secondary/50 py-8 text-center">

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { timestamp } from "@/test/firestore";
-import { sortSemesters } from "./semesterOrder";
+import { nextSemesterOrder, sortSemesters } from "./semesterOrder";
 
 const ids = (semesters: { id: string }[]) => semesters.map((semester) => semester.id);
 
@@ -75,5 +75,37 @@ describe("sortSemesters", () => {
       "Winter 2027",
     ]);
     expect(ids(semesters)).toEqual(["b", "a"]);
+  });
+});
+
+describe("nextSemesterOrder", () => {
+  it("returns 0 for an empty list", () => {
+    expect(nextSemesterOrder([])).toBe(0);
+  });
+
+  it("returns the highest order plus 1, even with gaps", () => {
+    expect(
+      nextSemesterOrder([
+        { id: "a", order: 0 },
+        { id: "b", order: 4 },
+        { id: "c", order: 2 },
+      ]),
+    ).toBe(5);
+  });
+
+  it("ignores semesters without a numeric order", () => {
+    expect(
+      nextSemesterOrder([
+        { id: "a", order: 1 },
+        { id: "b" },
+        { id: "c", order: null },
+        { id: "d", order: "9" },
+        { id: "e", order: Number.NaN },
+      ]),
+    ).toBe(2);
+  });
+
+  it("returns 0 when no semester has a numeric order", () => {
+    expect(nextSemesterOrder([{ id: "a" }, { id: "b", order: null }])).toBe(0);
   });
 });

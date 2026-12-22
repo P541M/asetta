@@ -17,3 +17,18 @@ export const semestersUnread = ({ empty, fromCache, serverAnswered }: SemesterLi
 /** Where a new semester opens: still on Add for a student who was about to upload, else Overview. */
 export const newSemesterPath = (semesterId: string, tab: TabType): string =>
   `/dashboard/${semesterId}/${tab === "add" ? "add" : "overview"}`;
+
+/** Whether another semester has this name; case and the spaces around the new name don't count. */
+export const isSemesterNameTaken = (
+  semesters: readonly { id: string; name?: unknown }[],
+  name: string,
+  exceptId?: string,
+): boolean => {
+  const normalized = name.trim().toLowerCase();
+  return semesters.some(
+    (semester) =>
+      semester.id !== exceptId &&
+      typeof semester.name === "string" &&
+      semester.name.toLowerCase() === normalized,
+  );
+};
