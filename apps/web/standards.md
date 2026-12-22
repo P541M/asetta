@@ -812,6 +812,8 @@ never duplicated into component state (duplicating it caused a flicker on switch
   `checkEdit`): the Add tab has them all, a calendar day leaves out what it already says. Writes go
   through `hooks/useAssessmentWrites.ts`.
 - **The Add tab names its two ways in** ("From a course outline", "One at a time") as headings.
+  Under every outline drop zone, onboarding's too, one quiet `text-meta` line says where the text
+  goes and links to the privacy policy (`forms/OutlineNotice`), the link in the same size.
   The consent box sits above the drop zone, and once it is ticked, picked files are read at once:
   no button to press. "Extract assessments" shows only while picked files wait for the box, or to
   try again after a refusal. A new assessment's date starts empty unless a calendar day gives it,
