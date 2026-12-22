@@ -455,6 +455,7 @@ the captures when the platform's screens change. They come from the dev build on
 
 **Pins to know** (the upgrades that would lift some of them are in [#74](https://github.com/P541M/asetta/issues/74)):
 
+- `@tiptap/*` packages require each other at the exact version. Move them together.
 - Web `next` and `eslint-config-next` are exact pins (`15.5.31`). Move them together.
 - The landing's `next`, `eslint-config-next` and `@next/third-parties` are `^16.5.3`. Move them
   together. Next 16.4.0 and 16.4.1 break Pages Router dev under Turbopack (vercel/next.js#99789).

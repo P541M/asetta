@@ -1,7 +1,4 @@
-import { useEditor, EditorContent } from "@tiptap/react";
-import StarterKit from "@tiptap/starter-kit";
-import Link from "@tiptap/extension-link";
-import Placeholder from "@tiptap/extension-placeholder";
+import { Editor, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { ReactNode, useRef, useState } from "react";
 import { Bold, Italic, Link2, List, ListOrdered, Redo2, Undo2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -11,6 +8,7 @@ import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { RichTextEditorProps } from "../../types/editor";
 import { useScrollLock } from "../../hooks/useScrollLock";
+import { noteExtensions } from "./noteExtensions";
 
 interface LinkModalProps {
   hasSelection: boolean;
@@ -128,6 +126,78 @@ const ToolbarButton = ({ onClick, title, active, disabled, children }: ToolbarBu
   </button>
 );
 
+interface EditorToolbarProps {
+  editor: Editor;
+  onAddLink: () => void;
+  toolbarEnd?: ReactNode;
+}
+
+const EditorToolbar = ({ editor, onAddLink, toolbarEnd }: EditorToolbarProps) => {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor }) => ({
+      isBold: editor.isActive("bold"),
+      isItalic: editor.isActive("italic"),
+      isBulletList: editor.isActive("bulletList"),
+      isOrderedList: editor.isActive("orderedList"),
+      isLink: editor.isActive("link"),
+      canUndo: editor.can().undo(),
+      canRedo: editor.can().redo(),
+    }),
+  });
+
+  return (
+    <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 rounded-t-control control-p-2 border-b border-border bg-card">
+      <ToolbarButton
+        onClick={() => editor.chain().focus().toggleBold().run()}
+        title="Bold"
+        active={state.isBold}
+      >
+        <Bold className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => editor.chain().focus().toggleItalic().run()}
+        title="Italic"
+        active={state.isItalic}
+      >
+        <Italic className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => editor.chain().focus().toggleBulletList().run()}
+        title="Bullet list"
+        active={state.isBulletList}
+      >
+        <List className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+        title="Numbered list"
+        active={state.isOrderedList}
+      >
+        <ListOrdered className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton onClick={onAddLink} title="Add link" active={state.isLink}>
+        <Link2 className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => editor.chain().focus().undo().run()}
+        title="Undo"
+        disabled={!state.canUndo}
+      >
+        <Undo2 className="size-4" aria-hidden />
+      </ToolbarButton>
+      <ToolbarButton
+        onClick={() => editor.chain().focus().redo().run()}
+        title="Redo"
+        disabled={!state.canRedo}
+      >
+        <Redo2 className="size-4" aria-hidden />
+      </ToolbarButton>
+      {toolbarEnd && <div className="ml-auto flex items-center gap-3">{toolbarEnd}</div>}
+    </div>
+  );
+};
+
 const RichTextEditor = ({
   content,
   onChange,
@@ -139,11 +209,7 @@ const RichTextEditor = ({
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [
-      StarterKit,
-      Link.configure({ openOnClick: false }),
-      Placeholder.configure({ placeholder }),
-    ],
+    extensions: noteExtensions(placeholder),
     content,
     onCreate: ({ editor }) => {
       // Without scrolling: a long note opens at its first line, not at the caret
@@ -179,58 +245,11 @@ const RichTextEditor = ({
     /* Grows with its text, so the page is the only scroller; the toolbar sticks to the top of the
        window while the text under it scrolls */
     <div className="rich-text-editor">
-      <div className="sticky top-0 z-10 flex flex-wrap items-center gap-1 rounded-t-control control-p-2 border-b border-border bg-card">
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBold().run()}
-          title="Bold"
-          active={editor.isActive("bold")}
-        >
-          <Bold className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleItalic().run()}
-          title="Italic"
-          active={editor.isActive("italic")}
-        >
-          <Italic className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleBulletList().run()}
-          title="Bullet list"
-          active={editor.isActive("bulletList")}
-        >
-          <List className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().toggleOrderedList().run()}
-          title="Numbered list"
-          active={editor.isActive("orderedList")}
-        >
-          <ListOrdered className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => setShowLinkModal(true)}
-          title="Add link"
-          active={editor.isActive("link")}
-        >
-          <Link2 className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().undo().run()}
-          title="Undo"
-          disabled={!editor.can().undo()}
-        >
-          <Undo2 className="size-4" aria-hidden />
-        </ToolbarButton>
-        <ToolbarButton
-          onClick={() => editor.chain().focus().redo().run()}
-          title="Redo"
-          disabled={!editor.can().redo()}
-        >
-          <Redo2 className="size-4" aria-hidden />
-        </ToolbarButton>
-        {toolbarEnd && <div className="ml-auto flex items-center gap-3">{toolbarEnd}</div>}
-      </div>
+      <EditorToolbar
+        editor={editor}
+        onAddLink={() => setShowLinkModal(true)}
+        toolbarEnd={toolbarEnd}
+      />
       <EditorContent editor={editor} className="px-4 py-3" />
       {showLinkModal && (
         <LinkModal
