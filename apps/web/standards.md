@@ -216,8 +216,9 @@ All new code follows these.
 
 ### Testing
 
-- **Vitest, in `apps/web` only**, in the node environment (`apps/web/vitest.config.ts`). `npm test`
-  from the root runs every suite; it is part of the verification loop and of CI.
+- **Vitest**, in the node environment (`apps/web/vitest.config.ts`). These rules cover the
+  platform's suites; `npm test` from the root runs both apps' suites and is part of the
+  verification loop and of CI.
 - **What gets tests:** pure logic in `utils/`, `constants/` and the pure parts of `lib/`. Logic
   that lives in a component or next to Firestore calls is extracted into a pure function first,
   then tested. The local setup's `scripts/` have tests too. There are no component or network tests yet.
