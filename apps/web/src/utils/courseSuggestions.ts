@@ -4,7 +4,7 @@ import type { Assessment } from "../types/assessment";
  * How two spellings of one course compare: "cis3760", "CIS 3760" and "CIS*3760" are the same.
  * Only separators are dropped, so "C", "C#" and "C++" stay three courses.
  */
-const courseKey = (name: string): string => name.toLowerCase().replace(/[\s*\-_./:,]/g, "");
+export const courseKey = (name: string): string => name.toLowerCase().replace(/[\s*\-_./:,]/g, "");
 
 /** The existing course a typed name means, or null when it names a new one (or nothing). */
 export function matchingCourse(courses: string[], typed: string): string | null {
