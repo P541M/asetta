@@ -26,6 +26,11 @@ export const DEFAULT_DISPLAY_PREFERENCES: DisplayPreferences = {
 /** Why the signed-in user's doc couldn't be loaded: no connection, or anything else. */
 export type UserDocError = "offline" | "failed";
 
+export interface UserDocUpdate {
+  data: DocumentData | undefined;
+  error: UserDocError | null;
+}
+
 /** Sorts a Firestore error: `unavailable` is the client being offline. */
 export function userDocErrorKind(error: unknown): UserDocError {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
@@ -190,4 +195,31 @@ export function onboardingChoicesToWrite(userData: OnboardingUserData) {
     notificationDaysBefore: userData.notificationDaysBefore || 1,
     email: userData.email || "",
   };
+}
+
+/**
+ * Everything the app reads from the user doc. A report that changes none of it is dropped
+ * (isSameUserDocUpdate), so a field a screen starts to read has to be added here.
+ */
+export function userDocValues(data: DocumentData | undefined) {
+  return {
+    onboardingStatus: onboardingStatusFromUserDoc(data),
+    profile: profileFromUserDoc(data),
+    displayPreferences: displayPreferencesFromUserDoc(data),
+    notificationSettings: notificationSettingsFromUserDoc(data),
+    onboardingChoices: onboardingChoicesFromUserDoc(data),
+    verifiedEmail: verifiedEmailFromUserDoc(data),
+  };
+}
+
+/**
+ * Whether two reports look the same to the app. Not a comparison of the docs: a pending
+ * serverTimestamp() reads as null until the server confirms it, so nextReminderAt differs
+ * between the two reports of one save.
+ */
+export function isSameUserDocUpdate(a: UserDocUpdate, b: UserDocUpdate): boolean {
+  return (
+    a.error === b.error &&
+    JSON.stringify(userDocValues(a.data)) === JSON.stringify(userDocValues(b.data))
+  );
 }

@@ -3,6 +3,7 @@ import { timestamp } from "@/test/firestore";
 import {
   DEFAULT_DISPLAY_PREFERENCES,
   displayPreferencesFromUserDoc,
+  isSameUserDocUpdate,
   lastLoginToWrite,
   notificationSettingsFromUserDoc,
   onboardingChoicesFromUserDoc,
@@ -13,6 +14,7 @@ import {
   shouldRedirectToOnboarding,
   timeZoneToWrite,
   userDocErrorKind,
+  userDocValues,
   verifiedEmailFromUserDoc,
 } from "./userDoc";
 
@@ -408,5 +410,147 @@ describe("onboardingChoicesToWrite", () => {
       notificationDaysBefore: 1,
       email: "",
     });
+  });
+});
+
+describe("userDocValues", () => {
+  it("gives the same defaults as the individual readers for a missing doc", () => {
+    expect(userDocValues(undefined)).toEqual({
+      onboardingStatus: onboardingStatusFromUserDoc(undefined),
+      profile: profileFromUserDoc(undefined),
+      displayPreferences: displayPreferencesFromUserDoc(undefined),
+      notificationSettings: notificationSettingsFromUserDoc(undefined),
+      onboardingChoices: onboardingChoicesFromUserDoc(undefined),
+      verifiedEmail: verifiedEmailFromUserDoc(undefined),
+    });
+  });
+});
+
+describe("isSameUserDocUpdate", () => {
+  const completedAt = new Date(2026, 8, 1, 12, 5);
+  const fullDoc = () => ({
+    displayName: "Sam",
+    institution: "University of Guelph",
+    email: "sam@example.test",
+    verifiedEmail: "sam@example.test",
+    emailNotifications: true,
+    hasConsentedToNotifications: true,
+    notificationDaysBefore: 3,
+    notifySubmittedAssessments: true,
+    showDaysTillDue: true,
+    showWeight: true,
+    showNotes: true,
+    hasCompletedOnboarding: true,
+    onboardingCompletedAt: timestamp(completedAt),
+  });
+
+  it("treats equal data in separate objects as the same, including separate timestamps", () => {
+    expect(
+      isSameUserDocUpdate({ data: fullDoc(), error: null }, { data: fullDoc(), error: null }),
+    ).toBe(true);
+  });
+
+  it("ignores a pending serverTimestamp confirming on nextReminderAt", () => {
+    const pending = { ...fullDoc(), nextReminderAt: null };
+    const confirmed = { ...fullDoc(), nextReminderAt: timestamp(new Date(2026, 8, 2, 9, 30)) };
+    expect(
+      isSameUserDocUpdate({ data: pending, error: null }, { data: confirmed, error: null }),
+    ).toBe(true);
+  });
+
+  it("ignores changes to fields the app does not read", () => {
+    const first = {
+      ...fullDoc(),
+      lastLogin: timestamp(new Date(2026, 8, 1, 8, 0)),
+      updatedAt: timestamp(new Date(2026, 8, 1, 8, 0)),
+      timeZone: "America/Toronto",
+    };
+    const second = {
+      ...fullDoc(),
+      lastLogin: timestamp(new Date(2026, 8, 2, 8, 0)),
+      updatedAt: timestamp(new Date(2026, 8, 2, 9, 0)),
+      timeZone: "Asia/Kolkata",
+    };
+    expect(isSameUserDocUpdate({ data: first, error: null }, { data: second, error: null })).toBe(
+      true,
+    );
+  });
+
+  it("treats repeated offline reports with no data as the same", () => {
+    expect(
+      isSameUserDocUpdate(
+        { data: undefined, error: "offline" },
+        { data: undefined, error: "offline" },
+      ),
+    ).toBe(true);
+  });
+
+  it("treats an absent field and its stored default as the same", () => {
+    const withoutShowWeight = { ...fullDoc() };
+    delete (withoutShowWeight as Record<string, unknown>).showWeight;
+    expect(
+      isSameUserDocUpdate(
+        { data: withoutShowWeight, error: null },
+        { data: fullDoc(), error: null },
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    ["displayName", { displayName: "Alex" }],
+    ["institution", { institution: "University of Waterloo" }],
+    ["email", { email: "alex@example.test" }],
+    ["verifiedEmail", { verifiedEmail: "alex@example.test" }],
+    ["emailNotifications", { emailNotifications: false }],
+    ["hasConsentedToNotifications", { hasConsentedToNotifications: false }],
+    ["notificationDaysBefore", { notificationDaysBefore: 7 }],
+    ["notifySubmittedAssessments", { notifySubmittedAssessments: false }],
+    ["showDaysTillDue", { showDaysTillDue: false }],
+    ["showWeight", { showWeight: false }],
+    ["showNotes", { showNotes: false }],
+    ["hasCompletedOnboarding", { hasCompletedOnboarding: false }],
+    ["onboardingCompletedAt", { onboardingCompletedAt: timestamp(new Date(2026, 8, 2, 12, 5)) }],
+  ])("detects a change in %s", (_field, change) => {
+    expect(
+      isSameUserDocUpdate(
+        { data: fullDoc(), error: null },
+        { data: { ...fullDoc(), ...change }, error: null },
+      ),
+    ).toBe(false);
+  });
+
+  it("distinguishes offline with no data from a missing doc confirmed by the server", () => {
+    expect(
+      isSameUserDocUpdate({ data: undefined, error: "offline" }, { data: undefined, error: null }),
+    ).toBe(false);
+  });
+
+  it("distinguishes loaded data from an error, and offline from failed", () => {
+    expect(
+      isSameUserDocUpdate({ data: fullDoc(), error: null }, { data: undefined, error: "failed" }),
+    ).toBe(false);
+    expect(
+      isSameUserDocUpdate(
+        { data: undefined, error: "offline" },
+        { data: undefined, error: "failed" },
+      ),
+    ).toBe(false);
+  });
+
+  it("distinguishes a missing doc from a newly created one", () => {
+    expect(
+      isSameUserDocUpdate(
+        { data: undefined, error: null },
+        { data: { displayName: "Sam", email: "sam@example.test" }, error: null },
+      ),
+    ).toBe(false);
+  });
+
+  it("detects a refused save reverting from the pending value to the old value", () => {
+    const pending = { ...fullDoc(), showWeight: false };
+    const reverted = { ...fullDoc(), showWeight: true };
+    expect(
+      isSameUserDocUpdate({ data: pending, error: null }, { data: reverted, error: null }),
+    ).toBe(false);
   });
 });
