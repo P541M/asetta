@@ -9,6 +9,8 @@ export interface DashboardData {
   courses: CourseStats[];
   availableCourses: string[];
   error: string | null;
+  semestersFailed: boolean;
+  openSemesters: () => void;
   stats: DashboardStats;
   /** Explicitly stored "#RRGGBB" colors only; resolve with resolveCourseColor(map[name], name). */
   courseColors: Record<string, string>;

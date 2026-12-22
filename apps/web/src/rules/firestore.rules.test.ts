@@ -324,7 +324,7 @@ describe("users/{uid}", () => {
 describe("users/{uid}/semesters/{semesterId}", () => {
   const semesters = (db: Firestore, uid: string) => collection(db, "users", uid, "semesters");
 
-  it("allows adding a semester (SemesterTabs handleAddSemester)", async () => {
+  it("allows adding a semester (SemestersDialog handleAddSemester)", async () => {
     const { uid, db } = newUser();
     await getDocs(query(semesters(db, uid), orderBy("order", "desc")));
     await addDoc(semesters(db, uid), { name: "Winter 2027", createdAt: new Date(), order: 1 });
