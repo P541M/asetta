@@ -422,7 +422,7 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     expect(snapshot.size).toBe(1);
   });
 
-  it("allows a status change and the bulk status change (AssessmentsTable)", async () => {
+  it("allows a status change, and one for several at once (useAssessmentWrites)", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
     const id = await seedAssessment(uid, semesterId);
@@ -432,6 +432,14 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
         updatedAt: serverTimestamp(),
       });
     }
+    const batch = writeBatch(db);
+    for (const each of [id, await seedAssessment(uid, semesterId)]) {
+      batch.update(assessmentRef(db, uid, semesterId, each), {
+        status: "Submitted",
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await batch.commit();
   });
 
   it("allows the edit row's save, which clears the review flag (useAssessmentWrites)", async () => {

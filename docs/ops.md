@@ -185,7 +185,9 @@ The repo is public (`P541M/asetta`). What its settings do:
   2026-12-22), and the day starts over at midnight Pacific time. Google may shut 3.1 down from
   2027-05-07; its deprecations page gives the replacement. Compare a new model on real outlines
   first: at the default thinking level Flash-Lite misses assessments, and the bigger Flash models
-  allow only 20 free requests a day. Logged failure: `Upload: Gemini gave no answer` (model, failure).
+  allow only 20 free requests a day. Google's terms allow only the paid plan for users in the EEA,
+  Switzerland and the UK, so the marketing site's terms and FAQ say outline upload isn't offered
+  there; change both if the plan changes. Logged failure: `Upload: Gemini gave no answer` (model, failure).
 - **Contact form:** a hidden honeypot field, then 5 sends per IP per hour, held in the
   function instance's memory (`apps/landing/src/lib/rateLimit.ts`). A cold start or another
   instance starts from zero, so it slows one client in a loop; it is not a hard cap. The IP
@@ -390,28 +392,6 @@ the captures when the platform's screens change. They come from the dev build on
 - **The link preview** (`public/og.png`, 1200 x 630): render it from the running marketing site, so
   it uses the site's own font and the Overview capture; the headline is the tagline.
 
-## Impeccable (design skill)
-
-- **What:** the `impeccable` skill (github.com/pbakaus/impeccable, Apache-2.0), vendored in
-  `.claude/skills/impeccable` at commit `df3a4abe7d0840d5f60324812c432e00b66a4e75` (skill 0.1.18,
-  `scripts/VERSION`), with its `LICENSE` and `NOTICE.md`. Only the skill folder: no hook, no
-  subagents, no plugin. It reads product context from the root `PRODUCT.md`; it writes working
-  files to `.impeccable/` (gitignored).
-- **Engine:** the first run of `scripts/impeccable` downloads a native binary from the project's
-  GitHub releases into `~/.impeccable/bin/`, checked against `scripts/engine-checksums.txt`. On
-  Windows run it with `sh` from Git Bash (or `impeccable.cmd`); `.gitattributes` keeps `.cmd`
-  files CRLF, which cmd needs for `goto`.
-- **Telemetry:** only when a new design starts (which visual directions were shown and picked).
-  Run with `DO_NOT_TRACK=1`, or `impeccable telemetry off`.
-- **Detector:** `sh .claude/skills/impeccable/scripts/impeccable detect --json <dir|url>` from the
-  app's folder. Source scans find little in Tailwind markup; scan rendered pages: a URL with
-  `--viewport 375x812` for public pages, and `--cdp <port>` against a signed-in Chromium started
-  with `--remote-debugging-port` for the platform.
-- **`check:copy`** skips the folder (`VENDORED` in `scripts/check-copy.mjs`): its text has em
-  dashes, and edits would be lost on the next update.
-- **Update:** copy `.claude/skills/impeccable/` from a newer commit of the repo (the folder of the
-  same name there), keep `LICENSE` and `NOTICE.md`, record the commit here, and run `check:copy`.
-
 ## Dependencies and `npm audit`
 
 **Audit policy:**
@@ -511,12 +491,12 @@ the captures when the platform's screens change. They come from the dev build on
 
 The latest numbers to compare a change against. Update the ones a change moves.
 
-- **Page sizes** (`npm run build`, `apps/web`, Next 15.5.31, 2026-12-21): First Load JS shared by every
-  page 157 kB; `/login` 167 kB, `/register` 168, `/reset-password` 166, `/confirm-email` 163, `/404`
+- **Page sizes** (`npm run build`, `apps/web`, Next 15.5.31, 2026-12-22): First Load JS shared by every
+  page 157 kB; `/login` 168 kB, `/register` 168, `/reset-password` 166, `/confirm-email` 163, `/404`
   158, `/dashboard` 146, `/dashboard/*` and `/dashboard/[semester]/*` 276 (the Overview's route
-  included), `/settings` 280, `/onboarding` 271. A dashboard fetches the other tabs after first paint
+  included), `/settings` 284, `/onboarding` 271. A dashboard fetches the other tabs after first paint
   and the semester drag list when its menu opens.
-- **Tests** (2026-12-22): 49 suites, 1,248 tests in each of the two time zones (2,496 in all). The rules
+- **Tests** (2026-12-22): 52 suites, 1,282 tests in each of the two time zones (2,564 in all). The rules
   suite has 47 cases.
 - **`npm audit --omit=dev`** (2026-12-21): 6 vulnerabilities (5 high, 1 moderate), and the same 6 with
   dev dependencies. Dependabot: 6 open alerts (3 high, 2 medium, 1 low). "Dependencies and `npm audit`"

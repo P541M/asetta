@@ -59,6 +59,13 @@ describe("assessmentFromDoc", () => {
     });
   });
 
+  it("reads an old status as Submitted without changing the stored doc", () => {
+    const legacy = { ...stored, status: "Completed" };
+    expect(assessmentFromDoc("x", legacy).status).toBe("Submitted");
+    expect(assessmentFromDoc("x", { ...stored, status: "Under Review" }).status).toBe("Submitted");
+    expect(legacy.status).toBe("Completed");
+  });
+
   it("reads cleared notes as empty", () => {
     expect(assessmentFromDoc("x", { ...stored, notes: null }).notes).toBe("");
   });

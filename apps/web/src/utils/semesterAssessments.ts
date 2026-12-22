@@ -1,7 +1,7 @@
 import type { DocumentData } from "firebase/firestore";
 import { Assessment } from "../types/assessment";
 import { CourseStats } from "../types/course";
-import { isCompletedStatus } from "../constants/assessment";
+import { isCompletedStatus, normalizeStatus } from "../constants/assessment";
 import { getTodayDateString, parseLocalDateTime } from "./dateUtils";
 import { computeCurrentGrade } from "./gradeCalculations";
 
@@ -44,7 +44,7 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
   return {
     id,
     dueDate: data.dueDate || getTodayDateString(),
-    status: data.status || "Not started",
+    status: normalizeStatus(data.status || "Not started"),
     notes: data.notes || "",
     courseName: data.courseName || "Unknown Course",
     assignmentName: data.assignmentName || "Unknown Assessment",

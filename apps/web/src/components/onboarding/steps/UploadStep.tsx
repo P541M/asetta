@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
 import { useCourseColors } from "../../../hooks/useCourseColors";
+import { alreadyThereText } from "../../../lib/upload/alreadyThere";
 import { resolveCourseColor } from "../../../constants/courseColors";
 import { StepNavigation } from "../ui/StepNavigation";
 import { OnboardingUploadForm } from "../OnboardingUploadForm";
@@ -29,6 +30,8 @@ export function UploadStep() {
     }
   };
 
+  const alreadyThere = state.extractionResults && alreadyThereText(state.extractionResults);
+  const nothingNew = Boolean(alreadyThere) && state.extractionResults?.totalAssessments === 0;
   const courseBreakdown = state.extractionResults?.courseBreakdown ?? [];
 
   return (
@@ -53,10 +56,14 @@ export function UploadStep() {
       {state.hasCompletedUpload && state.extractionResults && (
         <Alert variant="success" className="mb-8">
           <CircleCheck aria-hidden />
-          <AlertTitle>Upload successful</AlertTitle>
+          <AlertTitle>{nothingNew ? "Nothing new to add" : "Upload successful"}</AlertTitle>
           <AlertDescription>
-            Found {countOf(state.extractionResults.totalAssessments, "assessment")} in{" "}
-            {countOf(state.extractionResults.processedFiles, "file")}.
+            {!nothingNew &&
+              `Added ${countOf(state.extractionResults.totalAssessments, "assessment")} from ${countOf(
+                state.extractionResults.processedFiles,
+                "file",
+              )}. `}
+            {alreadyThere}
           </AlertDescription>
         </Alert>
       )}

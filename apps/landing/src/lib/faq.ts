@@ -32,7 +32,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Who can use it?",
         answer:
-          "Any post-secondary student who is 18 or older, at any school in any country. You sign up with an email address or a Google account.",
+          "Any post-secondary student who is 18 or older, at any school. You sign up with an email address or a Google account. Uploading outlines isn't offered in the European Economic Area, Switzerland, the United Kingdom or places where Google's Gemini isn't available. If you're in one of them, add your assessments by hand instead.",
       },
       {
         question: "Do I need to install an app?",
@@ -57,12 +57,12 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Do you keep my course outline?",
         answer:
-          "No. The file is read to find the assessments and then deleted; only the assessments it found are kept in your account.",
+          "No. We delete the file once it has been read, and keep only its name and the assessments found in it. Google's Gemini AI does the reading, on its free plan, so Google may keep the outline's text, have people read it and use it to improve its products. Remove personal details before you upload.",
       },
       {
         question: "Can I add assessments by hand?",
         answer:
-          "Yes. Add one at a time from the Add page, or click any day in the calendar to add something due that day.",
+          "Yes, and you never have to upload an outline. Add one at a time from the Add page, or click any day in the calendar to add something due that day.",
       },
     ],
   },

@@ -46,10 +46,10 @@ export default function AboutPage() {
                 </strong>
               </p>
               <p>
-                I'm now in my fourth year and still use Asetta daily to manage my course load and
-                deadlines. Every feature comes from something I've needed or heard other students
-                ask for. If my first-year struggles can help even one student feel more in control
-                of their studies, every hour building this was worth it.
+                I've used Asetta ever since to manage my course load and deadlines. Every feature
+                comes from something I've needed or heard other students ask for. If my first-year
+                struggles can help even one student feel more in control of their studies, every
+                hour building this was worth it.
               </p>
             </div>
             <footer className="mt-10 flex items-center gap-4">
@@ -62,7 +62,7 @@ export default function AboutPage() {
               <span>
                 <span className="block font-semibold text-ink">Eleazar</span>
                 <span className="block text-[15px] text-muted">
-                  Founder and student, 4th year Software Engineering, University of Guelph
+                  Founder, Software Engineering, University of Guelph
                 </span>
               </span>
             </footer>

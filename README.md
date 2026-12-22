@@ -71,5 +71,3 @@ Copyright (C) 2025 Psalm Eleazar Videna and the Asetta contributors.
 Asetta's code is free software under the [GNU Affero General Public License, version 3 only](LICENSE) (`AGPL-3.0-only`). You can use, change and share it. If you run a changed version that people use over a network, you must offer them its source code.
 
 **The name and the logo are not included.** The license covers the code, not the Asetta name, the logo, the app icons (`apps/*/public/images/` except `product/`) or the link preview image (`apps/landing/public/og.png`). All rights to them are reserved. You can say that your project is based on Asetta, but a version you publish needs its own name, logo and icons.
-
-`.claude/skills/impeccable/` is third-party code under its own license (Apache-2.0, in that folder).

@@ -13,7 +13,8 @@ import SaveStatus from "../../ui/SaveStatus";
    dashboard's main chunk. */
 const RichTextEditor = dynamic(() => import("../../editor/RichTextEditor"), {
   ssr: false,
-  loading: () => <div className="min-h-40" aria-hidden />,
+  // As tall as an empty editor, so the rows below move once
+  loading: () => <div className="min-h-43.25" aria-hidden />,
 });
 
 interface NoteEditorProps {

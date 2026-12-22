@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import type { ParsedUrlQuery } from "querystring";
 
@@ -52,9 +52,13 @@ export const TabProvider = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
   const [place, setPlace] = useState<Place>(() => placeFromUrl(router.query, router.pathname));
 
-  useEffect(() => {
+  // A new address sets the place during render, not in an effect: this outlives the pages, so a page
+  // that opened on another tab would paint the last one first
+  const [placedFor, setPlacedFor] = useState(router.asPath);
+  if (router.asPath !== placedFor) {
+    setPlacedFor(router.asPath);
     setPlace(placeFromUrl(router.query, router.pathname));
-  }, [router.query, router.pathname]);
+  }
 
   // The tab and the course change together, before the shallow route lands: read from the URL
   // alone, a course opened from another tab would show the list of courses until it did

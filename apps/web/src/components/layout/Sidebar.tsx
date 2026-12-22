@@ -12,8 +12,7 @@ import UserMenu from "./UserMenu";
 
 interface SidebarProps extends NavigationProps {
   semester: SemesterTabsProps;
-  /** Inside the dashboard only; Settings lists none. */
-  courses?: SidebarCourses;
+  courses: SidebarCourses;
   onLogout: () => void;
   isCollapsed: boolean;
   onToggle: () => void;
@@ -60,12 +59,12 @@ const Sidebar = ({
   // during render, not in an effect (react.dev, "You Might Not Need an Effect"): the guard stops a
   // loop, and the list is open in the same paint as the page
   const [shownFor, setShownFor] = useState<string | null>(null);
-  const activeCourse = courses?.active ?? null;
+  const activeCourse = courses.active;
   if (activeCourse !== shownFor) {
     setShownFor(activeCourse);
     if (activeCourse !== null && !coursesOpen) setCoursesOpen(true);
   }
-  const hasList = !isCollapsed && courses !== undefined && courses.list.length > 0;
+  const hasList = !isCollapsed && courses.list.length > 0;
   const listShown = hasList && coursesOpen;
 
   return (

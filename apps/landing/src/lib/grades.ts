@@ -50,9 +50,34 @@ export function neededOnFinal(current: number, finalWeight: number, target: numb
 /** A percentage to one decimal, with no trailing ".0" lost: 72.5, 80.0. */
 export const percent = (value: number) => (Math.round(value * 10) / 10).toFixed(1);
 
-/** A field's text as a number from 0 to 100, or null when it holds none. */
+const clamp = (value: number) => Math.min(100, Math.max(0, value));
+
+/** Digits with one decimal separator at most: "12", "12.", "12,5", ".5". */
+const DECIMAL = String.raw`\d+(?:[.,]\d*)?|[.,]\d+`;
+const NUMBER = new RegExp(`^([+-]?(?:${DECIMAL}))\\s*%?$`);
+const FRACTION = new RegExp(`^(${DECIMAL})\\s*/\\s*(${DECIMAL})$`);
+
+const toNumber = (digits: string) => Number(digits.replace(",", "."));
+
+/**
+ * A field's text as a number from 0 to 100, or null unless all of it is one: `parseFloat` would
+ * read "17/20" as 17. A comma is a decimal point, since many languages write it so and their phone
+ * keypads offer nothing else.
+ */
 export function parsePercent(raw: string): number | null {
-  const value = parseFloat(raw);
-  if (Number.isNaN(value)) return null;
-  return Math.min(100, Math.max(0, value));
+  const match = NUMBER.exec(raw.trim());
+  return match ? clamp(toNumber(match[1])) : null;
+}
+
+/**
+ * A mark typed as a fraction ("17/20"), as a percentage from 0 to 100 with two decimals at most;
+ * null for any other text and for a fraction over zero.
+ */
+export function parseFraction(raw: string): number | null {
+  const match = FRACTION.exec(raw.trim());
+  if (!match) return null;
+  const total = toNumber(match[2]);
+  if (total === 0) return null;
+  const percentage = clamp((toNumber(match[1]) / total) * 100);
+  return Number.isNaN(percentage) ? null : Number(percentage.toFixed(2));
 }

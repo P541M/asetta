@@ -50,11 +50,7 @@ const Dashboard = () => {
     redirectToFirstSemester();
   }, [user, loading, onboardingStatus, router, redirecting]);
 
-  if (loading) {
-    return <LoadingScreen />;
-  }
-
-  return null;
+  return <LoadingScreen />;
 };
 
 export default Dashboard;

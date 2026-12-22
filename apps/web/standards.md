@@ -47,8 +47,15 @@ All new code follows these.
   webpack from tree-shaking Firestore, which added 30 kB to every page that uses it. After
   changing what `_app` or a page imports, compare `npm run build`'s First Load JS with
   "Baseline" in `docs/ops.md`.
+- **Every signed-in page shares one layout that stays mounted** (`layout/DashboardLayout`): the account
+  check, the semesters, the open semester's data and the frame around the page. A page takes it with
+  `getLayout = getDashboardLayout`, and `_app` renders what `getLayout` returns, so nothing in
+  `_app`'s own imports grows. Never render `AppShell` or call `useSemesters` in a page: a second one
+  starts over, and the sidebar blinks. Every dashboard route exports the same
+  `UnifiedDashboardPage`, because React rebuilds a page whose component is a different one.
 - **The dashboard's assessments come from one live listener** (`useSemesterAssessments`,
-  passed down as `DashboardData`). Tabs derive their views from it; no tab reads assessments
+  passed down as `DashboardData` through `useDashboardData`, which is null while anything it needs
+  loads: `isDashboardLoading`, where semesters that aren't in yet count as loading). Tabs derive their views from it; no tab reads assessments
   with `getDocs` or refreshes another tab by hand. Listing docs in order to write them (course
   rename, semester delete) is the only exception.
 - **Each dashboard tab is its own chunk** (`next/dynamic` in
@@ -127,6 +134,12 @@ All new code follows these.
   sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
   (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
   next deadline and gets no reminder; saving the row's edit clears the flag.
+- **An upload adds only what the semester doesn't have** (`newAssessments` in
+  `lib/upload/alreadyThere.ts`): the same course, name and due date is the same assessment, and the
+  saved one is never changed. One without a due date is matched by course and name alone, since its
+  stored date is only the upload day. Repeats inside one outline are all kept, so matching counts
+  them. The check and the save share a transaction, because two files or requests can hold the same
+  outline.
 
 ### API routes and server code
 
@@ -305,11 +318,14 @@ are what make Asetta look like Asetta and not a default shadcn app:
 - **Numeric fields that live-parse keep the raw string in the field while focused**
   (`ui/NumberField.tsx`): the parent owns parsed/clamped numbers,
   the field snaps to canonical on blur. Controlling an input with a value reformatted on
-  every keystroke ("12." re-rendering as "12") resets the caret. A keystroke that leaves no
-  number (an emptied field, "-", ".") saves nothing, so deleting a value to retype it never
-  writes 0; the field snaps back to the saved value on blur (`parsePercentInput` and
-  `weightEdit` in `utils/gradeCalculations.ts`). The mark field is the one where an emptied field
-  is an edit: it clears the mark, while "-" or "." still saves nothing (`applyMarkInput`). A
+  every keystroke ("12." re-rendering as "12") resets the caret. A percentage is read only by
+  `utils/numberInput.ts`, never `parseFloat` or `Number`: a comma is a decimal point, and text that
+  isn't all a number ("17/2", "12abc") is no number at all. Such text, or an emptied field, puts
+  back the value the field had when it was entered, taking back what a pause while typing already
+  saved, so deleting a value to retype it never writes 0 (`parsePercentInput`, `weightEdit` and
+  `revertedMark` in `utils/gradeCalculations.ts`). The mark field differs twice: emptying it is an
+  edit that clears the mark (`applyMarkInput`), and a fraction ("17/20") becomes its percentage when
+  the field is left, never before (`parseFractionInput`). A
   field whose save is a whole doc write with no debounce (the target grade) saves only when it is
   left, on blur or Enter (`NumberField`'s `onCommit`), and shows the typed value until then, so
   typing "72.5" writes once and the 8 on the way from "85" to empty is never saved. A reload or a
@@ -529,7 +545,7 @@ variables in `globals.css`.
   (`utils/theme.ts`): the crossfade, not a Save round-trip. `defaultTheme` stays `"light"` on
   purpose: System is an explicit opt-in, so no existing user's appearance changes without their
   action. When rendering UI keyed off the selected theme, guard the highlight with a mounted flag
-  (theme is undefined pre-hydration) but always render the controls so layout doesn't shift.
+  (theme is undefined pre-hydration; Settings renders only in the browser, so its pickers need none) but always render the controls so layout doesn't shift.
 - **The color applies and is kept the same way** (`AccentPicker`, under the theme in Settings):
   `setAccentWithTransition` (`utils/theme.ts`) sets `data-accent` on `<html>` and saves it in this
   browser, like the theme. A script in `_document` puts it back before the first paint, so a page
@@ -625,7 +641,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   The rail lists none; on a phone the course cards lead to each page.
 - **"Add" is the panel's primary action, not a place.** `PanelHeader` puts it in the same corner of
   every tab, except the Add tab itself.
-- **Every signed-in page uses `AppShell`.** Settings gets its semester from `?semester=` (`UserMenu`
+- **Every signed-in page uses `AppShell`**, through `DashboardLayout`, so the sidebar, the switcher and
+  the open list of courses stay as they are from page to page, and while another semester loads.
+  Settings gets its semester from `?semester=` (`UserMenu`
   adds it), so the sidebar keeps showing it and leads back to it.
 - **The dashboard opens on the Overview** (founder call; `OverviewTab`), which took the place of the
   statistics strip: what is overdue, the week ahead, each course against its target, and the term's
@@ -756,6 +774,10 @@ never duplicated into component state (duplicating it caused a flicker on switch
 
 ### Tab panels & empty states
 
+- **A short wait shows nothing, and never moves the page.** A spinner waits 200 ms (`show-after-200`,
+  or `pastDelay` in a `next/dynamic` part), and the panel keeps the height it had (`PanelHold` in
+  `layout/DashboardPanel`) until the new content is in. An empty state shows only once the data says
+  it is empty.
 - **The tabs are views of one thing, so they share one anatomy** (founder call). Top to
   bottom, in a `panel` with `panel-body`:
   1. `ui/PanelHeader`: the tab's name as the sidebar has it, on a fixed 40px line; under it the
@@ -812,6 +834,8 @@ never duplicated into component state (duplicating it caused a flicker on switch
   `checkEdit`): the Add tab has them all, a calendar day leaves out what it already says. Writes go
   through `hooks/useAssessmentWrites.ts`.
 - **The Add tab names its two ways in** ("From a course outline", "One at a time") as headings.
+  Under every outline drop zone, onboarding's too, one quiet `text-meta` line says where the text
+  goes and links to the privacy policy (`forms/OutlineNotice`), the link in the same size.
   The consent box sits above the drop zone, and once it is ticked, picked files are read at once:
   no button to press. "Extract assessments" shows only while picked files wait for the box, or to
   try again after a refusal. A new assessment's date starts empty unless a calendar day gives it,

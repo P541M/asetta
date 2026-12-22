@@ -1,9 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { updateDoc, serverTimestamp } from "firebase/firestore";
 import { ChevronDown, CloudUpload } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { getAssessmentDocRef } from "../../lib/firebaseUtils";
 import { useAuth } from "../../contexts/AuthContext";
 import { useTab } from "../../contexts/TabContext";
 import { useAssessmentWrites } from "../../hooks/useAssessmentWrites";
@@ -18,6 +16,7 @@ import {
   isFinishedEarlier,
 } from "../../utils/semesterAssessments";
 import { resolveCourseColor } from "../../constants/courseColors";
+import { isCompletedStatus } from "../../constants/assessment";
 import UndoNotice from "../ui/UndoNotice";
 import { useUndoableDelete } from "../../hooks/useUndoableDelete";
 import { Button } from "../ui/button";
@@ -48,7 +47,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   useEffect(() => {
     setLocalAssessments(assessments);
   }, [assessments]);
-  const { saveEdit, saveStatus } = useAssessmentWrites(semesterId);
+  const { saveEdit, saveStatus, saveStatuses } = useAssessmentWrites(semesterId);
   const { filter, setFilter, sort, setSort } = useTableSettings();
   const [search, setSearch] = useState("");
   // Phones show a checkbox on each card only once the student asks to select
@@ -64,9 +63,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   const [selectedStatus, setSelectedStatus] = useState<string>("");
 
   const getDaysTillDue = (dueDate: string, dueTime: string, status: string): number | null => {
-    // Includes legacy status values that may still exist on old Firestore documents
-    const completedStatuses = ["Submitted", "Under Review", "Completed", "Missed"];
-    if (completedStatuses.includes(status)) return null;
+    if (isCompletedStatus(status)) return null;
 
     return getDaysUntil(dueDate, dueTime, now);
   };
@@ -173,20 +170,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
     if (!user || selected.length === 0) return;
 
     try {
-      for (const id of selected) {
-        const assessmentRef = getAssessmentDocRef(user.uid, semesterId, id);
-        await updateDoc(assessmentRef, {
-          status: newStatus,
-          updatedAt: serverTimestamp(),
-        });
-      }
-      setLocalAssessments((prev) =>
-        prev.map((assessment) =>
-          selected.includes(assessment.id || "")
-            ? { ...assessment, status: newStatus }
-            : assessment,
-        ),
-      );
+      await saveStatuses(selected, newStatus);
       setSelectedRows([]);
       setShowBulkStatusUpdate(false);
       setSelectedStatus("");

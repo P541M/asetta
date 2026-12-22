@@ -1,12 +1,6 @@
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import {
-  currentGrade,
-  neededOnRest,
-  parsePercent,
-  percent,
-  type DemoAssessment,
-} from "@/lib/grades";
+import { currentGrade, neededOnRest, percent, type DemoAssessment } from "@/lib/grades";
 import PercentField from "./PercentField";
 
 const START: DemoAssessment[] = [
@@ -37,15 +31,15 @@ function verdict(needed: number | null) {
  * the final needs follow at once, as they do in the app. An example course; nothing is saved.
  */
 export default function GradeDemo() {
-  const [marks, setMarks] = useState(() => START.map((a) => (a.mark === null ? "" : `${a.mark}`)));
-  const [targetText, setTargetText] = useState("80");
+  const [marks, setMarks] = useState(() => START.map((assessment) => assessment.mark));
+  const [typedTarget, setTypedTarget] = useState<number | null>(80);
   const targetId = useId();
 
   const assessments = START.map((assessment, index) => ({
     ...assessment,
-    mark: parsePercent(marks[index]),
+    mark: marks[index],
   }));
-  const target = parsePercent(targetText) ?? 0;
+  const target = typedTarget ?? 0;
   const grade = currentGrade(assessments);
   const result = verdict(neededOnRest(assessments, target));
 
@@ -95,7 +89,7 @@ export default function GradeDemo() {
             <label htmlFor={targetId} className="text-[15px] font-semibold text-ink">
               Target
             </label>
-            <PercentField id={targetId} value={targetText} onChange={setTargetText} />
+            <PercentField id={targetId} value={typedTarget} onChange={setTypedTarget} />
           </div>
         </div>
       </div>
@@ -120,9 +114,10 @@ export default function GradeDemo() {
               <td className="px-1 py-2.5">
                 <PercentField
                   value={marks[index]}
-                  onChange={(value: string) =>
+                  onChange={(value) =>
                     setMarks((current) => current.map((mark, i) => (i === index ? value : mark)))
                   }
+                  isMark
                   placeholder="-"
                   label={`Mark for ${assessment.name}`}
                 />

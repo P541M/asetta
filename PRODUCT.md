@@ -1,10 +1,7 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
-Product context for both apps, read by the Impeccable design skill (`.claude/skills/impeccable`).
-It holds product facts only; the platform's UI rules are in `apps/web/standards.md`, the marketing
-site's in `apps/landing/CLAUDE.md`.
+Product context for both apps. It holds product facts only; the platform's UI rules are in
+`apps/web/standards.md`, the marketing site's in `apps/landing/CLAUDE.md`.
 
 ## Platform
 
@@ -12,9 +9,11 @@ web
 
 ## Users
 
-Post-secondary students (university and college) in any country. A student takes several courses
-a term, each with a course outline (syllabus) that lists the assessments, their due dates and
-their weights. Their job: know what is due next, never miss a deadline, and know where their grade
+Post-secondary students (university and college). Outline upload isn't offered in the EEA,
+Switzerland, the UK or places without Gemini (the marketing site's terms say so); students there add
+assessments by hand. A student takes several courses a term, each with a course outline (syllabus)
+that lists the assessments, their due dates and their weights. Their job: know what is due next,
+never miss a deadline, and know where their grade
 stands and what they need on what is left.
 
 They set up a term on a laptop (uploading outlines, correcting what was extracted, writing notes)

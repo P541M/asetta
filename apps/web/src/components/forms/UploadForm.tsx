@@ -9,6 +9,7 @@ import RateLimitNotice from "../ui/RateLimitNotice";
 import ExtractionSuccessModal from "../modals/ExtractionSuccessModal";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "./CopyrightAgreement";
+import OutlineNotice from "./OutlineNotice";
 import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
 
 const UploadForm = ({ semesterId }: UploadFormProps) => {
@@ -55,67 +56,71 @@ const UploadForm = ({ semesterId }: UploadFormProps) => {
           />
         )}
 
-        <div
-          {...dropZoneProps}
-          className={cn(
-            "relative rounded-card border-2 border-dashed p-8 text-center transition-colors",
-            isDragActive ? "border-primary bg-primary/5" : "border-border bg-secondary/30",
-            uploadStatus === "uploading" ? "cursor-not-allowed opacity-75" : "cursor-pointer",
-          )}
-        >
-          <input
-            type="file"
-            multiple
-            accept={ACCEPTED_MIME_TYPE}
-            onChange={onInputChange}
-            disabled={uploadStatus === "uploading"}
-            aria-label="Upload PDF course outlines"
-            className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
-          />
+        <div>
+          <div
+            {...dropZoneProps}
+            className={cn(
+              "relative rounded-card border-2 border-dashed p-8 text-center transition-colors",
+              isDragActive ? "border-primary bg-primary/5" : "border-border bg-secondary/30",
+              uploadStatus === "uploading" ? "cursor-not-allowed opacity-75" : "cursor-pointer",
+            )}
+          >
+            <input
+              type="file"
+              multiple
+              accept={ACCEPTED_MIME_TYPE}
+              onChange={onInputChange}
+              disabled={uploadStatus === "uploading"}
+              aria-label="Upload PDF course outlines"
+              aria-describedby="upload-outline-notice"
+              className="absolute inset-0 h-full w-full cursor-pointer opacity-0 disabled:cursor-not-allowed"
+            />
 
-          <div className="space-y-4">
-            <div
-              className={cn(
-                "mx-auto flex size-12 items-center justify-center rounded-full transition-colors",
-                isDragActive ? "bg-primary/10" : "bg-secondary",
-              )}
-            >
-              {uploadStatus === "uploading" ? (
-                <Loader2 className="size-6 text-primary motion-safe:animate-spin" aria-hidden />
-              ) : (
-                <CloudUpload
-                  className={cn(
-                    "size-6 transition-colors",
-                    isDragActive ? "text-primary" : "text-muted-foreground",
-                  )}
-                  aria-hidden
-                />
-              )}
-            </div>
-
-            <div>
-              <p
+            <div className="space-y-4">
+              <div
                 className={cn(
-                  "text-item transition-colors",
-                  isDragActive ? "text-primary" : "text-foreground",
+                  "mx-auto flex size-12 items-center justify-center rounded-full transition-colors",
+                  isDragActive ? "bg-primary/10" : "bg-secondary",
                 )}
               >
-                {isDragActive ? (
-                  "Drop your PDFs here"
+                {uploadStatus === "uploading" ? (
+                  <Loader2 className="size-6 text-primary motion-safe:animate-spin" aria-hidden />
                 ) : (
-                  <>
-                    <span className="pointer-coarse:hidden">Drop PDFs or click to browse</span>
-                    <span className="hidden pointer-coarse:inline">Tap to choose PDFs</span>
-                  </>
+                  <CloudUpload
+                    className={cn(
+                      "size-6 transition-colors",
+                      isDragActive ? "text-primary" : "text-muted-foreground",
+                    )}
+                    aria-hidden
+                  />
                 )}
-              </p>
-              <p className="mt-1 text-body text-muted-foreground">
-                {uploadStatus === "uploading"
-                  ? "Processing your files..."
-                  : `Up to ${formatBytes(MAX_FILE_BYTES)} each. Files are deleted once they're read.`}
-              </p>
+              </div>
+
+              <div>
+                <p
+                  className={cn(
+                    "text-item transition-colors",
+                    isDragActive ? "text-primary" : "text-foreground",
+                  )}
+                >
+                  {isDragActive ? (
+                    "Drop your PDFs here"
+                  ) : (
+                    <>
+                      <span className="pointer-coarse:hidden">Drop PDFs or click to browse</span>
+                      <span className="hidden pointer-coarse:inline">Tap to choose PDFs</span>
+                    </>
+                  )}
+                </p>
+                <p className="mt-1 text-body text-muted-foreground">
+                  {uploadStatus === "uploading"
+                    ? "Processing your files..."
+                    : `Up to ${formatBytes(MAX_FILE_BYTES)} each. Files are deleted once they're read.`}
+                </p>
+              </div>
             </div>
           </div>
+          <OutlineNotice id="upload-outline-notice" />
         </div>
 
         {files.length > 0 && (

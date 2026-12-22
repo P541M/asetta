@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
 import { CalendarDays, CircleAlert, Info, ListChecks, Plus, X } from "lucide-react";
 import { ExtractionResult } from "../../types/upload";
+import { alreadyThereText } from "../../lib/upload/alreadyThere";
 import { resolveCourseColor } from "../../constants/courseColors";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -43,6 +44,9 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
     router.push(`/dashboard/${semesterId}/calendar`);
   };
 
+  const alreadyThere = alreadyThereText(result);
+  const nothingNew = alreadyThere !== null && result.totalAssessments === 0;
+  const title = nothingNew ? "Nothing new to add" : "Extraction complete";
   const hiddenCourseCount = (result.courseBreakdown?.length ?? 0) - COURSE_DISPLAY_LIMIT;
 
   const modalContent = (
@@ -56,11 +60,11 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Extraction complete"
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-1">
-          <h3 className="text-heading text-foreground">Extraction complete</h3>
+          <h3 className="text-heading text-foreground">{title}</h3>
           <Button
             type="button"
             variant="ghost"
@@ -73,7 +77,11 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
           </Button>
         </div>
         <div className="px-5 pb-5">
-          <p className="text-body text-muted-foreground">Your course outline has been processed.</p>
+          <p className="text-body text-muted-foreground">
+            {nothingNew
+              ? alreadyThere
+              : ["Your course outline has been processed.", alreadyThere].filter(Boolean).join(" ")}
+          </p>
 
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div className="rounded-card card-p-3 bg-secondary/50 text-center">
@@ -89,7 +97,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
                 {result.totalAssessments}
               </div>
               <div className="text-meta text-muted-foreground">
-                Assessment{result.totalAssessments !== 1 ? "s" : ""} found
+                Assessment{result.totalAssessments !== 1 ? "s" : ""} added
               </div>
             </div>
           </div>
@@ -131,14 +139,16 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
             </Alert>
           )}
 
-          <Alert className="mt-4">
-            <Info aria-hidden />
-            <AlertTitle>Review your data</AlertTitle>
-            <AlertDescription className="text-muted-foreground">
-              Dates and weights read from a PDF can be wrong. Check each assessment against your
-              outline.
-            </AlertDescription>
-          </Alert>
+          {!nothingNew && (
+            <Alert className="mt-4">
+              <Info aria-hidden />
+              <AlertTitle>Review your data</AlertTitle>
+              <AlertDescription className="text-muted-foreground">
+                Dates and weights read from a PDF can be wrong. Check each assessment against your
+                outline.
+              </AlertDescription>
+            </Alert>
+          )}
 
           <div className="mt-5 space-y-2">
             <Button type="button" className="w-full" onClick={handleViewAssessments}>
