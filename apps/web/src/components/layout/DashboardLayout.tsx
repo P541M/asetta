@@ -1,9 +1,18 @@
-import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useRouter } from "next/router";
 import { DashboardDataProvider } from "../../contexts/DashboardDataContext";
 import { TabProvider, useTab, type TabType } from "../../contexts/TabContext";
 import AppShell from "./AppShell";
+import SemestersDialog from "../assessment/semester-tabs/SemestersDialog";
 import { DashboardData } from "../../types/dashboard";
 import LoadErrorScreen from "../ui/LoadErrorScreen";
 import LoadingScreen from "../ui/LoadingScreen";
@@ -32,8 +41,11 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
     semesters,
     setSemesters,
     isLoading: semestersLoading,
+    failed: semestersFailed,
     activeSemester,
   } = useSemesters(user, urlSemesterId);
+  const [semestersOpen, setSemestersOpen] = useState(false);
+  const openSemesters = useCallback(() => setSemestersOpen(true), []);
   const selectedSemester = activeSemester?.name ?? "";
   const selectedSemesterId = activeSemester?.id ?? "";
   const {
@@ -79,6 +91,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
       courses,
       availableCourses,
       error,
+      semestersFailed,
+      openSemesters,
       stats,
       courseColors,
       setCourseColor,
@@ -92,6 +106,8 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
       courses,
       availableCourses,
       error,
+      semestersFailed,
+      openSemesters,
       stats,
       courseColors,
       setCourseColor,
@@ -128,25 +144,41 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
       query: courseName === undefined ? {} : { course: encodeURIComponent(courseName) },
     });
 
+  const semesterTab = inDashboard ? activeTab : "assessments";
+
   return (
-    <AppShell
-      activeTab={inDashboard ? activeTab : null}
-      onSelectTab={inDashboard ? setActiveTab : (tab) => openFromSettings(tab)}
-      courses={{
-        list: shownCourses,
-        active: activeCourse,
-        onSelect: inDashboard ? openCourse : (name) => openFromSettings("courses", name),
-      }}
-      semester={{
-        semesters,
-        setSemesters,
-        activeSemester,
-        isLoading: semestersLoading,
-        tab: inDashboard ? activeTab : "assessments",
-      }}
-    >
-      <DashboardDataProvider value={isLoading ? null : childData}>{children}</DashboardDataProvider>
-    </AppShell>
+    <>
+      <AppShell
+        activeTab={inDashboard ? activeTab : null}
+        onSelectTab={inDashboard ? setActiveTab : (tab) => openFromSettings(tab)}
+        courses={{
+          list: shownCourses,
+          active: activeCourse,
+          onSelect: inDashboard ? openCourse : (name) => openFromSettings("courses", name),
+        }}
+        semester={{
+          semesters,
+          activeSemester,
+          isLoading: semestersLoading,
+          failed: semestersFailed,
+          tab: semesterTab,
+          onManage: openSemesters,
+        }}
+      >
+        <DashboardDataProvider value={isLoading ? null : childData}>
+          {children}
+        </DashboardDataProvider>
+      </AppShell>
+
+      <SemestersDialog
+        semesters={semesters}
+        setSemesters={setSemesters}
+        activeSemester={activeSemester}
+        tab={semesterTab}
+        isOpen={semestersOpen}
+        onClose={() => setSemestersOpen(false)}
+      />
+    </>
   );
 };
 

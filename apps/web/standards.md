@@ -48,7 +48,8 @@ All new code follows these.
   changing what `_app` or a page imports, compare `npm run build`'s First Load JS with
   "Baseline" in `docs/ops.md`.
 - **Every signed-in page shares one layout that stays mounted** (`layout/DashboardLayout`): the account
-  check, the semesters, the open semester's data and the frame around the page. A page takes it with
+  check, the semesters, the open semester's data, the one Semesters dialog (opened with
+  `openSemesters`, since the switcher mounts twice) and the frame around the page. A page takes it with
   `getLayout = getDashboardLayout`, and `_app` renders what `getLayout` returns, so nothing in
   `_app`'s own imports grows. Never render `AppShell` or call `useSemesters` in a page: a second one
   starts over, and the sidebar blinks. Every dashboard route exports the same
@@ -85,9 +86,11 @@ All new code follows these.
 - **A failed load shows an error state, never a spinner that waits forever.** A page that needs
   the user doc returns `ui/LoadErrorScreen` on `userDocError` (the dashboard layout, Settings,
   onboarding). It stays out of `_app`, where its UI imports would land in every page's shared
-  bundle. Code that fails to load counts as a failed load: the user-doc listener's chunk ends in
-  the same screen (and loads again when the browser comes back online), and a dashboard tab or
-  the semester list shows an error with "Try again" (`next/dynamic`'s `retry`).
+  bundle. A semester list that couldn't be read, including an empty offline cache, replaces every
+  tab with an error and is never shown as no semesters. Code that fails to load counts as a failed
+  load: the user-doc listener's chunk ends in the same screen (and loads again when the browser
+  comes back online), and a dashboard tab or the semester list shows an error with "Try again"
+  (`next/dynamic`'s `retry`).
 - **Pure logic goes in `src/utils/`** as typed, testable functions (see `gradeCalculations.ts`).
   Shared constants go in `src/constants/` (see `isCompletedStatus`; never re-inline
   `["Submitted", "Missed"]`).
@@ -152,6 +155,10 @@ All new code follows these.
   firebase-admin first, so an unauthenticated request never gets parsed or written to disk.
   Act only on the identity in the token (its uid and email), never on a uid or email address
   from the body.
+- **A failed token check goes through `tokenCheckFailure`** (`lib/tokenCheck.ts`): a bad token gets a
+  quiet 401; anything else is ours, so it is logged with its code and answers 503. The code alone
+  can't tell them apart: firebase-admin gives a failed fetch of Google's signing keys the code of a
+  made-up token.
 - **Validate every input** at the boundary: method, types, lengths, and path-segment safety for
   anything used in a Firestore path (no `/`). Reject with a 4xx and a short message.
 - **Server-only state is written with the admin SDK** into collections no client rule matches
@@ -851,12 +858,14 @@ never duplicated into component state (duplicating it caused a flicker on switch
   overrides). No icon, except a load error's (`ChunkLoading`, `LoadErrorScreen`): a `size-5` lucide
   icon in a `size-10` `bg-secondary` circle.
 - **A true-empty state leads to uploading** (founder call): its one action is "Upload an outline",
-  which opens the Add tab, since an outline is how a new student's term arrives. A control with
-  nothing to act on yet isn't shown: on a semester with no assessments the header has no search,
-  filter or export, and no "Add" (`PanelHeader`'s `withAdd`), since the empty state already leads
-  there. The calendar keeps its month and "Add": an empty month is still a place to add to.
+  which opens the Add tab, since an outline is how a new student's term arrives. The exception is
+  the Add tab with no semesters: its one action is "Add a semester", which opens the Semesters
+  dialog. A control with nothing to act on yet isn't shown: on a semester with no assessments the
+  header has no search, filter or export, and no "Add" (`PanelHeader`'s `withAdd`), since the empty
+  state already leads there. The calendar keeps its month and "Add": an empty month is still a
+  place to add to.
 - **Empty-state copy formula**: "No {things} yet" for true-empty (or a state description like
-  "No semester selected"); "No {things} found" ONLY when items exist but a filter matched
+  "Semester not found"); "No {things} found" ONLY when items exist but a filter matched
   nothing; sentence case, one supporting sentence, at most one action.
 
 ### Settings page
@@ -941,9 +950,9 @@ never duplicated into component state (duplicating it caused a flicker on switch
   of the hook (the apps share no code); change both together.
 - **One surface owns one concept, one entry point opens it.** Creation and management of the
   same object live in the SAME overlay (the Semesters modal has the add input at top, never a
-  separate floating input), and exactly ONE control leads there (a single "Manage semesters"
-  item, never two menu entries opening the same surface). Auto-focus the create input only when
-  the list is empty.
+  separate floating input). The semester menu keeps its single "Manage semesters" item, never two
+  menu entries opening the same surface, and the Add tab's empty state opens that same dialog.
+  Auto-focus the create input only when the list is empty.
 - **A dialog keeps the keyboard** (`hooks/useDialogFocus.ts`): it opens with the focus inside, Tab goes
   around, Escape closes, and the focus goes back to what opened it, or to the menu's button when a
   menu item opened it (the item is gone by then). Every dialog has it; pass `isOpen` when the dialog

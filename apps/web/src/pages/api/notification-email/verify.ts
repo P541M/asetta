@@ -2,6 +2,7 @@ import { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAdmin } from "../../../lib/firebase-admin";
+import { tokenCheckFailure } from "../../../lib/tokenCheck";
 import { sendConfirmAddressEmail } from "../../../lib/email";
 import {
   confirmLinkUrl,
@@ -37,8 +38,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let accountEmail: string | undefined;
   try {
     ({ uid, email: accountEmail } = await getAuth(adminApp).verifyIdToken(authHeader.slice(7)));
-  } catch {
-    return res.status(401).json({ error: "Invalid authentication token" });
+  } catch (error) {
+    const { status, message } = tokenCheckFailure("Confirm link", error);
+    return res.status(status).json({ error: message });
   }
 
   const db = getFirestore(adminApp);

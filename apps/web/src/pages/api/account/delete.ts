@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { getAuth } from "firebase-admin/auth";
 import { getFirestore } from "firebase-admin/firestore";
 import { getAdmin } from "../../../lib/firebase-admin";
+import { tokenCheckFailure } from "../../../lib/tokenCheck";
 import { deleteAccountData, isRecentSignIn } from "../../../lib/accountDeletion";
 import { RECENT_SIGN_IN_REQUIRED } from "../../../constants/accountDeletion";
 
@@ -26,8 +27,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     // checkRevoked: a token issued before a password change or a sign-out everywhere can't delete
     ({ uid, auth_time: authTime } = await auth.verifyIdToken(authHeader.slice(7), true));
-  } catch {
-    return res.status(401).json({ error: "Invalid authentication token" });
+  } catch (error) {
+    const { status, message } = tokenCheckFailure("Account deletion", error);
+    return res.status(status).json({ error: message });
   }
 
   if (!isRecentSignIn(authTime, new Date())) {
