@@ -4,6 +4,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { minimalPdf } from "@/test/pdf";
 import { courseBreakdown } from "./extract";
+import { newAssessments } from "./alreadyThere";
 import { GeminiError, extractAssessmentsWithAI } from "./gemini";
 import { normalizeExtractedAssessment } from "./normalize";
 import { processFiles } from "./processFiles";
@@ -23,6 +24,8 @@ const assessments = (courseName: string, count: number) =>
       { fallbackCourseName: "", fallbackAssignmentName: "", localDate: LOCAL_DATE },
     ),
   );
+
+const keepAll = async (_file: unknown, found: ReturnType<typeof assessments>) => found;
 
 describe("processFiles", () => {
   let dir = "";
@@ -82,7 +85,7 @@ describe("processFiles", () => {
         names.map((name) => [name, { seconds: 10, answer: () => assessments(name, 1) }]),
       ),
     );
-    const save = vi.fn(async () => {});
+    const save = vi.fn(keepAll);
 
     const { result, seconds } = await timed(() =>
       processFiles(names.map(outline), { uid: "u1", localDate: LOCAL_DATE, save }),
@@ -145,6 +148,7 @@ describe("processFiles", () => {
         save: async (file, found) => {
           if (file.name === "Unsaved.pdf") throw new Error("Firestore is down");
           saves.set(file.name, found.length);
+          return found;
         },
       }),
     );
@@ -158,6 +162,7 @@ describe("processFiles", () => {
       quotaFiles: 1,
       rateLimitedFiles: 1,
       unansweredFiles: 2,
+      alreadyThere: 0,
     });
     expect(courseBreakdown(saved)).toEqual([
       { courseName: "MATH1010", assessmentCount: 3 },
@@ -168,6 +173,34 @@ describe("processFiles", () => {
       "Software.pdf": 1,
       "More-calculus.pdf": 1,
     });
+  });
+
+  it("adds an outline that is in the upload twice once, and counts the rest as already there", async () => {
+    geminiAnswers({
+      Original: { seconds: 5, answer: () => assessments("CIS3760", 3) },
+      Copy: { seconds: 1, answer: () => assessments("CIS3760", 3) },
+      Other: { seconds: 2, answer: () => assessments("MATH1010", 2) },
+    });
+    const semester: ReturnType<typeof assessments> = [];
+
+    const { result } = await timed(() =>
+      processFiles(["Original", "Copy", "Other"].map(outline), {
+        uid: "u1",
+        localDate: LOCAL_DATE,
+        save: async (_file, found) => {
+          const added = newAssessments(found, semester);
+          semester.push(...added);
+          return added;
+        },
+      }),
+    );
+
+    expect(result).toMatchObject({ processedFiles: 3, failedFiles: 0, alreadyThere: 3 });
+    expect(courseBreakdown(result.saved)).toEqual([
+      { courseName: "CIS3760", assessmentCount: 3 },
+      { courseName: "MATH1010", assessmentCount: 2 },
+    ]);
+    expect(semester).toHaveLength(5);
   });
 
   it("counts nothing for a batch Gemini refused whole", async () => {
@@ -182,7 +215,7 @@ describe("processFiles", () => {
       "Second-refused": refused("RATE_LIMITED"),
       "Third-refused": refused("DAILY_QUOTA_EXCEEDED"),
     });
-    const save = vi.fn(async () => {});
+    const save = vi.fn(keepAll);
 
     const { result } = await timed(() =>
       processFiles(["First-refused", "Second-refused", "Third-refused"].map(outline), {
@@ -199,6 +232,7 @@ describe("processFiles", () => {
       quotaFiles: 1,
       rateLimitedFiles: 2,
       unansweredFiles: 0,
+      alreadyThere: 0,
       saved: [],
     });
     expect(save).not.toHaveBeenCalled();

@@ -127,6 +127,12 @@ All new code follows these.
   sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
   (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
   next deadline and gets no reminder; saving the row's edit clears the flag.
+- **An upload adds only what the semester doesn't have** (`newAssessments` in
+  `lib/upload/alreadyThere.ts`): the same course, name and due date is the same assessment, and the
+  saved one is never changed. One without a due date is matched by course and name alone, since its
+  stored date is only the upload day. Repeats inside one outline are all kept, so matching counts
+  them. The check and the save share a transaction, because two files or requests can hold the same
+  outline.
 
 ### API routes and server code
 

@@ -17,18 +17,21 @@ export interface ProcessedFiles {
   rateLimitedFiles: number;
   /** Files Gemini couldn't be asked about, took too long on, or gave an unreadable answer for. */
   unansweredFiles: number;
+  /** Assessments the semester already had, so they weren't saved again. */
+  alreadyThere: number;
   /** In upload order, whichever file finished first: the success modal lists courses in it. */
   saved: ExtractedAssessment[];
 }
 
 type FileOutcome =
-  | { status: "saved"; assessments: ExtractedAssessment[] }
+  | { status: "saved"; assessments: ExtractedAssessment[]; alreadyThere: number }
   | { status: "unreadable" | "unsaved" | "failed" | GeminiError["reason"] };
 
 interface Options<F> {
   uid: string;
   localDate: string;
-  save: (file: F, assessments: ExtractedAssessment[]) => Promise<void>;
+  /** Saves the ones the semester doesn't have yet, and gives them back. */
+  save: (file: F, assessments: ExtractedAssessment[]) => Promise<ExtractedAssessment[]>;
 }
 
 /** Never rejects: `mapWithConcurrency` starts no more files after a rejection. */
@@ -54,12 +57,16 @@ async function processFile<F extends { filepath: string }>(
   }
 
   try {
-    await save(file, assessments);
+    const saved = await save(file, assessments);
+    return {
+      status: "saved",
+      assessments: saved,
+      alreadyThere: assessments.length - saved.length,
+    };
   } catch (error) {
     console.error("Upload: could not process a file", { uid, error });
     return { status: "unsaved" };
   }
-  return { status: "saved", assessments };
 }
 
 /**
@@ -83,6 +90,10 @@ export async function processFiles<F extends { filepath: string }>(
     quotaFiles: count("DAILY_QUOTA_EXCEEDED"),
     rateLimitedFiles: count("RATE_LIMITED"),
     unansweredFiles: count("UNAVAILABLE", "failed"),
+    alreadyThere: outcomes.reduce(
+      (sum, outcome) => sum + (outcome.status === "saved" ? outcome.alreadyThere : 0),
+      0,
+    ),
     saved: outcomes.flatMap((outcome) => (outcome.status === "saved" ? outcome.assessments : [])),
   };
 }

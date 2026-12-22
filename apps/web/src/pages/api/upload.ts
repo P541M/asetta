@@ -3,6 +3,7 @@ import type { Fields, Files } from "formidable";
 import { getAdmin } from "../../lib/firebase-admin";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { alreadyThereText, newAssessments } from "../../lib/upload/alreadyThere";
 import { courseBreakdown } from "../../lib/upload/extract";
 import {
   formField,
@@ -29,6 +30,7 @@ import {
   uploadUsageDay,
   uploadUsagePath,
 } from "../../lib/upload/quota";
+import { countOf } from "../../utils/text";
 import { isValidDocId } from "../../utils/validation";
 
 export const config = {
@@ -161,21 +163,30 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       quotaFiles,
       rateLimitedFiles,
       unansweredFiles,
+      alreadyThere,
       saved,
     } = await processFiles(uploadedFiles, {
       uid: userId,
       localDate,
-      save: async (file, assessments) => {
-        const batch = adminDb.batch();
-        for (const assessment of assessments) {
-          batch.set(assessmentsRef.doc(), {
-            ...assessment,
-            createdAt: new Date(),
-            sourceFile: file.originalFilename || "unknown.pdf",
-          });
-        }
-        await batch.commit();
-      },
+      // A transaction, because the same outline can be saving from another file or request
+      save: (file, assessments) =>
+        adminDb.runTransaction(async (transaction) => {
+          const saved = await transaction.get(
+            assessmentsRef.select("courseName", "assignmentName", "dueDate", "needsReview"),
+          );
+          const added = newAssessments(
+            assessments,
+            saved.docs.map((doc) => doc.data()),
+          );
+          for (const assessment of added) {
+            transaction.set(assessmentsRef.doc(), {
+              ...assessment,
+              createdAt: new Date(),
+              sourceFile: file.originalFilename || "unknown.pdf",
+            });
+          }
+          return added;
+        }),
     });
 
     // An unreadable PDF never reached Gemini, and a file Gemini gave no answer for got nothing (the
@@ -223,15 +234,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const processingTime = Math.round((Date.now() - processingStartTime) / 1000);
+    const nothingNew = saved.length === 0 && alreadyThere > 0;
 
     return res.status(200).json({
       success: true,
-      message: `Processed ${processedFiles} file(s), extracted ${saved.length} assessments. ${
-        failedFiles > 0 ? `Failed to process ${failedFiles} file(s).` : ""
-      }`,
+      message: [
+        `Processed ${countOf(processedFiles, "file")}${
+          nothingNew ? "" : `, added ${countOf(saved.length, "assessment")}`
+        }.`,
+        alreadyThereText({ totalAssessments: saved.length, alreadyThere }),
+        failedFiles > 0 && `Failed to process ${countOf(failedFiles, "file")}.`,
+      ]
+        .filter(Boolean)
+        .join(" "),
       data: {
         processedFiles,
         totalAssessments: saved.length,
+        alreadyThere,
         courseBreakdown: courseBreakdown(saved),
         processingTime,
         failedFiles,
