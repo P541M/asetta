@@ -1,7 +1,6 @@
 import { ExtractionResult } from "./upload";
 
 export interface OnboardingUserData {
-  institution?: string;
   hasConsentedToNotifications?: boolean;
   emailNotifications?: boolean;
   notificationDaysBefore?: number;
@@ -10,8 +9,6 @@ export interface OnboardingUserData {
 
 export interface OnboardingSemesterData {
   name: string;
-  startDate?: string;
-  endDate?: string;
 }
 
 export interface OnboardingState {

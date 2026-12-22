@@ -11,31 +11,23 @@ export function SemesterStep() {
   const { user, profile } = useAuth();
   const firstName = (profile.displayName || user?.displayName || "").trim().split(/\s+/)[0];
   const { state, updateSemesterData, setCreatedSemesterId, setError, nextStep } = useOnboarding();
-  const [formData, setFormData] = useState({
-    name: state.semesterData.name || "",
-    startDate: state.semesterData.startDate || "",
-    endDate: state.semesterData.endDate || "",
-  });
+  const [name, setName] = useState(state.semesterData.name);
   const [isCreating, setIsCreating] = useState(false);
 
-  const handleInputChange = (field: string, value: string) => {
-    const newFormData = { ...formData, [field]: value };
-    setFormData(newFormData);
-    updateSemesterData(newFormData);
-
-    if (field === "name" && state.error) {
-      setError(null);
-    }
+  const handleNameChange = (value: string) => {
+    setName(value);
+    updateSemesterData({ name: value });
+    if (state.error) setError(null);
   };
 
   const createSemester = async () => {
-    if (!user || !formData.name.trim()) return;
+    if (!user || !name.trim()) return;
 
     try {
       setIsCreating(true);
       setError(null);
 
-      const semesterName = formData.name.trim();
+      const semesterName = name.trim();
       const semColRef = collection(db, "users", user.uid, "semesters");
 
       const existingQuery = query(semColRef, orderBy("name"));
@@ -58,8 +50,6 @@ export function SemesterStep() {
         name: semesterName,
         createdAt: new Date(),
         order: currentHighestOrder + 1,
-        ...(formData.startDate && { startDate: formData.startDate }),
-        ...(formData.endDate && { endDate: formData.endDate }),
       };
 
       const docRef = await addDoc(semColRef, semesterData);
@@ -74,7 +64,7 @@ export function SemesterStep() {
     }
   };
 
-  const canContinue = formData.name.trim() !== "";
+  const canContinue = name.trim() !== "";
 
   return (
     <div className="mx-auto max-w-lg">
@@ -91,8 +81,8 @@ export function SemesterStep() {
           <Input
             id="semesterName"
             type="text"
-            value={formData.name}
-            onChange={(e) => handleInputChange("name", e.target.value)}
+            value={name}
+            onChange={(e) => handleNameChange(e.target.value)}
             placeholder="Fall 2026"
             required
           />

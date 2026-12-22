@@ -170,10 +170,9 @@ export function timeZoneToWrite(stored: unknown, browserZone: string | null): st
   return browserZone && browserZone !== stored ? browserZone : null;
 }
 
-/** The profile and notification choices onboarding starts from: what the user doc holds. */
+/** The notification choices onboarding starts from: what the user doc holds. */
 export function onboardingChoicesFromUserDoc(data: DocumentData | undefined): OnboardingUserData {
   return {
-    institution: data?.institution || "",
     hasConsentedToNotifications: data?.hasConsentedToNotifications || false,
     emailNotifications: remindersOn(data),
     notificationDaysBefore: data?.notificationDaysBefore || 1,
@@ -181,10 +180,9 @@ export function onboardingChoicesFromUserDoc(data: DocumentData | undefined): On
   };
 }
 
-/** The profile and notification choices finishing onboarding writes, each with its default. */
+/** The notification choices finishing onboarding writes, each with its default. */
 export function onboardingChoicesToWrite(userData: OnboardingUserData) {
   return {
-    institution: userData.institution || "",
     hasConsentedToNotifications: userData.hasConsentedToNotifications || false,
     emailNotifications: userData.emailNotifications ?? false,
     notificationDaysBefore: userData.notificationDaysBefore || 1,

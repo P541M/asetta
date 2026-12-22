@@ -114,10 +114,13 @@ async function seedUser(uid: string, extra: Record<string, unknown> = {}) {
   });
 }
 
+/** A semester doc, plus the dates an older version of the app could store. */
 async function seedSemester(uid: string, semesterId = "fall") {
   await admin.doc(`users/${uid}/semesters/${semesterId}`).set({
     name: "Fall 2026",
     order: 0,
+    startDate: "2026-09-08",
+    endDate: "2026-12-18",
     createdAt: Timestamp.now(),
   });
   return semesterId;
@@ -229,7 +232,6 @@ describe("users/{uid}", () => {
     await updateDoc(userRef(db, uid), {
       hasCompletedOnboarding: true,
       onboardingCompletedAt: new Date(),
-      institution: "University of Guelph",
       hasConsentedToNotifications: true,
       emailNotifications: true,
       notificationDaysBefore: 7,
@@ -332,15 +334,13 @@ describe("users/{uid}/semesters/{semesterId}", () => {
     await addDoc(semesters(db, uid), { name: "Winter 2027", createdAt: new Date(), order: 1 });
   });
 
-  it("allows the onboarding semester, dates included (SemesterStep createSemester)", async () => {
+  it("allows the onboarding semester (SemesterStep createSemester)", async () => {
     const { uid, db } = newUser();
     await getDocs(query(semesters(db, uid), orderBy("name")));
     await addDoc(semesters(db, uid), {
       name: "Fall 2026",
       createdAt: new Date(),
       order: 0,
-      startDate: "2026-09-08",
-      endDate: "2026-12-18",
     });
   });
 
