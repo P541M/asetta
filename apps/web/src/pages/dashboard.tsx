@@ -17,7 +17,7 @@ const Dashboard = () => {
       }
 
       if (!user) {
-        router.push("/login");
+        router.push({ pathname: "/login", query: { redirect: router.asPath } });
         return;
       }
 

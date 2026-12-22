@@ -71,9 +71,49 @@ describe("shouldRedirectToOnboarding", () => {
 });
 
 describe("pathAfterAuth", () => {
+  it("returns the requested app path for a finished account", () => {
+    expect(
+      pathAfterAuth(
+        onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }),
+        "/settings#reminders",
+      ),
+    ).toBe("/settings#reminders");
+  });
+
+  it("falls back to the dashboard without a requested path", () => {
+    expect(pathAfterAuth(onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }))).toBe(
+      "/dashboard",
+    );
+  });
+
+  it.each([
+    "https://example.com/settings",
+    "//example.com/x",
+    "/\\example.com/x",
+    "/\t/example.com/x",
+    "/\n/example.com/x",
+    "javascript:alert(1)",
+    "//",
+    "settings",
+    "",
+  ])("rejects %j, which isn't a path inside the app", (path) => {
+    expect(pathAfterAuth(onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }), path)).toBe(
+      "/dashboard",
+    );
+  });
+
+  it("keeps the query of a requested path", () => {
+    const path = "/dashboard/fall/courses?course=CIS%25203760";
+    expect(pathAfterAuth(onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }), path)).toBe(
+      path,
+    );
+  });
+
   it("sends an account that hasn't finished onboarding to onboarding", () => {
     expect(pathAfterAuth(onboardingStatusFromUserDoc(undefined))).toBe("/onboarding");
-    expect(pathAfterAuth(onboardingStatusFromUserDoc({ institution: "" }))).toBe("/onboarding");
+    expect(
+      pathAfterAuth(onboardingStatusFromUserDoc({ institution: "" }), "/settings#reminders"),
+    ).toBe("/onboarding");
   });
 
   it("sends an account that finished onboarding to the dashboard", () => {
