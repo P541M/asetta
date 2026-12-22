@@ -12,6 +12,8 @@ export interface DashboardStats {
   submitted: number;
   upcomingDeadlines: number;
   overdue: number;
+  /** Assessments whose due date is a placeholder, whatever their status. */
+  needsReview: number;
   completionRate: number;
 }
 
@@ -38,7 +40,8 @@ const isDueThisWeek = (assessment: Assessment, now: Date): boolean => {
 
 /**
  * One doc from the semester's live assessments listener, with defaults for missing fields. Every
- * dashboard view reads this, so it keeps the mark and the timestamps as stored.
+ * dashboard view reads this, so it keeps the mark and the timestamps as stored. A doc with no due
+ * date is dated today and flagged, as the upload stores one it found no date for.
  */
 export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
   return {
@@ -50,11 +53,22 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
     assignmentName: data.assignmentName || "Unknown Assessment",
     dueTime: data.dueTime || "23:59",
     weight: data.weight || 0,
-    needsReview: data.needsReview === true,
+    needsReview: data.needsReview === true || !data.dueDate,
     ...(typeof data.mark === "number" || data.mark === null ? { mark: data.mark } : {}),
     ...(data.createdAt ? { createdAt: data.createdAt } : {}),
     ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}),
   };
+}
+
+/**
+ * The assessments by due date. Sorted here rather than by the query: Firestore's
+ * `orderBy("dueDate")` leaves out every doc without the field. The sort is stable and the query
+ * returns docs by ID, so one day's assessments stay in ID order.
+ */
+export function sortByDueDate(assessments: readonly Assessment[]): Assessment[] {
+  return [...assessments].sort((a, b) =>
+    a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0,
+  );
 }
 
 /** The semester's course names, each once, sorted. */
@@ -141,15 +155,20 @@ export function computeStats(assessmentsList: Assessment[], now: Date): Dashboar
     submitted: submittedCount,
     upcomingDeadlines: upcomingCount,
     overdue: assessmentsList.filter((a) => isOverdue(a, now)).length,
+    needsReview: assessmentsList.filter((a) => a.needsReview).length,
     completionRate: completionRate,
   };
 }
 
+/** The filter for assessments whose date is a placeholder (`needsReview`). */
+export const NEEDS_REVIEW_FILTER = "needs_review";
+
 /**
  * Whether the assessments table's filter (`useTableSettings`, stored in localStorage) shows an
  * assessment. "not_submitted" is To do (Not started, In progress) and "submitted" is Done
- * (Submitted, Missed): a Missed assessment needs no more work, so it stays off the to-do list. An
- * unknown stored filter shows every one, like "all".
+ * (Submitted, Missed): a Missed assessment needs no more work, so it stays off the to-do list.
+ * `NEEDS_REVIEW_FILTER` matches every flagged assessment, finished ones too, as the row's label
+ * does. An unknown stored filter shows every one, like "all".
  */
 export function matchesAssessmentFilter(
   assessment: Assessment,
@@ -163,6 +182,8 @@ export function matchesAssessmentFilter(
       return isOverdue(assessment, now);
     case "due_week":
       return isDueThisWeek(assessment, now);
+    case NEEDS_REVIEW_FILTER:
+      return assessment.needsReview === true;
     case "submitted":
       return !isOpen(assessment);
     default:

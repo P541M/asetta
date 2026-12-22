@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils";
 
 /**
  * Asetta alert. Customized from shadcn/ui: borderless tinted surfaces (the
- * platform has no decorative borders) and a `success` variant for auth flows.
+ * platform has no decorative borders), a `success` variant for auth flows and
+ * a `warning` variant for notices that need attention.
  */
 const alertVariants = cva(
   "relative w-full rounded-card px-4 py-3 text-body grid grid-cols-[auto_1fr] gap-x-3 items-start [&>svg]:size-5 [&>svg]:mt-0.5",
@@ -14,6 +15,7 @@ const alertVariants = cva(
         default: "bg-muted text-foreground [&>svg]:text-muted-foreground",
         destructive: "bg-destructive/10 text-destructive [&>svg]:text-destructive",
         success: "bg-success/10 text-success [&>svg]:text-success",
+        warning: "bg-warning/10 text-warning [&>svg]:text-warning",
       },
     },
     defaultVariants: {

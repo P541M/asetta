@@ -1,5 +1,6 @@
 import * as React from "react";
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
+import { useCloseOnBack } from "@/hooks/useCloseOnBack";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,9 +15,28 @@ import { cn } from "@/lib/utils";
  * the page already keeps that strip (`scrollbar-gutter` in globals.css), so every open menu
  * squeezed the whole page by 10px.
  */
-const DropdownMenu = (
-  props: Omit<React.ComponentProps<typeof DropdownMenuPrimitive.Root>, "modal">,
-) => <DropdownMenuPrimitive.Root modal={false} {...props} />;
+const DropdownMenu = ({
+  onOpenChange,
+  ...props
+}: Omit<
+  React.ComponentProps<typeof DropdownMenuPrimitive.Root>,
+  "modal" | "open" | "defaultOpen"
+>) => {
+  const [open, setOpen] = React.useState(false);
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    onOpenChange?.(next);
+  };
+  useCloseOnBack(() => handleOpenChange(false), open);
+  return (
+    <DropdownMenuPrimitive.Root
+      modal={false}
+      open={open}
+      onOpenChange={handleOpenChange}
+      {...props}
+    />
+  );
+};
 const DropdownMenuTrigger = DropdownMenuPrimitive.Trigger;
 
 const DropdownMenuContent = React.forwardRef<

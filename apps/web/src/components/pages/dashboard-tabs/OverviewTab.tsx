@@ -11,6 +11,7 @@ import { matchesAssessmentFilter } from "../../../utils/semesterAssessments";
 import { countOf } from "../../../utils/text";
 import DueItem from "../../calendar/DueItem";
 import CourseStandings from "../../overview/CourseStandings";
+import DatesToCheck from "../../overview/DatesToCheck";
 import WeekAhead from "../../overview/WeekAhead";
 import WorkloadChart from "../../overview/WorkloadChart";
 import StatusSelect from "../../tables/assessments/StatusSelect";
@@ -24,10 +25,17 @@ const dueAt = (assessment: Assessment) =>
   parseLocalDateTime(assessment.dueDate, assessment.dueTime).getTime();
 
 /**
- * The dashboard's first page: what is overdue, the week ahead, where each course stands, and how
- * the term's weight falls by week. Statuses change here, in place; a course opens its page.
+ * The dashboard's first page: dates to check, what is overdue, the week ahead, where each course
+ * stands, and how the term's weight falls by week. Statuses change here, in place; a course opens
+ * its page.
  */
-const OverviewTab = memo(function OverviewTab({ data }: { data: DashboardData }) {
+const OverviewTab = memo(function OverviewTab({
+  data,
+  onShowDatesToCheck,
+}: {
+  data: DashboardData;
+  onShowDatesToCheck: () => void;
+}) {
   const { setActiveTab, openCourse } = useTab();
   const now = useNow();
   const overdueId = useId();
@@ -94,6 +102,15 @@ const OverviewTab = memo(function OverviewTab({ data }: { data: DashboardData })
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-10 list-lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 space-y-10">
+          {stats.needsReview > 0 && (
+            <DatesToCheck
+              count={stats.needsReview}
+              onOpen={() => {
+                onShowDatesToCheck();
+                setActiveTab("assessments");
+              }}
+            />
+          )}
           {overdue.length > 0 && (
             <section aria-labelledby={overdueId}>
               <h3

@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { NEEDS_REVIEW_FILTER } from "../../../utils/semesterAssessments";
 import { Button } from "../../ui/button";
 import {
   DropdownMenu,
@@ -18,6 +19,7 @@ const FILTERS = [
   { value: "not_submitted", label: "To do" },
   { value: "overdue", label: "Overdue" },
   { value: "due_week", label: "Due this week" },
+  { value: NEEDS_REVIEW_FILTER, label: "Dates to check" },
   { value: "submitted", label: "Done" },
 ];
 
@@ -30,6 +32,7 @@ const SORTS = [
 interface ViewMenuProps {
   filter: string;
   onFilterChange: (filter: string) => void;
+  hasDatesToCheck: boolean;
   /** Left out where the view has its own order, as the calendar does. */
   sorting?: {
     sort: string;
@@ -41,9 +44,16 @@ interface ViewMenuProps {
 }
 
 /** Which assessments a tab shows, and in what order: one menu, the same on every tab. */
-const ViewMenu = ({ filter, onFilterChange, sorting, className }: ViewMenuProps) => {
+const ViewMenu = ({
+  filter,
+  onFilterChange,
+  hasDatesToCheck,
+  sorting,
+  className,
+}: ViewMenuProps) => {
+  const filters = FILTERS.filter(({ value }) => value !== NEEDS_REVIEW_FILTER || hasDatesToCheck);
   // A stored choice the list doesn't offer reads as the first one, which is what it shows
-  const shown = FILTERS.find(({ value }) => value === filter) ?? FILTERS[0];
+  const shown = filters.find(({ value }) => value === filter) ?? filters[0];
   const sorts = SORTS.filter(({ value }) => !sorting?.hidden.includes(value));
   const order = sorts.find(({ value }) => value === sorting?.sort) ?? sorts[0];
   const label =
@@ -65,7 +75,7 @@ const ViewMenu = ({ filter, onFilterChange, sorting, className }: ViewMenuProps)
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Show</DropdownMenuLabel>
         <DropdownMenuRadioGroup value={shown.value} onValueChange={onFilterChange}>
-          {FILTERS.map(({ value, label: name }) => (
+          {filters.map(({ value, label: name }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               {name}
             </DropdownMenuRadioItem>

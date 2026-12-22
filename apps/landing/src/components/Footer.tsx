@@ -4,10 +4,15 @@ import Container from "./Container";
 import Logo from "./Logo";
 import { LinkedInIcon } from "./icons";
 
+interface FooterProps {
+  /** Out of reach while the phone menu covers the page. */
+  inert?: boolean;
+}
+
 /** The brand and the tagline on the left, three groups of links on the right, then one line. */
-export default function Footer() {
+export default function Footer({ inert }: FooterProps) {
   return (
-    <footer className="bg-surface">
+    <footer inert={inert} className="bg-surface">
       <Container className="pt-16 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] md:pt-20">
         <div className="flex flex-col gap-12 md:flex-row md:justify-between">
           <div className="max-w-xs">

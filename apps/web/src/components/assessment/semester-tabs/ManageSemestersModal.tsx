@@ -102,6 +102,7 @@ const ManageSemestersModal = ({
               value={addValue}
               onChange={(e) => onAddValueChange(e.target.value)}
               placeholder="New semester (e.g. Fall 2026)"
+              aria-label="New semester name"
               className="h-10"
               autoFocus={semesters.length === 0}
               onKeyDown={(e) => {

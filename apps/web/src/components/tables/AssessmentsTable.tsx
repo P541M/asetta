@@ -23,7 +23,6 @@ import { Button } from "../ui/button";
 import EmptyState from "../ui/EmptyState";
 import PanelHeader from "../ui/PanelHeader";
 import SearchField from "../ui/SearchField";
-import { useTableSettings } from "./assessments/useTableSettings";
 import BulkActionsBar from "./assessments/BulkActionsBar";
 import GroupHeader from "./assessments/GroupHeader";
 import ViewMenu from "./assessments/ViewMenu";
@@ -39,6 +38,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   courses,
   summary,
   courseColors,
+  settings,
 }) => {
   const { user, displayPreferences } = useAuth();
   const { setActiveTab } = useTab();
@@ -48,8 +48,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
     setLocalAssessments(assessments);
   }, [assessments]);
   const { saveEdit, saveStatus, saveStatuses } = useAssessmentWrites(semesterId);
-  const { filter, setFilter, sort, setSort } = useTableSettings();
-  const [search, setSearch] = useState("");
+  const { filter, setFilter, sort, setSort, search, setSearch } = settings;
   // Phones show a checkbox on each card only once the student asks to select
   const [isSelecting, setIsSelecting] = useState(false);
   const [showEarlier, setShowEarlier] = useState(false);
@@ -81,11 +80,13 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
       arrangeAssessments(
         localAssessments.filter(
           (assessment) =>
-            matchesAssessmentFilter(assessment, filter, now) && matchesSearch(assessment, search),
+            // A save clears needsReview before the server answers, and the form must outlast that.
+            (editingId !== null && assessment.id === editingId) ||
+            (matchesAssessmentFilter(assessment, filter, now) && matchesSearch(assessment, search)),
         ),
         activeSort,
       ),
-    [localAssessments, filter, search, now, activeSort],
+    [localAssessments, editingId, filter, search, now, activeSort],
   );
   // Chronological order puts finished work on top as the term goes on, so it folds there
   const earlier =
@@ -150,14 +151,17 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   };
 
   // Back to the row's menu, where the edit began. A new date can move the row, so focus also
-  // brings it into the window.
+  // brings it into the window; if the row left the filtered list, focus the first visible menu.
   const handleEditClose = () => {
     const closedId = editingId;
     flushSync(() => setEditingId(null));
     const menus = document.querySelectorAll<HTMLElement>(`[data-row-menu="${closedId}"]`);
-    Array.from(menus)
-      .find((menu) => menu.offsetParent !== null)
-      ?.focus();
+    const target =
+      Array.from(menus).find((menu) => menu.offsetParent !== null) ??
+      Array.from(document.querySelectorAll<HTMLElement>("[data-row-menu]")).find(
+        (menu) => menu.offsetParent !== null,
+      );
+    target?.focus();
   };
 
   // The listener shows the saved note a moment later; until then the row keeps what was typed
@@ -211,6 +215,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
               <ViewMenu
                 filter={filter}
                 onFilterChange={setFilter}
+                hasDatesToCheck={localAssessments.some((a) => a.needsReview)}
                 sorting={{ sort, onSortChange: setSort, hidden: hiddenSorts }}
               />
             </>

@@ -66,15 +66,19 @@ function SortableSemester({ semester, isSelected, onEdit, onDelete }: SortableSe
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <button
+        {/* touch-none: otherwise the browser takes a finger's drag as a scroll and cancels it.
+            Only here, so the list still scrolls from the rest of the row. */}
+        <Button
           type="button"
-          className="cursor-move rounded-mark text-muted-foreground outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+          variant="ghost"
+          size="icon-sm"
+          className="-ml-1.5 cursor-move touch-none text-muted-foreground"
           aria-label={`Reorder ${semester.name}`}
           {...attributes}
           {...listeners}
         >
-          <GripVertical className="size-4" aria-hidden />
-        </button>
+          <GripVertical aria-hidden />
+        </Button>
         {isEditing ? (
           <div className="flex min-w-0 flex-1 items-center gap-1">
             <Input
@@ -84,6 +88,7 @@ function SortableSemester({ semester, isSelected, onEdit, onDelete }: SortableSe
               onChange={(e) => setEditValue(e.target.value)}
               onKeyDown={handleKeyDown}
               onClick={(e) => e.stopPropagation()}
+              aria-label={`New name for ${semester.name}`}
               className="h-8 min-w-0 flex-1 bg-card px-2 text-body"
             />
             <Button

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import Head from "next/head";
 import { OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 import Header from "./Header";
@@ -30,6 +31,7 @@ export default function Layout({
   jsonLd = [],
   children,
 }: LayoutProps) {
+  const [menuOpen, setMenuOpen] = useState(false);
   const url = `${SITE_URL}${path}`;
   const image = `${SITE_URL}${OG_IMAGE}`;
 
@@ -62,17 +64,19 @@ export default function Layout({
           />
         ))}
       </Head>
+      {/* The open phone menu covers everything but the header, so nothing else may take focus */}
       <a
         href="#main"
+        inert={menuOpen}
         className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-ink focus:px-4 focus:py-2 focus:text-white"
       >
         Skip to content
       </a>
-      <Header />
-      <main id="main" className="pt-page relative grow">
+      <Header menuOpen={menuOpen} onMenuOpenChange={setMenuOpen} />
+      <main id="main" inert={menuOpen} className="pt-page relative grow">
         {children}
       </main>
-      <Footer />
+      <Footer inert={menuOpen} />
     </div>
   );
 }

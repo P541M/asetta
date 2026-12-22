@@ -1,10 +1,11 @@
 import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
-import { CalendarDays, Info, ListChecks, Plus, X } from "lucide-react";
+import { CalendarDays, CircleAlert, Info, ListChecks, Plus, X } from "lucide-react";
 import { ExtractionResult, UnreadFile } from "../../types/upload";
 import { alreadyThereText } from "../../lib/upload/alreadyThere";
 import { resolveCourseColor } from "../../constants/courseColors";
+import { datesToCheckText } from "../../utils/urgency";
 import UnreadFilesNotice from "../forms/UnreadFilesNotice";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -56,6 +57,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
       ? "Nothing new to add"
       : "Extraction complete";
   const hiddenCourseCount = (result.courseBreakdown?.length ?? 0) - COURSE_DISPLAY_LIMIT;
+  const datesToCheck = result.datesToCheck ?? 0;
 
   const modalContent = (
     <div
@@ -145,12 +147,21 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
           <UnreadFilesNotice files={unreadFiles} className="mt-4" />
 
           {!nothingNew && !nothingRead && (
-            <Alert className="mt-4">
-              <Info aria-hidden />
-              <AlertTitle>Review your data</AlertTitle>
-              <AlertDescription className="text-muted-foreground">
-                Dates and weights read from a PDF can be wrong. Check each assessment against your
-                outline.
+            <Alert variant={datesToCheck > 0 ? "warning" : "default"} className="mt-4">
+              {datesToCheck > 0 ? <CircleAlert aria-hidden /> : <Info aria-hidden />}
+              <AlertTitle>
+                {datesToCheck > 0 ? datesToCheckText(datesToCheck) : "Review your data"}
+              </AlertTitle>
+              <AlertDescription
+                className={datesToCheck > 0 ? "text-foreground" : "text-muted-foreground"}
+              >
+                {datesToCheck > 0
+                  ? `${
+                      datesToCheck === 1
+                        ? "The outline gave no clear date for it, so it has today's date and gets no reminder until you set the right one."
+                        : "The outline gave no clear date for them, so they have today's date and get no reminders until you set the right ones."
+                    } Check the other dates and weights too.`
+                  : "Dates and weights read from a PDF can be wrong. Check each assessment against your outline."}
               </AlertDescription>
             </Alert>
           )}

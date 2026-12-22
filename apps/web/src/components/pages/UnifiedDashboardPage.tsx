@@ -5,9 +5,11 @@ import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
 import { CircleAlert } from "lucide-react";
 import { useDashboardData } from "../../contexts/DashboardDataContext";
 import { useTab, TabType } from "../../contexts/TabContext";
+import type { DashboardData } from "../../types/dashboard";
 import type { PageWithLayout } from "../../types/page";
 import { getDashboardLayout } from "../layout/DashboardLayout";
 import DashboardPanel, { PanelHold, PanelLoading } from "../layout/DashboardPanel";
+import { useTableSettings } from "../tables/assessments/useTableSettings";
 import { Button } from "../ui/button";
 import ChunkLoading from "../ui/ChunkLoading";
 import EmptyState from "../ui/EmptyState";
@@ -53,6 +55,41 @@ const AssessmentsTab = dynamic(TAB_LOADERS.assessments, { ssr: false, loading: T
 const CalendarTab = dynamic(TAB_LOADERS.calendar, { ssr: false, loading: TabLoading });
 const AddTab = dynamic(TAB_LOADERS.add, { ssr: false, loading: TabLoading });
 
+const DashboardTabs = ({
+  data,
+  urlSemesterId,
+}: {
+  data: DashboardData;
+  urlSemesterId?: string;
+}) => {
+  const { activeTab } = useTab();
+  const settings = useTableSettings(data.stats.needsReview);
+
+  return (
+    <div>
+      <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
+        <OverviewTab data={data} onShowDatesToCheck={settings.showDatesToCheck} />
+      </div>
+
+      <div style={{ display: activeTab === "courses" ? "block" : "none" }}>
+        <CoursesTab data={data} />
+      </div>
+
+      <div style={{ display: activeTab === "assessments" ? "block" : "none" }}>
+        <AssessmentsTab data={data} settings={settings} />
+      </div>
+
+      <div style={{ display: activeTab === "calendar" ? "block" : "none" }}>
+        <CalendarTab data={data} />
+      </div>
+
+      <div style={{ display: activeTab === "add" ? "block" : "none" }}>
+        <AddTab data={data} urlSemesterId={urlSemesterId} />
+      </div>
+    </div>
+  );
+};
+
 /**
  * Every dashboard route's page. The routes export this one component, so moving between them
  * (switching semester after a tab click) keeps it mounted instead of building the page again.
@@ -89,27 +126,7 @@ const UnifiedDashboardPage: PageWithLayout = () => {
              every interaction. Rendering the hidden ones is what fetches their chunks, once the
              data is in. Another semester starts them over: no search, selection or half-typed edit
              carries across. */
-          <div key={data.selectedSemesterId}>
-            <div style={{ display: activeTab === "overview" ? "block" : "none" }}>
-              <OverviewTab data={data} />
-            </div>
-
-            <div style={{ display: activeTab === "courses" ? "block" : "none" }}>
-              <CoursesTab data={data} />
-            </div>
-
-            <div style={{ display: activeTab === "assessments" ? "block" : "none" }}>
-              <AssessmentsTab data={data} />
-            </div>
-
-            <div style={{ display: activeTab === "calendar" ? "block" : "none" }}>
-              <CalendarTab data={data} />
-            </div>
-
-            <div style={{ display: activeTab === "add" ? "block" : "none" }}>
-              <AddTab data={data} urlSemesterId={urlSemesterId} />
-            </div>
-          </div>
+          <DashboardTabs key={data.selectedSemesterId} data={data} urlSemesterId={urlSemesterId} />
         )}
       </DashboardPanel>
     </>
