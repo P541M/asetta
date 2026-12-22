@@ -1,14 +1,10 @@
 import type { NextApiRequest, NextApiResponse } from "next";
 import nodemailer, { type Transporter } from "nodemailer";
-import type { ContactFormPayload } from "@/lib/contact";
+import { CONTACT_LIMITS, SEND_FAILED_MESSAGE, type ContactFormPayload } from "@/lib/contact";
 import { clientIp, createRateLimiter } from "@/lib/rateLimit";
 import { CONTACT_EMAIL } from "@/lib/site";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const MAX_NAME_LENGTH = 200;
-const MAX_EMAIL_LENGTH = 320;
-const MAX_MESSAGE_LENGTH = 5000;
 
 /** Escapes user-supplied text before it is interpolated into the HTML email body. */
 function escapeHtml(value: string): string {
@@ -67,19 +63,21 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     !email.trim() ||
     !message.trim()
   ) {
-    return res.status(400).json({ message: "Missing required fields" });
+    return res.status(400).json({ message: "Enter your name, email address and message." });
   }
 
   if (
-    name.length > MAX_NAME_LENGTH ||
-    email.length > MAX_EMAIL_LENGTH ||
-    message.length > MAX_MESSAGE_LENGTH
+    name.length > CONTACT_LIMITS.name ||
+    email.length > CONTACT_LIMITS.email ||
+    message.length > CONTACT_LIMITS.message
   ) {
-    return res.status(400).json({ message: "Submission is too long" });
+    return res.status(400).json({
+      message: `Your message is too long to send. Shorten it and try again, or email us at ${CONTACT_EMAIL}.`,
+    });
   }
 
   if (!EMAIL_REGEX.test(email)) {
-    return res.status(400).json({ message: "Invalid email format" });
+    return res.status(400).json({ message: "Enter an email address like you@school.edu." });
   }
 
   // Counted only once a submission is valid and about to send
@@ -96,9 +94,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
     console.error("Contact form: EMAIL_USER and EMAIL_PASS must be configured");
-    return res.status(500).json({
-      message: "Failed to initialize email service. Please try again later.",
-    });
+    return res.status(500).json({ message: SEND_FAILED_MESSAGE });
   }
 
   const userAgent = req.headers["user-agent"] || "Unknown";
@@ -137,8 +133,6 @@ IP Address: ${ipAddress}
     res.status(200).json({ message: "Email sent successfully" });
   } catch (error) {
     console.error("Error sending email:", error);
-    res.status(500).json({
-      message: "Failed to send email. Please try again later.",
-    });
+    res.status(500).json({ message: SEND_FAILED_MESSAGE });
   }
 }
