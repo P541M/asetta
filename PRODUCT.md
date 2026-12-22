@@ -1,10 +1,7 @@
 # Product
 
-<!-- impeccable:product-schema 1 -->
-
-Product context for both apps, read by the Impeccable design skill (`.claude/skills/impeccable`).
-It holds product facts only; the platform's UI rules are in `apps/web/standards.md`, the marketing
-site's in `apps/landing/CLAUDE.md`.
+Product context for both apps. It holds product facts only; the platform's UI rules are in
+`apps/web/standards.md`, the marketing site's in `apps/landing/CLAUDE.md`.
 
 ## Platform
 
