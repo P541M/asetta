@@ -38,7 +38,8 @@ const isDueThisWeek = (assessment: Assessment, now: Date): boolean => {
 
 /**
  * One doc from the semester's live assessments listener, with defaults for missing fields. Every
- * dashboard view reads this, so it keeps the mark and the timestamps as stored.
+ * dashboard view reads this, so it keeps the mark and the timestamps as stored. A doc with no due
+ * date is dated today and flagged, as the upload stores one it found no date for.
  */
 export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
   return {
@@ -50,11 +51,22 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
     assignmentName: data.assignmentName || "Unknown Assessment",
     dueTime: data.dueTime || "23:59",
     weight: data.weight || 0,
-    needsReview: data.needsReview === true,
+    needsReview: data.needsReview === true || !data.dueDate,
     ...(typeof data.mark === "number" || data.mark === null ? { mark: data.mark } : {}),
     ...(data.createdAt ? { createdAt: data.createdAt } : {}),
     ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}),
   };
+}
+
+/**
+ * The assessments by due date. Sorted here rather than by the query: Firestore's
+ * `orderBy("dueDate")` leaves out every doc without the field. The sort is stable and the query
+ * returns docs by ID, so one day's assessments stay in ID order.
+ */
+export function sortByDueDate(assessments: readonly Assessment[]): Assessment[] {
+  return [...assessments].sort((a, b) =>
+    a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0,
+  );
 }
 
 /** The semester's course names, each once, sorted. */

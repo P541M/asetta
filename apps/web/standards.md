@@ -136,7 +136,9 @@ All new code follows these.
   Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
   sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
   (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
-  next deadline and gets no reminder; saving the row's edit clears the flag.
+  next deadline and gets no reminder; saving the row's edit clears the flag. A stored doc with no
+  `dueDate` reads the same way (`assessmentFromDoc`), so the listener's query never sorts by it:
+  `orderBy` leaves out docs without the field.
 - **An upload adds only what the semester doesn't have** (`newAssessments` in
   `lib/upload/alreadyThere.ts`): the same course, name and due date is the same assessment, and the
   saved one is never changed. One without a due date is matched by course and name alone, since its

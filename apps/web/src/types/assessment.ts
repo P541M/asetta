@@ -13,7 +13,7 @@ export interface Assessment {
   status: AssessmentStatus;
   notes?: string;
   mark?: number | null;
-  /** Set by the upload when no usable due date was found; the date is a placeholder. */
+  /** The date is a placeholder: the upload found no usable one, or the doc has none. */
   needsReview?: boolean;
   createdAt?: Date | Timestamp;
   updatedAt?: Date | Timestamp;

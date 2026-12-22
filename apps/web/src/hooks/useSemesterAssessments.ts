@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { User } from "firebase/auth";
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firestore";
 import { Assessment } from "../types/assessment";
 import {
@@ -8,6 +8,7 @@ import {
   computeStats,
   courseNames,
   processCourseStats,
+  sortByDueDate,
 } from "../utils/semesterAssessments";
 import { useNow } from "./useNow";
 
@@ -55,15 +56,15 @@ export function useSemesterAssessments(user: User | null, selectedSemesterId: st
       selectedSemesterId,
       "assessments",
     );
-    const q = query(assessmentsRef, orderBy("dueDate", "asc"));
-
     return onSnapshot(
-      q,
+      assessmentsRef,
       (snapshot) => {
         setLoaded({
           uid: user.uid,
           semesterId: selectedSemesterId,
-          assessments: snapshot.docs.map((doc) => assessmentFromDoc(doc.id, doc.data())),
+          assessments: sortByDueDate(
+            snapshot.docs.map((doc) => assessmentFromDoc(doc.id, doc.data())),
+          ),
           error: null,
         });
       },
