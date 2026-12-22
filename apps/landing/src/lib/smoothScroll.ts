@@ -22,3 +22,11 @@ export function pauseSmoothScroll(paused: boolean) {
   if (paused) lenis?.stop();
   else lenis?.start();
 }
+
+/**
+ * Ends the glide a scroll left running. Lenis outlives the page, so on a page change it would carry
+ * on toward the old page's target and move the new page off its top.
+ */
+export function endGlide() {
+  lenis?.reset();
+}

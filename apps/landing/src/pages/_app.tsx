@@ -1,9 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import type { AppProps } from "next/app";
 import Head from "next/head";
 import { Manrope } from "next/font/google";
 import { GoogleAnalytics } from "@next/third-parties/google";
-import { startSmoothScroll } from "@/lib/smoothScroll";
+import { endGlide, startSmoothScroll } from "@/lib/smoothScroll";
 import "lenis/dist/lenis.css";
 import "@/styles/globals.css";
 
@@ -16,8 +16,10 @@ const manrope = Manrope({
 
 // Page views (including client-side route changes) are tracked automatically
 // by GA4 Enhanced Measurement; do not add manual page-view tracking here.
-export default function App({ Component, pageProps }: AppProps) {
+export default function App({ Component, pageProps, router }: AppProps) {
   useEffect(() => startSmoothScroll(), []);
+  // A layout effect, because Next.js scrolls the new page to its top right after this commit
+  useLayoutEffect(() => endGlide(), [router.pathname]);
 
   return (
     <>
