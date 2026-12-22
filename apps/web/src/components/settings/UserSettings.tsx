@@ -9,7 +9,7 @@ import {
 import { SOURCE_URL } from "../../constants/links";
 import { requestConfirmLink, type ConfirmLinkRequest } from "../../lib/notificationEmailClient";
 import { formWithEdits, unsavedEdits } from "../../utils/formEdits";
-import { notificationEmailStatus } from "../../utils/notificationEmail";
+import { notificationEmailStatus, sameAddress } from "../../utils/notificationEmail";
 import type { DisplayPreferences, NotificationSettings } from "../../utils/userDoc";
 import { isValidEmail } from "../../utils/validation";
 import AccountSection from "./AccountSection";
@@ -64,8 +64,7 @@ const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
   });
   // The live doc shows a new address as soon as its save starts, before the server has it, and a
   // confirm link goes to what the server has
-  const emailIsSaved =
-    form.email.trim() === reminders.email.trim() && !(saving && "email" in edits);
+  const emailIsSaved = sameAddress(form.email, reminders.email) && !(saving && "email" in edits);
 
   const setField = (field: keyof TextFields, value: string) => {
     setSaveError(null);
