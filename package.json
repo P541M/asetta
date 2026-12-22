@@ -16,7 +16,7 @@
     "lint": "npm run lint -w apps/web && npm run lint -w apps/landing",
     "format:check": "npm run format:check -w apps/web && npm run format:check -w apps/landing",
     "check:copy": "node scripts/check-copy.mjs",
-    "typecheck": "tsc --noEmit -p apps/web",
+    "typecheck": "npm run typecheck -w apps/web && npm run typecheck -w apps/landing",
     "test": "npm run test -w apps/web",
     "test:rules": "npm run test:rules -w apps/web"
   },
