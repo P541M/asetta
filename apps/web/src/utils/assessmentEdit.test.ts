@@ -40,6 +40,8 @@ describe("checkEdit", () => {
   it.each([
     ["", 0],
     ["12.5", 12.5],
+    ["12,5", 12.5],
+    ["12,5%", 12.5],
     [" 40 ", 40],
     ["0", 0],
     ["100", 100],
@@ -47,9 +49,12 @@ describe("checkEdit", () => {
     expect(check({ weight })).toMatchObject({ fields: { weight: saved } });
   });
 
-  it.each(["abc", "-5", "101", "1e400"])("refuses the weight %j", (weight) => {
-    expect(check({ weight })).toEqual({ errors: { weight: "Enter a weight from 0 to 100" } });
-  });
+  it.each(["abc", "12abc", "1/4", "-5", "101", "100,5", "1e400"])(
+    "refuses the weight %j",
+    (weight) => {
+      expect(check({ weight })).toEqual({ errors: { weight: "Enter a weight from 0 to 100" } });
+    },
+  );
 
   it("lets an older weight over 100 stay while something else is edited", () => {
     const original = makeAssessment({ weight: 150 });

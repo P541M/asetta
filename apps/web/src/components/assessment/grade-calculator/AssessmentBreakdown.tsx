@@ -14,8 +14,12 @@ import StatusChip from "../StatusChip";
 
 interface AssessmentBreakdownProps {
   assessments: Assessment[];
+  /** A row's weight or mark field was entered. */
+  onFieldEnter: (assessmentId: string) => void;
   onWeightChange: (assessmentId: string, value: string) => void;
   onMarkChange: (assessmentId: string, value: string) => void;
+  /** A row's mark field was left with this text in it. */
+  onMarkCommit: (assessmentId: string, value: string) => void;
 }
 
 /* One grid template for the header and the rows (the tableGrid.ts rule). Columns:
@@ -49,8 +53,10 @@ const pointsText = (points: number | null) => (points === null ? "-" : points.to
 /** Editable weight/mark list for all assessments in the course; the summary above adds them up. */
 const AssessmentBreakdown = ({
   assessments,
+  onFieldEnter,
   onWeightChange,
   onMarkChange,
+  onMarkCommit,
 }: AssessmentBreakdownProps) => {
   const now = useNow();
 
@@ -99,6 +105,7 @@ const AssessmentBreakdown = ({
                     <NumberField
                       id={`weight-${assessment.id}`}
                       value={assessment.weight}
+                      onEnter={() => assessment.id && onFieldEnter(assessment.id)}
                       onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
                       className="tabular-nums"
                     />
@@ -116,7 +123,9 @@ const AssessmentBreakdown = ({
                     <NumberField
                       id={`mark-${assessment.id}`}
                       value={assessment.mark ?? null}
+                      onEnter={() => assessment.id && onFieldEnter(assessment.id)}
                       onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
+                      onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
                       placeholder="--"
                       className="tabular-nums"
                     />
@@ -140,6 +149,7 @@ const AssessmentBreakdown = ({
               <div className="flex items-center gap-2">
                 <NumberField
                   value={assessment.weight}
+                  onEnter={() => assessment.id && onFieldEnter(assessment.id)}
                   onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
                   aria-label={`Weight of ${assessment.assignmentName}`}
                   className="h-9 w-18 px-2.5 tabular-nums"
@@ -149,7 +159,9 @@ const AssessmentBreakdown = ({
               <div className="flex items-center gap-2">
                 <NumberField
                   value={assessment.mark ?? null}
+                  onEnter={() => assessment.id && onFieldEnter(assessment.id)}
                   onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
+                  onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
                   placeholder="--"
                   aria-label={`Mark for ${assessment.assignmentName}`}
                   className="h-9 w-18 px-2.5 tabular-nums"

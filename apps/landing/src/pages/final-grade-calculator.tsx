@@ -9,7 +9,7 @@ import ProductShot from "@/components/ProductShot";
 import SectionHeading from "@/components/SectionHeading";
 import TextLink from "@/components/TextLink";
 import type { Faq } from "@/lib/faq";
-import { neededOnFinal, parsePercent, percent } from "@/lib/grades";
+import { neededOnFinal, percent } from "@/lib/grades";
 import { SITE_URL } from "@/lib/site";
 import { breadcrumbs, faqPage } from "@/lib/structuredData";
 import { cn } from "@/lib/utils";
@@ -75,18 +75,15 @@ function Result({ needed, target }: { needed: number | null; target: number }) {
 }
 
 function Calculator() {
-  const [current, setCurrent] = useState("78");
-  const [weight, setWeight] = useState("40");
-  const [target, setTarget] = useState("80");
+  const [current, setCurrent] = useState<number | null>(78);
+  const [weight, setWeight] = useState<number | null>(40);
+  const [target, setTarget] = useState<number | null>(80);
   const ids = { current: useId(), weight: useId(), target: useId() };
 
-  const currentValue = parsePercent(current);
-  const weightValue = parsePercent(weight);
-  const targetValue = parsePercent(target);
   const needed =
-    currentValue === null || weightValue === null || targetValue === null
+    current === null || weight === null || target === null
       ? null
-      : neededOnFinal(currentValue, weightValue, targetValue);
+      : neededOnFinal(current, weight, target);
 
   const fields = [
     {
@@ -95,6 +92,7 @@ function Calculator() {
       hint: "Your average so far",
       value: current,
       set: setCurrent,
+      isMark: true,
     },
     {
       id: ids.weight,
@@ -123,7 +121,12 @@ function Calculator() {
               </label>
               <p className="text-[15px] text-muted">{field.hint}</p>
             </div>
-            <PercentField id={field.id} value={field.value} onChange={field.set} />
+            <PercentField
+              id={field.id}
+              value={field.value}
+              onChange={field.set}
+              isMark={field.isMark}
+            />
           </div>
         ))}
       </div>
@@ -132,7 +135,7 @@ function Calculator() {
         aria-live="polite"
         aria-atomic
       >
-        <Result needed={needed} target={targetValue ?? 0} />
+        <Result needed={needed} target={target ?? 0} />
       </div>
     </div>
   );

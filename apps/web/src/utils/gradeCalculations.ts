@@ -2,6 +2,7 @@ import { Assessment, AssessmentStatus } from "../types/assessment";
 import { DEFAULT_COURSE_PREFERENCES } from "../types/coursePreferences";
 import { isCompletedStatus } from "../constants/assessment";
 import { parseLocalDateTime } from "./dateUtils";
+import { parseNumberInput } from "./numberInput";
 
 /**
  * The mark an assessment counts toward the grade with, or null while it is still to be
@@ -68,8 +69,8 @@ export function calculateRequiredGrade(
 
 /**
  * The grades tab's mark edit: an empty field clears the mark, and a number is floored at 0 with
- * no cap (bonus marks). Other text with no number ("-", the "." of ".5") changes nothing and
- * returns `assessments` itself, so it saves no 0. Entering a mark makes a Not started or
+ * no cap (bonus marks). Text that isn't a number ("-", the "." of ".5", "17/2") changes nothing and
+ * returns `assessments` itself; `revertedMark` then takes back what was typed before it. Entering a mark makes a Not started or
  * In progress assessment Submitted; Submitted and Missed keep their status, and clearing a mark
  * never changes it, so a stray keystroke can't turn a Missed assessment into a Submitted one.
  */
@@ -78,9 +79,9 @@ export function applyMarkInput(
   assessmentId: string,
   raw: string,
 ): Assessment[] {
-  const typed = parseFloat(raw);
-  if (raw !== "" && Number.isNaN(typed)) return assessments;
-  const mark = raw === "" ? null : Math.max(0, typed);
+  const typed = parseNumberInput(raw);
+  if (raw !== "" && typed === null) return assessments;
+  const mark = typed === null ? null : Math.max(0, typed);
   return assessments.map((assessment) => {
     if (assessment.id !== assessmentId) return assessment;
     const status =
@@ -96,6 +97,17 @@ export interface GradeEdit {
   mark: number | null;
   weight: number;
   status: AssessmentStatus;
+}
+
+/**
+ * The edit that puts back the mark and status an assessment had when its mark field was entered
+ * (`before`), or null when they never changed. The mark saves while it is typed, so by the "/" of
+ * "17/20" a 17 and its Submitted are queued or already saved, and neither may stay.
+ */
+export function revertedMark(assessment: Assessment, before: Assessment): GradeEdit | null {
+  const mark = before.mark ?? null;
+  if ((assessment.mark ?? null) === mark && assessment.status === before.status) return null;
+  return { mark, weight: assessment.weight, status: before.status };
 }
 
 /**
@@ -139,13 +151,13 @@ export const resolveTargetGrade = (stored: number | undefined): number =>
   stored ?? DEFAULT_COURSE_PREFERENCES.targetGrade;
 
 /**
- * A target or weight field's text as a percentage from 0 to 100, or null when there is no
- * number in it. Deleting a value to retype it leaves no number for a moment, and that must not
+ * A target or weight field's text as a percentage from 0 to 100, or null when it isn't a number.
+ * Deleting a value to retype it leaves no number for a moment, and that must not
  * save 0; the field snaps back to the saved value on blur.
  */
 export const parsePercentInput = (raw: string): number | null => {
-  const value = parseFloat(raw);
-  return Number.isNaN(value) ? null : Math.min(100, Math.max(0, value));
+  const value = parseNumberInput(raw);
+  return value === null ? null : Math.min(100, Math.max(0, value));
 };
 
 /**
@@ -157,19 +169,24 @@ export const targetToSave = (typed: number | null, saved: number): number | null
   typed === null || typed === saved ? null : typed;
 
 /**
- * The grades tab's weight edit for `assessment` as shown (unsaved edits included). A field with
- * no number goes back to `savedWeight`, or saves nothing when it is already there: deleting
- * "10" digit by digit queues 1 on the way, and the empty field must not leave that to save.
+ * The grades tab's weight edit for `assessment` as shown (unsaved edits included). Text that isn't
+ * a number goes back to `weightBefore`, the weight the field had when it was entered, or saves
+ * nothing when it is already there: deleting "10" digit by digit queues or saves 1 on the way, and
+ * the empty field must not leave that.
  * The mark and status go along unchanged.
  */
 export function weightEdit(
   assessment: Assessment,
   raw: string,
-  savedWeight: number,
+  weightBefore: number,
 ): GradeEdit | null {
   const typed = parsePercentInput(raw);
-  if (typed === null && assessment.weight === savedWeight) return null;
-  return { mark: assessment.mark ?? null, weight: typed ?? savedWeight, status: assessment.status };
+  if (typed === null && assessment.weight === weightBefore) return null;
+  return {
+    mark: assessment.mark ?? null,
+    weight: typed ?? weightBefore,
+    status: assessment.status,
+  };
 }
 
 /** The grade breakdown's status marker for a row. */
