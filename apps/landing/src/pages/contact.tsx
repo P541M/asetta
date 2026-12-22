@@ -1,10 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Button } from "@/components/Button";
 import Container from "@/components/Container";
 import Layout from "@/components/Layout";
 import TextLink from "@/components/TextLink";
 import { CheckIcon, SpinnerIcon } from "@/components/icons";
-import type { ContactFormPayload } from "@/lib/contact";
+import {
+  CONNECTION_FAILED_MESSAGE,
+  CONTACT_LIMITS,
+  SEND_FAILED_MESSAGE,
+  type ContactFormPayload,
+} from "@/lib/contact";
 import { CONTACT_EMAIL } from "@/lib/site";
 import { breadcrumbs } from "@/lib/structuredData";
 import { trackContactFormSubmission } from "@/utils/analytics";
@@ -24,14 +30,51 @@ type FieldErrors = Partial<Record<FieldName, string>>;
 /** The same shape of address the route accepts; anything else is caught before sending. */
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const limitText = (limit: number) => `Use ${limit.toLocaleString("en-CA")} characters or fewer.`;
+
 function validate(form: ContactFormPayload): FieldErrors {
   const errors: FieldErrors = {};
-  if (!form.name.trim()) errors.name = "Enter your name.";
-  if (!form.email.trim()) errors.email = "Enter your email address.";
-  else if (!EMAIL_PATTERN.test(form.email.trim()))
+  if (!form.name.trim()) {
+    errors.name = "Enter your name.";
+  } else if (form.name.length > CONTACT_LIMITS.name) {
+    errors.name = limitText(CONTACT_LIMITS.name);
+  }
+
+  if (!form.email.trim()) {
+    errors.email = "Enter your email address.";
+  } else if (form.email.length > CONTACT_LIMITS.email) {
+    errors.email = limitText(CONTACT_LIMITS.email);
+  } else if (!EMAIL_PATTERN.test(form.email.trim())) {
     errors.email = "Enter an address like you@school.edu.";
-  if (!form.message.trim()) errors.message = "Write a message.";
+  }
+
+  if (!form.message.trim()) {
+    errors.message = "Write a message.";
+  } else if (form.message.length > CONTACT_LIMITS.message) {
+    const count = form.message.length.toLocaleString("en-CA");
+    errors.message = `${limitText(CONTACT_LIMITS.message)} Your message has ${count}.`;
+  }
+
   return errors;
+}
+
+/** Sends the form. Returns the sentence to show when it didn't go through, or null when it did. */
+async function sendMessage(form: ContactFormPayload): Promise<string | null> {
+  let response: Response;
+  try {
+    response = await fetch("/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(form),
+    });
+  } catch {
+    return CONNECTION_FAILED_MESSAGE;
+  }
+
+  // An error page from the host, or a network's sign-in page, isn't JSON, whatever its status
+  const data = (await response.json().catch(() => null)) as { message?: unknown } | null;
+  if (response.ok && data) return null;
+  return typeof data?.message === "string" && data.message ? data.message : SEND_FAILED_MESSAGE;
 }
 
 /** Filled, borderless fields, as on the platform: they lift to white with a thin ring on focus. */
@@ -66,13 +109,28 @@ function Field({
 }
 
 function SuccessPanel({ message, onReset }: { message: string; onReset: () => void }) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    headingRef.current?.focus();
+  }, []);
+
   return (
     <div className="rounded-panel bg-surface p-10 text-center">
       <div className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-page">
         <CheckIcon className="size-6 text-success-text" />
       </div>
-      <h2 className="text-xl font-semibold text-ink">Message sent</h2>
-      <p className="mt-2 text-base text-muted">{message}</p>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        aria-describedby="contact-sent-detail"
+        className="text-xl font-semibold text-ink outline-none"
+      >
+        Message sent
+      </h2>
+      <p id="contact-sent-detail" className="mt-2 text-base text-muted">
+        {message}
+      </p>
       <Button size="lg" className="mt-6" onClick={onReset}>
         Send another message
       </Button>
@@ -84,40 +142,37 @@ function ContactForm() {
   const [formData, setFormData] = useState<ContactFormPayload>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<Status>({ type: "idle" });
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (status.type === "loading") return;
+
     const found = validate(formData);
     setErrors(found);
     const first = (Object.keys(found) as FieldName[])[0];
     if (first) {
+      setStatus({ type: "idle" });
       e.currentTarget.querySelector<HTMLElement>(`#${first}`)?.focus();
       return;
     }
+
     setStatus({ type: "loading" });
-
-    try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message || "Something went wrong");
-      }
-
-      setStatus({ type: "success", message: "We'll get back to you soon." });
-      setFormData(EMPTY_FORM);
-      trackContactFormSubmission(true);
-    } catch (error) {
-      setStatus({
-        type: "error",
-        message: error instanceof Error ? error.message : "Failed to send message",
-      });
+    const failure = await sendMessage(formData);
+    if (failure) {
+      setStatus({ type: "error", message: failure });
       trackContactFormSubmission(false);
+      return;
     }
+
+    setStatus({ type: "success", message: "We'll get back to you soon." });
+    setFormData(EMPTY_FORM);
+    trackContactFormSubmission(true);
+  };
+
+  const handleReset = () => {
+    flushSync(() => setStatus({ type: "idle" }));
+    nameRef.current?.focus();
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -138,7 +193,7 @@ function ContactForm() {
   });
 
   if (status.type === "success") {
-    return <SuccessPanel message={status.message} onReset={() => setStatus({ type: "idle" })} />;
+    return <SuccessPanel message={status.message} onReset={handleReset} />;
   }
 
   return (
@@ -160,7 +215,13 @@ function ContactForm() {
 
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <Field id="name" label="Name" error={errors.name}>
-          <input type="text" autoComplete="name" placeholder="Your name" {...fieldProps("name")} />
+          <input
+            ref={nameRef}
+            type="text"
+            autoComplete="name"
+            placeholder="Your name"
+            {...fieldProps("name")}
+          />
         </Field>
         <Field id="email" label="Email" error={errors.email}>
           <input
@@ -186,12 +247,20 @@ function ContactForm() {
       </p>
 
       {status.type === "error" && (
-        <div role="alert" className="rounded-card bg-fill p-4 font-medium text-destructive-text">
+        <div
+          role="alert"
+          className="rounded-card bg-fill p-4 font-medium wrap-break-word text-destructive-text"
+        >
           {status.message}
         </div>
       )}
 
-      <Button type="submit" size="lg" disabled={status.type === "loading"} className="w-full">
+      <Button
+        type="submit"
+        size="lg"
+        aria-disabled={status.type === "loading"}
+        className="w-full aria-disabled:cursor-not-allowed aria-disabled:opacity-70"
+      >
         {status.type === "loading" ? (
           <span className="flex items-center justify-center gap-3">
             <SpinnerIcon className="size-5 animate-spin text-white" />
