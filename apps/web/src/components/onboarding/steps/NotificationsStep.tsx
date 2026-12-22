@@ -12,7 +12,8 @@ import { Switch } from "../../ui/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 
@@ -153,31 +154,29 @@ export function NotificationsStep() {
                   type="button"
                   variant="secondary"
                   className="w-full justify-between"
-                  aria-labelledby="notification-days-label"
+                  aria-labelledby="notification-days-label notification-days-value"
                   aria-describedby="notification-time-hint"
                 >
-                  <span className="truncate">{selectedTiming}</span>
+                  <span id="notification-days-value" className="truncate">
+                    {selectedTiming}
+                  </span>
                   <ChevronDown className="text-muted-foreground" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="min-w-64">
-                {timingOptions.map((option) => (
-                  <DropdownMenuItem
-                    key={option.value}
-                    data-selected={
-                      !isCustomDays && formData.notificationDaysBefore.toString() === option.value
-                    }
-                    onSelect={() => handleDaysChange(option.value)}
-                  >
-                    {option.label}
-                  </DropdownMenuItem>
-                ))}
-                <DropdownMenuItem
-                  data-selected={isCustomDays}
-                  onSelect={() => handleDaysChange("custom")}
+                <DropdownMenuRadioGroup
+                  value={isCustomDays ? "custom" : String(formData.notificationDaysBefore)}
+                  onValueChange={handleDaysChange}
                 >
-                  {isCustomDays ? `Custom (${customDays} days)` : "Custom timing"}
-                </DropdownMenuItem>
+                  {timingOptions.map((option) => (
+                    <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                  <DropdownMenuRadioItem value="custom">
+                    {isCustomDays ? `Custom (${customDays} days)` : "Custom timing"}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
             <p id="notification-time-hint" className="text-body text-muted-foreground">

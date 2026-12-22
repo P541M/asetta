@@ -518,13 +518,15 @@ variables in `globals.css`.
 - **Dropdown triggers show value + chevron only**, always `ChevronDown`, which never turns. No leading glyph next to the current value
   (the semester switcher, the course picker and the filter triggers).
 - **Selected menu items get a highlighted background, not a checkmark** (founder decision: a check
-  costs an icon slot and a layout gutter for a state a tint communicates better). `DropdownMenuItem`
-  accepts `data-selected`, styled `bg-primary/10 text-primary`, the same tint used for
-  selection under "Theme tokens", never a plain `bg-accent` swap (indistinguishable from the item's
-  own hover/focus state). Action items in the same menu (e.g. "Manage semesters") may keep one
-  identifying icon.
-- **Menu items are separated by a subtle gap** (`space-y-1` on `DropdownMenuContent`, defined in
-  the primitive) so hover/selection tints read as discrete pills and never bleed into each other.
+  costs an icon slot and a layout gutter for a state a tint communicates better). A menu with a
+  chosen item uses `DropdownMenuRadioGroup` and `DropdownMenuRadioItem`, which tint it
+  `bg-primary/10 text-primary` (the same tint used for selection under "Theme tokens", never a
+  plain `bg-accent` swap, which is indistinguishable from hover/focus) and tell a screen reader
+  which item is chosen. Action items in the same menu (e.g. "Manage semesters") stay
+  `DropdownMenuItem` and may keep one identifying icon.
+- **Menu items are separated by a subtle gap** (`space-y-1` on `DropdownMenuContent` and
+  `DropdownMenuRadioGroup`, defined in the primitive) so hover/selection tints read as discrete
+  pills and never bleed into each other.
 - The sidebar and the bottom bar have an icon per place: navigation aids, not decoration.
 - **Empty states have no icon** (founder call: a different glyph on every blank tab read as
   clutter). Only a load error keeps one, because it says something: offline, failed (see "Tab panels
@@ -727,15 +729,14 @@ never duplicated into component state (duplicating it caused a flicker on switch
 
 ### Course cards
 
-- A course card is a tonal card (`rounded-card card-p-5 bg-secondary/50`, hover `bg-accent`,
-  keyboard-activatable) with exactly one emphasized element: the course name (`text-heading`,
-  `line-clamp-2`), with its actions in a "..." menu beside it (`CourseMenu`: its grades, its name and
-  color), always visible.
-- **A card with its editor open is not a navigation surface**: its click/key
-  handlers bail while editing. This also swallows the click browsers synthesize ON the card
-  (nearest common ancestor of press and release) when a drag starting inside the non-portaled
-  color popover is released over the card; `stopPropagation` inside the editor cannot catch
-  that click because it never bubbles through the editor.
+- A course card is a tonal card (`rounded-card card-p-5 bg-secondary/50`, hover `bg-accent`) with
+  exactly one emphasized element: the course name (`text-heading`, `line-clamp-2`). The name holds
+  the card's open button, whose `::after` covers the card so a click anywhere opens the course;
+  its actions sit above it as a sibling in a "..." menu (`CourseMenu`: its grades, its name and
+  color), always visible, so no interactive element sits inside another.
+- **A card with its editor open is not a navigation surface**: the name's open button is not
+  rendered while editing, so there is nothing to trigger navigation when clicking the card or
+  releasing a color-canvas drag over it.
 - Under the name, what's next: the assignment (`font-medium`, truncated), then its urgency and date
   in `text-meta`, and "{n} overdue" in `text-destructive` when there is any. With nothing upcoming:
   `text-success` "All done" when nothing is pending, else a muted "Nothing due next".
@@ -781,8 +782,8 @@ never duplicated into component state (duplicating it caused a flicker on switch
   popover, not its host editor. (In general: an editor that submits on blur scopes the check to its
   whole container, and inline pick targets either stay inside that container or never take focus.)
   **The editor container itself is `tabIndex={-1}`**: Safari and Firefox on macOS never focus a
-  clicked button; they move focus to its nearest focusable ancestor. Inside a keyboard-activatable
-  card that ancestor was the card, so clicking the picker trigger closed the editor on Mac only.
+  clicked button; they move focus to its nearest focusable ancestor. Without this that ancestor is
+  outside the editor, so clicking the picker trigger closed the editor on Mac only.
 
 ### Tab panels & empty states
 

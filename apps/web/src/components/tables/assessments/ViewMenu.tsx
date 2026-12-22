@@ -64,11 +64,7 @@ const ViewMenu = ({ filter, onFilterChange, sorting, className }: ViewMenuProps)
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuLabel>Show</DropdownMenuLabel>
-        <DropdownMenuRadioGroup
-          value={shown.value}
-          onValueChange={onFilterChange}
-          className="space-y-1"
-        >
+        <DropdownMenuRadioGroup value={shown.value} onValueChange={onFilterChange}>
           {FILTERS.map(({ value, label: name }) => (
             <DropdownMenuRadioItem key={value} value={value}>
               {name}
@@ -79,11 +75,7 @@ const ViewMenu = ({ filter, onFilterChange, sorting, className }: ViewMenuProps)
           <>
             <DropdownMenuSeparator />
             <DropdownMenuLabel>Sort by</DropdownMenuLabel>
-            <DropdownMenuRadioGroup
-              value={order.value}
-              onValueChange={sorting.onSortChange}
-              className="space-y-1"
-            >
+            <DropdownMenuRadioGroup value={order.value} onValueChange={sorting.onSortChange}>
               {sorts.map(({ value, label: name }) => (
                 <DropdownMenuRadioItem key={value} value={value}>
                   {name}

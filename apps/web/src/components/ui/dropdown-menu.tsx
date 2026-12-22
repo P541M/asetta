@@ -55,7 +55,6 @@ const DropdownMenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       itemClass,
-      "data-[selected=true]:bg-primary/10 data-[selected=true]:text-primary data-[selected=true]:focus:bg-primary/15",
       variant === "destructive" &&
         "text-destructive focus:bg-destructive/10 focus:text-destructive [&_svg]:text-destructive",
       className,
@@ -65,8 +64,13 @@ const DropdownMenuItem = React.forwardRef<
 ));
 DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
 
-/** A set where one item is always picked (which rows, in what order). */
-const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+/** A set where one item is picked. Each item tells a screen reader whether it is the one. */
+const DropdownMenuRadioGroup = ({
+  className,
+  ...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.RadioGroup>) => (
+  <DropdownMenuPrimitive.RadioGroup className={cn("space-y-1", className)} {...props} />
+);
 
 const DropdownMenuRadioItem = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,

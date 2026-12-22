@@ -25,7 +25,7 @@ const CopyrightAgreement = ({ id, checked, onChange, className }: CopyrightAgree
           href="https://www.asetta.me/terms"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-primary hover:underline"
+          className="text-primary underline underline-offset-4"
         >
           Terms of Service
         </a>{" "}

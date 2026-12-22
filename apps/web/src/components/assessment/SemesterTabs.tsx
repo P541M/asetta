@@ -9,6 +9,8 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
@@ -73,15 +75,16 @@ const SemesterTabs = ({
           ) : (
             <>
               {semesters.length > 0 ? (
-                semesters.map((sem) => (
-                  <DropdownMenuItem
-                    key={sem.id}
-                    data-selected={activeSemester?.id === sem.id}
-                    onSelect={() => router.push(`/dashboard/${sem.id}/${tab}`)}
-                  >
-                    <span className="truncate">{sem.name}</span>
-                  </DropdownMenuItem>
-                ))
+                <DropdownMenuRadioGroup
+                  value={activeSemester?.id ?? ""}
+                  onValueChange={(id) => router.push(`/dashboard/${id}/${tab}`)}
+                >
+                  {semesters.map((sem) => (
+                    <DropdownMenuRadioItem key={sem.id} value={sem.id}>
+                      <span className="truncate">{sem.name}</span>
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               ) : (
                 <DropdownMenuLabel>No semesters yet</DropdownMenuLabel>
               )}
