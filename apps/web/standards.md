@@ -512,9 +512,12 @@ variables in `globals.css`.
   class composition. No template-literal class concatenation in new code.
 - **Composition over duplication**: build app-level components (e.g. `AuthShell`) *from*
   primitives (`Button`, `Input`, `Label`, ...); don't fork primitive markup.
-- **The notes editor stays slim** (founder call): Tiptap with StarterKit + Link +
-  Placeholder only (`components/editor/RichTextEditor.tsx`). Underline and text-align were
-  removed on purpose; adding an extension needs a founder decision.
+- **The notes editor stays slim** (founder call): Tiptap with StarterKit (its Link included) plus
+  Placeholder only (`components/editor/noteExtensions.ts`, `components/editor/RichTextEditor.tsx`).
+  Underline and text-align stay out on purpose, ListKeymap stays off, and TrailingNode is off
+  because it appends an empty paragraph after a closing list and would save on open; adding an
+  extension needs a founder decision. Toolbar state is read through `useEditorState` so the editor
+  doesn't re-render on every transaction.
 - **Actions that change or remove a row live in its "..." menu** (founder call; `RowMenu` in
   `tables/assessments/`), so the row itself only reads and takes notes. Name the trigger after its
   row ("More actions for Midterm exam"). An item that deletes takes `DropdownMenuItem`'s
