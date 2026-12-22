@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { GeminiLimitError, extractAssessmentsWithAI } from "./gemini";
+import { GeminiError, extractAssessmentsWithAI } from "./gemini";
 import { assessmentsFromText, courseBreakdown } from "./extract";
 import { normalizeExtractedAssessment } from "./normalize";
 
@@ -29,29 +29,12 @@ describe("assessmentsFromText", () => {
     expect(await assessmentsFromText(OUTLINE, LOCAL_DATE)).toBe(found);
   });
 
-  it("falls back to the regex reading when Gemini fails", async () => {
-    ai.mockRejectedValue(new Error("Gemini API key not configured"));
-    const [first] = await assessmentsFromText(OUTLINE, LOCAL_DATE);
-    expect(first).toMatchObject({
-      courseName: "CIS3760",
-      assignmentName: "Assignment 1",
-      dueDate: "2026-10-20",
-      weight: 10,
-    });
-  });
-
-  it.each(["DAILY_QUOTA_EXCEEDED", "RATE_LIMITED"] as const)(
-    "passes Gemini's %s on, with no fallback",
-    async (limit) => {
-      const error = new GeminiLimitError(limit);
-      ai.mockRejectedValue(error);
-      await expect(assessmentsFromText(OUTLINE, LOCAL_DATE)).rejects.toBe(error);
-    },
-  );
-
-  it("falls back on a plain error that only reads like a limit", async () => {
-    ai.mockRejectedValue(new Error("RATE_LIMITED"));
-    expect(await assessmentsFromText(OUTLINE, LOCAL_DATE)).toHaveLength(1);
+  it.each([
+    ["Gemini's refusal", new GeminiError("RATE_LIMITED")],
+    ["an unreadable reply", new Error("Failed to parse AI response as JSON")],
+  ])("passes %s on, with no placeholder", async (_label, error) => {
+    ai.mockRejectedValue(error);
+    await expect(assessmentsFromText(OUTLINE, LOCAL_DATE)).rejects.toBe(error);
   });
 
   it("saves one placeholder for review when nothing is found", async () => {
@@ -70,7 +53,7 @@ describe("assessmentsFromText", () => {
   });
 
   it("names the placeholder's course Unknown Course when the text has none", async () => {
-    ai.mockRejectedValue(new Error("network"));
+    ai.mockResolvedValue([]);
     const [placeholder] = await assessmentsFromText("Nothing useful here", LOCAL_DATE);
     expect(placeholder.courseName).toBe("Unknown Course");
   });

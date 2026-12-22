@@ -55,7 +55,7 @@ site sells it; the platform is a daily tool students open many times a term.
   FAQ, about, contact, privacy and terms; every sign-up and login goes to the platform. Light
   theme only.
 - Open source under AGPL-3.0; the name, logo and icons are reserved (`README.md`, "License").
-- Operated from Ontario, Canada (PIPEDA); users must be 13 or older.
+- Operated from Ontario, Canada (PIPEDA); for post-secondary students, 18 or older.
 
 ## Brand Commitments
 

@@ -170,15 +170,22 @@ The repo is public (`P541M/asetta`). What its settings do:
 - **Uploads:** each account can upload 20 files per UTC day. The count is
   `uploadUsage/{uid}_{YYYY-MM-DD}` (`files`, server-only). The upload route claims a request's
   files in a transaction, all or none, before any extraction, and refunds the files extraction
-  never ran on (an unreadable PDF, or Gemini refusing for its own quota or rate limit). Over the
+  never ran on (an unreadable PDF, or one Gemini gave no answer for). Over the
   limit it answers 429 with `quotaType: "user"`, and the app shows its limit dialog. To give a
   student their uploads back today, lower `files` or delete the doc in the Firestore console.
   Logged failure: `Upload: could not return unused files to the daily limit` (uid, error).
 - **Files at once:** the upload route reads three files of a request at a time (`FILES_AT_ONCE` in
-  `apps/web/src/lib/upload/constants.ts`). Each is one Gemini call, and Gemini's requests-per-minute
+  `apps/web/src/lib/upload/constants.ts`). Each is a Gemini call, and Gemini's requests-per-minute
   limit covers the whole project, so every student shares it. Google's docs no longer give that limit
   per model: it is on the project's rate limit page in Google AI Studio. Check it before raising the
   number, because a file Gemini rate-limits gets nothing.
+- **Gemini:** `apps/web/src/lib/upload/gemini.ts` asks `gemini-3.5-flash-lite`, then
+  `gemini-3.1-flash-lite` when the first is busy, over a limit or gone. On the free plan each allows
+  15 requests a minute and 500 a day for the whole project (AI Studio's rate limit page,
+  2026-12-22), and the day starts over at midnight Pacific time. Google may shut 3.1 down from
+  2027-05-07; its deprecations page gives the replacement. Compare a new model on real outlines
+  first: at the default thinking level Flash-Lite misses assessments, and the bigger Flash models
+  allow only 20 free requests a day. Logged failure: `Upload: Gemini gave no answer` (model, failure).
 - **Contact form:** a hidden honeypot field, then 5 sends per IP per hour, held in the
   function instance's memory (`apps/landing/src/lib/rateLimit.ts`). A cold start or another
   instance starts from zero, so it slows one client in a loop; it is not a hard cap. The IP
@@ -237,8 +244,7 @@ secret out of Preview too.
    Authentication with the Email/Password and Google providers.
 2. Copy `apps/web/.env.example` to `apps/web/.env.local` and fill in the web app's config and a
    service account key, which the API routes need. `GEMINI_API_KEY` and the Gmail account are
-   optional: without a key, uploads use the regex fallback and find less, and without the account no
-   email is sent.
+   optional: without a key, outlines can't be read, and without the account no email is sent.
 3. Publish the rules to your project, or the app can't read or write its data:
    `npx -y firebase-tools@13.35.1 deploy --only firestore:rules --project <your project ID>` (run the
    same tool with `login` first). Always pass `--project`: `.firebaserc` names Asetta's own.
@@ -288,7 +294,7 @@ goes with it.
 
 - **It can't reach production, whatever `.env.local` holds.** Next never replaces a variable that is
   already set, even to an empty string, so `apps/web/scripts/local-env.mjs` sets every one of them
-  except `GEMINI_API_KEY` (with a key, uploads use Gemini; without one, the regex fallback). The
+  except `GEMINI_API_KEY` (without a key, an upload says it can't read the outline). The
   Firebase project is a `demo-` one, which can't reach a real project.
 - **The browser connects** through `NEXT_PUBLIC_FIREBASE_AUTH_EMULATOR_HOST` and
   `NEXT_PUBLIC_FIRESTORE_EMULATOR_HOST` (`lib/firebase.ts`, `lib/firestore.ts`). A build drops that
@@ -510,13 +516,14 @@ The latest numbers to compare a change against. Update the ones a change moves.
   158, `/dashboard` 146, `/dashboard/*` and `/dashboard/[semester]/*` 276 (the Overview's route
   included), `/settings` 280, `/onboarding` 271. A dashboard fetches the other tabs after first paint
   and the semester drag list when its menu opens.
-- **Tests** (2026-12-21): 48 suites, 1,237 tests in each of the two time zones (2,474 in all). The rules
+- **Tests** (2026-12-22): 49 suites, 1,248 tests in each of the two time zones (2,496 in all). The rules
   suite has 47 cases.
 - **`npm audit --omit=dev`** (2026-12-21): 6 vulnerabilities (5 high, 1 moderate), and the same 6 with
   dev dependencies. Dependabot: 6 open alerts (3 high, 2 medium, 1 low). "Dependencies and `npm audit`"
   says why each stays.
-- **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file; real
-  Gemini not timed): 24.8 seconds. The route is stopped at 300 seconds.
+- **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8
+  seconds. Four real outlines with real Gemini took 39 seconds. One file may take 70 seconds at most
+  (`lib/upload/gemini.ts`), so ten take 280 at worst, and the route is stopped at 300.
 - **A reminder run** (made-up users on the emulators, 25 ms added to each Firestore call for the network,
   Gmail's time not included). The route is stopped at 300 seconds.
   - A day's first run with nobody due reads 4 docs at 10 to 500 users, and 6 at 2,000.

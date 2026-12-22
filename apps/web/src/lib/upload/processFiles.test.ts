@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { minimalPdf } from "@/test/pdf";
 import { courseBreakdown } from "./extract";
-import { GeminiLimitError, extractAssessmentsWithAI } from "./gemini";
+import { GeminiError, extractAssessmentsWithAI } from "./gemini";
 import { normalizeExtractedAssessment } from "./normalize";
 import { processFiles } from "./processFiles";
 
@@ -101,20 +101,26 @@ describe("processFiles", () => {
       "Rate-limited": {
         seconds: 1,
         answer: () => {
-          throw new GeminiLimitError("RATE_LIMITED");
+          throw new GeminiError("RATE_LIMITED");
         },
       },
       "Over-quota": {
         seconds: 1,
         answer: () => {
-          throw new GeminiLimitError("DAILY_QUOTA_EXCEEDED");
+          throw new GeminiError("DAILY_QUOTA_EXCEEDED");
         },
       },
       Unsaved: { seconds: 2, answer: () => assessments("PHYS1080", 4) },
       "Gemini-down": {
         seconds: 1,
         answer: () => {
-          throw new Error("network");
+          throw new GeminiError("UNAVAILABLE");
+        },
+      },
+      "Bad-reply": {
+        seconds: 1,
+        answer: () => {
+          throw new Error("Failed to parse AI response as JSON");
         },
       },
       "More-calculus": { seconds: 1, answer: () => assessments("MATH1010", 1) },
@@ -127,6 +133,7 @@ describe("processFiles", () => {
       outline("Over-quota"),
       outline("Unsaved"),
       outline("Gemini-down"),
+      outline("Bad-reply"),
       outline("More-calculus"),
     ];
     const saves = new Map<string, number>();
@@ -144,31 +151,30 @@ describe("processFiles", () => {
 
     const { saved, ...totals } = result;
     expect(totals).toEqual({
-      processedFiles: 4,
-      failedFiles: 4,
-      // The unreadable file and the two Gemini refused go back to the student's day
+      processedFiles: 3,
+      failedFiles: 6,
+      // The unreadable file and the three Gemini never answered for go back to the student's day
       countedFiles: 5,
       quotaFiles: 1,
       rateLimitedFiles: 1,
+      unansweredFiles: 2,
     });
     expect(courseBreakdown(saved)).toEqual([
       { courseName: "MATH1010", assessmentCount: 3 },
       { courseName: "CIS3760", assessmentCount: 1 },
-      { courseName: "CIS4000", assessmentCount: 1 },
     ]);
     expect(Object.fromEntries(saves)).toEqual({
       "Slow-calculus.pdf": 2,
       "Software.pdf": 1,
-      "Gemini-down.pdf": 1,
       "More-calculus.pdf": 1,
     });
   });
 
   it("counts nothing for a batch Gemini refused whole", async () => {
-    const refused = (limit: GeminiLimitError["limit"]) => ({
+    const refused = (limit: GeminiError["reason"]) => ({
       seconds: 1,
       answer: () => {
-        throw new GeminiLimitError(limit);
+        throw new GeminiError(limit);
       },
     });
     geminiAnswers({
@@ -192,6 +198,7 @@ describe("processFiles", () => {
       countedFiles: 0,
       quotaFiles: 1,
       rateLimitedFiles: 2,
+      unansweredFiles: 0,
       saved: [],
     });
     expect(save).not.toHaveBeenCalled();

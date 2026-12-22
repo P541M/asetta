@@ -2,26 +2,28 @@ import fs from "fs";
 import { mapWithConcurrency } from "../../utils/async";
 import { FILES_AT_ONCE } from "./constants";
 import { assessmentsFromText } from "./extract";
-import { GeminiLimitError } from "./gemini";
+import { GeminiError } from "./gemini";
 import type { ExtractedAssessment } from "./normalize";
 import { pdfText } from "./pdfText";
 
 export interface ProcessedFiles {
   processedFiles: number;
   failedFiles: number;
-  /** Files extraction ran on (Gemini, or the regex fallback): the ones the day's count keeps. */
+  /** Files Gemini worked on, whatever came of it: the ones the day's count keeps. */
   countedFiles: number;
   /** Files Gemini refused for its own daily quota. */
   quotaFiles: number;
-  /** Files Gemini refused for its rate limit. */
+  /** Files Gemini was too busy for, or refused for its rate limit. */
   rateLimitedFiles: number;
+  /** Files Gemini couldn't be asked about, took too long on, or gave an unreadable answer for. */
+  unansweredFiles: number;
   /** In upload order, whichever file finished first: the success modal lists courses in it. */
   saved: ExtractedAssessment[];
 }
 
 type FileOutcome =
   | { status: "saved"; assessments: ExtractedAssessment[] }
-  | { status: "unreadable" | "unsaved" | "failed" | GeminiLimitError["limit"] };
+  | { status: "unreadable" | "unsaved" | "failed" | GeminiError["reason"] };
 
 interface Options<F> {
   uid: string;
@@ -46,7 +48,7 @@ async function processFile<F extends { filepath: string }>(
   try {
     assessments = await assessmentsFromText(text, localDate);
   } catch (error) {
-    if (error instanceof GeminiLimitError) return { status: error.limit };
+    if (error instanceof GeminiError) return { status: error.reason };
     console.error("Upload: could not process a file", { uid, error });
     return { status: "failed" };
   }
@@ -77,9 +79,10 @@ export async function processFiles<F extends { filepath: string }>(
   return {
     processedFiles,
     failedFiles: files.length - processedFiles,
-    countedFiles: count("saved", "unsaved"),
+    countedFiles: count("saved", "unsaved", "failed"),
     quotaFiles: count("DAILY_QUOTA_EXCEEDED"),
     rateLimitedFiles: count("RATE_LIMITED"),
+    unansweredFiles: count("UNAVAILABLE", "failed"),
     saved: outcomes.flatMap((outcome) => (outcome.status === "saved" ? outcome.assessments : [])),
   };
 }

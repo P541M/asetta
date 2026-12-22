@@ -1,4 +1,4 @@
-import { ResponseSchema, SchemaType } from "@google/generative-ai";
+import { type Schema, Type } from "@google/genai";
 
 /**
  * What Gemini is asked for when it reads a course outline. The prompt only makes good input more
@@ -15,36 +15,43 @@ export interface PromptAssessment {
   weight: number;
 }
 
-// The SDK this app uses can't send `propertyOrdering`, and Gemini may then order fields
-// alphabetically. `dateAsWritten` sorts before `dueDate` either way, so the model copies the
-// outline's wording before it converts it.
-export const ASSESSMENTS_SCHEMA: ResponseSchema = {
-  type: SchemaType.ARRAY,
+// `propertyOrdering` puts `dateAsWritten` before `dueDate`, so the model copies the outline's wording
+// before it converts it.
+export const ASSESSMENTS_SCHEMA: Schema = {
+  type: Type.ARRAY,
   items: {
-    type: SchemaType.OBJECT,
+    type: Type.OBJECT,
+    propertyOrdering: [
+      "courseName",
+      "assignmentName",
+      "dateAsWritten",
+      "dueDate",
+      "dueTime",
+      "weight",
+    ],
     properties: {
       courseName: {
-        type: SchemaType.STRING,
+        type: Type.STRING,
         description: "Course code and title as the outline writes them; the same on every row",
       },
       assignmentName: {
-        type: SchemaType.STRING,
+        type: Type.STRING,
         description: 'Short name a student would recognize, such as "Quiz 3"',
       },
       dateAsWritten: {
-        type: SchemaType.STRING,
+        type: Type.STRING,
         description: 'The due date exactly as the outline writes it, or "" if it gives none',
       },
       dueDate: {
-        type: SchemaType.STRING,
+        type: Type.STRING,
         description: 'YYYY-MM-DD, or "" when the outline does not pin down one calendar day',
       },
       dueTime: {
-        type: SchemaType.STRING,
+        type: Type.STRING,
         description: '24-hour HH:MM, or "23:59" when no time is given',
       },
       weight: {
-        type: SchemaType.NUMBER,
+        type: Type.NUMBER,
         description: "Percentage of the final grade, 0 to 100",
       },
     },
@@ -128,6 +135,7 @@ dueDate
 - Year: the year the outline states, for the date or for its term ("Fall 2026", "Winter 2027"; in a term that runs from September to April, September to December fall in the first year). When the outline states no year, the year that puts the date nearest to today.
 - All-number dates: "15/03" can only be day first and "03/15" only month first. Learn the outline's order from its other numeric dates. When nothing in the outline settles whether "03/04" is March 4 or April 3, use "".
 - Week numbers and dates relative to the term ("Week 6", "the second week of classes", "two weeks after the midterm"): a date only when the outline makes it one day, for example a stated start of term or a dated schedule together with a stated weekday. Otherwise "".
+- A date that names a week, not a day ("Week of 9/14", or a schedule table whose date column is headed "Week" or "Week of"): copy it with its heading, "Week of 9/14", and use "" for the due date unless the outline also gives the weekday.
 - "TBA", "TBD", "during the exam period", "scheduled by the registrar", a range with no single deadline, or no date at all: "".
 
 dueTime

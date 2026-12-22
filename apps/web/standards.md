@@ -120,14 +120,13 @@ All new code follows these.
   that renders time-relative text reads the clock from `hooks/useNow` (ticks each minute and on
   tab wake), so labels on a page left open overnight stay true.
 - **Extracted assessments are stored only through `normalizeExtractedAssessment`**
-  (`lib/upload/normalize.ts`), for Gemini and the regex fallback alike: a real calendar
-  `dueDate`, a padded 24-hour `dueTime`, a weight from 0 to 100, trimmed and capped names. An
-  assessment without a usable date (unreadable, impossible, a day and month that could swap, or a
-  day that could be a label's number, as in "Lab 3 Dec 2026") is kept with `needsReview: true`,
-  dated the uploader's local today (the upload form sends it; the server never uses its own UTC
-  day). A flagged row shows "Check the due date" (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in
-  place of the urgency label, is never a course's next deadline and gets no reminder; saving the
-  row's edit clears the flag.
+  (`lib/upload/normalize.ts`): a real calendar `dueDate`, a padded 24-hour `dueTime`, a weight from
+  0 to 100, trimmed and capped names. An assessment without a usable date (unreadable, impossible, a
+  whole week, a day and month that could swap, or a day that could be a label's number, as in "Lab 3
+  Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
+  sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
+  (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
+  next deadline and gets no reminder; saving the row's edit clears the flag.
 
 ### API routes and server code
 

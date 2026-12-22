@@ -1,24 +1,18 @@
 import type { ExtractionResult } from "../../types/upload";
-import { GeminiLimitError, extractAssessmentsWithAI } from "./gemini";
+import { extractCourseName } from "./courseName";
+import { extractAssessmentsWithAI } from "./gemini";
 import { ExtractedAssessment, UNKNOWN_COURSE, normalizeExtractedAssessment } from "./normalize";
-import { extractAssessmentsBasic, extractCourseName } from "./textExtraction";
 
 /**
- * A PDF's assessments from its text: Gemini's, or the regex fallback's when Gemini fails for any
- * reason but its limits (those are thrown). When neither finds one, a single placeholder flagged
- * for review, so the upload isn't silently empty.
+ * A PDF's assessments from its text, as Gemini reads it (`extractAssessmentsWithAI` says what it
+ * throws). When Gemini finds none, a single placeholder flagged for review, so the upload isn't
+ * silently empty.
  */
 export async function assessmentsFromText(
   text: string,
   localDate: string,
 ): Promise<ExtractedAssessment[]> {
-  let assessments: ExtractedAssessment[];
-  try {
-    assessments = await extractAssessmentsWithAI(text, localDate);
-  } catch (error) {
-    if (error instanceof GeminiLimitError) throw error;
-    assessments = extractAssessmentsBasic(text, localDate);
-  }
+  const assessments = await extractAssessmentsWithAI(text, localDate);
   if (assessments.length > 0) return assessments;
   return [
     normalizeExtractedAssessment(

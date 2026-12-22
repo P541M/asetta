@@ -1,83 +1,105 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { parseAiAssessments } from "./aiResponse";
 import type { ExtractedAssessment } from "./normalize";
 import { ASSESSMENTS_SCHEMA, SYSTEM_INSTRUCTION, extractionPrompt } from "./prompt";
 
-/** Gemini's own daily quota or its rate limit stopped the call: the file gets nothing, no fallback. */
-export class GeminiLimitError extends Error {
-  constructor(readonly limit: "DAILY_QUOTA_EXCEEDED" | "RATE_LIMITED") {
-    super(limit);
-    this.name = "GeminiLimitError";
+/**
+ * Asked in this order. Each model has free limits of its own, so the second still answers when the
+ * first is busy, over its limits or retired by Google.
+ */
+const MODELS = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+
+const SECOND = 1000;
+/** Everything one file may take. A full upload is four rounds of files in the route's 300 seconds. */
+const FILE_BUDGET_MS = 70 * SECOND;
+/** Leaves the second model time to answer when the first never does. */
+const CALL_TIMEOUT_MS = 40 * SECOND;
+/** Gemini refuses a call that gives it less time than this. */
+const MIN_CALL_MS = 10 * SECOND;
+const BUSY_WAIT_MS = 4 * SECOND;
+/** Several times the longest outline. Past this, a PDF is a book, and its text is only cost. */
+const MAX_TEXT_LENGTH = 200_000;
+
+/** Gemini gave no answer, so the file gets nothing and doesn't count toward the student's day. */
+export class GeminiError extends Error {
+  constructor(readonly reason: "DAILY_QUOTA_EXCEEDED" | "RATE_LIMITED" | "UNAVAILABLE") {
+    super(reason);
+    this.name = "GeminiError";
   }
 }
 
-async function extractAssessmentsAI(text: string, localDate: string): Promise<string> {
-  const geminiApiKey = process.env.GEMINI_API_KEY;
+type Failure = "daily" | "rate" | "busy" | "timeout" | "refused";
 
-  if (!geminiApiKey) {
-    throw new Error("Gemini API key not configured");
+const failureOf = (error: unknown): Failure => {
+  if (error instanceof ApiError) {
+    // One status covers both limits; only the text says which ("PerDay" in the quota's ID)
+    if (error.status === 429) return /per ?day/i.test(error.message) ? "daily" : "rate";
+    if (error.status === 504) return "timeout";
+    // Refused: a key Google rejects, a retired model (404), a setting the model doesn't take
+    return error.status >= 500 ? "busy" : "refused";
+  }
+  // Anything else is a connection that dropped
+  return error instanceof Error && error.name === "AbortError" ? "timeout" : "busy";
+};
+
+const reasonFor = (failures: Failure[]): GeminiError["reason"] => {
+  if (failures.every((failure) => failure === "daily")) return "DAILY_QUOTA_EXCEEDED";
+  return failures.every((failure) => failure === "refused") ? "UNAVAILABLE" : "RATE_LIMITED";
+};
+
+/** Gemini's reply to the outline, from the first model that answers. */
+async function askGemini(text: string, localDate: string): Promise<string> {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("Upload: GEMINI_API_KEY is not set, so no outline can be read");
+    throw new GeminiError("UNAVAILABLE");
   }
 
-  const genAI = new GoogleGenerativeAI(geminiApiKey);
-  const model = genAI.getGenerativeModel({
-    model: "gemini-2.5-flash",
-    systemInstruction: SYSTEM_INSTRUCTION,
-    generationConfig: { responseMimeType: "application/json", responseSchema: ASSESSMENTS_SCHEMA },
-  });
+  const ai = new GoogleGenAI({ apiKey });
+  const deadline = Date.now() + FILE_BUDGET_MS;
+  /** How each model's last call failed. */
+  const failures: Failure[] = [];
 
-  try {
-    const result = await model.generateContent(extractionPrompt(text, localDate));
-    const response = await result.response;
-    return response.text();
-  } catch (error: unknown) {
-    const errorMessage = error instanceof Error ? error.message : "";
-    const errorObj = error as { status?: number };
-    const errorStatus = errorObj.status;
-
-    if (errorStatus === 429 || errorMessage.includes("429")) {
-      if (
-        errorMessage.includes("quota exceeded") ||
-        errorMessage.includes("quota exhausted") ||
-        errorMessage.includes("daily limit") ||
-        errorMessage.includes("QUOTA_EXCEEDED")
-      ) {
-        throw new GeminiLimitError("DAILY_QUOTA_EXCEEDED");
-      } else {
-        throw new GeminiLimitError("RATE_LIMITED");
-      }
-    } else if (
-      errorMessage.includes("quota") ||
-      errorMessage.includes("rate limit") ||
-      errorMessage.includes("QUOTA_EXCEEDED")
-    ) {
-      if (
-        errorMessage.includes("quota exceeded") ||
-        errorMessage.includes("quota exhausted") ||
-        errorMessage.includes("daily limit")
-      ) {
-        throw new GeminiLimitError("DAILY_QUOTA_EXCEEDED");
-      } else {
-        throw new GeminiLimitError("RATE_LIMITED");
+  for (const model of MODELS) {
+    let failure: Failure = "busy";
+    for (let attempt = 0; attempt < 2 && failure === "busy"; attempt++) {
+      if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
+      const remaining = deadline - Date.now();
+      if (remaining < MIN_CALL_MS) break;
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: extractionPrompt(text, localDate),
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            responseMimeType: "application/json",
+            responseSchema: ASSESSMENTS_SCHEMA,
+            // The default level misses assessments in long outlines
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+            httpOptions: { timeout: Math.min(CALL_TIMEOUT_MS, remaining) },
+          },
+        });
+        return response.text ?? "";
+      } catch (error) {
+        failure = failureOf(error);
+        console.error("Upload: Gemini gave no answer", { model, failure, error });
       }
     }
-    throw error;
+    failures.push(failure);
   }
+  // A plain error, so the file counts: Gemini worked on it until the time ran out
+  if (failures.includes("timeout")) throw new Error("Gemini took too long to read the outline");
+  throw new GeminiError(reasonFor(failures));
 }
 
 /**
- * Runs AI extraction over the PDF text and returns validated assessments.
- * Throws a `GeminiLimitError` for Gemini's own quota or rate limit; any other throw makes
- * `assessmentsFromText` fall back to the regex-based extraction.
+ * The assessments Gemini finds in an outline's text. Throws a `GeminiError` when Gemini gave no
+ * answer, and a plain error when it took too long or its answer wasn't the list it was asked for.
  */
 export async function extractAssessmentsWithAI(
   extractedText: string,
   localDate: string,
 ): Promise<ExtractedAssessment[]> {
-  if (!process.env.GEMINI_API_KEY) {
-    throw new Error("Gemini API not configured");
-  }
-
-  const aiContent = await extractAssessmentsAI(extractedText, localDate);
-
-  return parseAiAssessments(aiContent, extractedText, localDate);
+  const text = extractedText.slice(0, MAX_TEXT_LENGTH);
+  return parseAiAssessments(await askGemini(text, localDate), text, localDate);
 }

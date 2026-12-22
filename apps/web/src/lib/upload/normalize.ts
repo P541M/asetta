@@ -194,6 +194,49 @@ export function detectDateOrder(text: string): DateOrder | undefined {
   return seen.size === 1 ? [...seen][0] : undefined;
 }
 
+const WEEKDAY =
+  /\b(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun|(?:mon|tues|wednes|thurs|fri|satur|sun)day)s?\b/i;
+
+/** Whether a date as an outline wrote it names a week and no day of it ("Week of 9/14"). */
+export const namesWeekOnly = (raw: unknown): boolean =>
+  typeof raw === "string" && /\bweek of\b/i.test(raw) && !WEEKDAY.test(raw);
+
+// Slashes only: "1-13" may be a range of weeks and "9.30" a time.
+const SLASH_DATE = /(?<![\d/])(\d{1,2})\/(\d{1,2})(?:\/(?:\d{4}|\d{2}))?(?![\d/])/g;
+const slashDates = (raw: unknown): [first: number, second: number][] =>
+  typeof raw === "string"
+    ? [...raw.matchAll(SLASH_DATE)].map((match) => [Number(match[1]), Number(match[2])])
+    : [];
+
+/**
+ * `detectDateOrder` for due dates an outline writes without a year ("9/24"). It takes the dates
+ * alone, never the whole outline, where "20/25" is a mark and "1/15" a fraction.
+ */
+export function detectShortDateOrder(dates: readonly unknown[]): DateOrder | undefined {
+  const seen = new Set<DateOrder>();
+  for (const [first, second] of dates.flatMap(slashDates)) {
+    const order = numericOrder(first, second);
+    if (order !== "MDY" && order !== "DMY") continue;
+    const [month, day] = order === "MDY" ? [first, second] : [second, first];
+    // A leap year, so February 29 counts
+    if (toIsoDate(2028, month, day)) seen.add(order);
+  }
+  return seen.size === 1 ? [...seen][0] : undefined;
+}
+
+/** Whether `read` (YYYY-MM-DD) is a date in `written` with its day and month swapped. */
+export function isSwappedReading(written: unknown, read: unknown, order?: DateOrder): boolean {
+  if (!order || typeof read !== "string") return false;
+  const [, month, day] = read.split("-").map(Number);
+  const matches = (inOrder: boolean) =>
+    slashDates(written).some(([first, second]) =>
+      (order === "MDY") === inOrder
+        ? first === month && second === day
+        : second === month && first === day,
+    );
+  return matches(false) && !matches(true);
+}
+
 const TIME = /^(\d{1,2})(?:[:.](\d{2}))?\s*(?:([ap])\.?\s*m\b\.?)?/i;
 
 /**
