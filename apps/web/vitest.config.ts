@@ -2,6 +2,10 @@ import { fileURLToPath } from "node:url";
 import { configDefaults, defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Next keeps `jsx: "preserve"` in tsconfig.json, so Oxc needs a JSX runtime for `.tsx` imports.
+  oxc: {
+    jsx: { runtime: "automatic" },
+  },
   resolve: {
     // Mirrors `paths` in tsconfig.json
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
