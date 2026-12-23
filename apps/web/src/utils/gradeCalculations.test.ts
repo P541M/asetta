@@ -79,6 +79,29 @@ describe("computeTotalWeight", () => {
   it("is 0 with no assessments", () => {
     expect(computeTotalWeight([])).toBe(0);
   });
+
+  it("rounds a total that lands just over 100 back to 100", () => {
+    const assessments = [
+      ...Array.from({ length: 9 }, () => notStarted(4.2)),
+      notStarted(30),
+      notStarted(32.2),
+    ];
+    expect(computeTotalWeight(assessments)).toBe(100);
+  });
+
+  it("rounds a total that lands just under 100 back to 100", () => {
+    const assessments = [
+      ...Array.from({ length: 12 }, () => notStarted(4.4)),
+      notStarted(20),
+      notStarted(27.2),
+    ];
+    expect(computeTotalWeight(assessments)).toBe(100);
+  });
+
+  it("keeps a difference of 0.01%", () => {
+    expect(computeTotalWeight([notStarted(100.01)])).toBe(100.01);
+    expect(computeTotalWeight([notStarted(99.99)])).toBe(99.99);
+  });
 });
 
 describe("calculateRequiredGrade", () => {

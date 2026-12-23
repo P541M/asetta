@@ -32,7 +32,8 @@ export function computeCurrentGrade(assessments: Assessment[]): number | null {
 }
 
 export function computeTotalWeight(assessments: Assessment[]): number {
-  return assessments.reduce((sum, assessment) => sum + assessment.weight, 0);
+  const total = assessments.reduce((sum, assessment) => sum + assessment.weight, 0);
+  return Number(total.toFixed(2));
 }
 
 /**
