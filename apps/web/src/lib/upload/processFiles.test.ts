@@ -9,6 +9,24 @@ import { GeminiError, extractAssessmentsWithAI } from "./gemini";
 import { normalizeExtractedAssessment } from "./normalize";
 import { processFiles } from "./processFiles";
 
+const realSetImmediate = setImmediate;
+const reads = vi.hoisted(() => ({ running: 0 }));
+
+vi.mock("./pdfText", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./pdfText")>();
+  return {
+    ...actual,
+    pdfText: async (data: Buffer) => {
+      reads.running++;
+      try {
+        return await actual.pdfText(data);
+      } finally {
+        reads.running--;
+      }
+    },
+  };
+});
+
 vi.mock("./gemini", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./gemini")>()),
   extractAssessmentsWithAI: vi.fn(),
@@ -75,7 +93,13 @@ describe("processFiles", () => {
     const result = run().finally(() => {
       seconds = (Date.now() - start) / SECOND;
     });
-    while (seconds < 0) await vi.advanceTimersByTimeAsync(SECOND);
+    while (seconds < 0) {
+      if (reads.running > 0) {
+        await new Promise((resolve) => realSetImmediate(resolve));
+      } else {
+        await vi.advanceTimersByTimeAsync(SECOND);
+      }
+    }
     return { result: await result, seconds };
   };
 

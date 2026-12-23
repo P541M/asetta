@@ -471,6 +471,9 @@ the captures when the platform's screens change. They come from the dev build on
   above web's 20.17. Revisit with web's `@types/node` move.
 - Both apps' `vitest` is `^4.1.12`, not 5: Vitest 5 declares `@types/node` `^22 || >=24` as a peer
   and web is on `^20`. Move them together.
+- `unpdf` is `^1.9.1`, not 3: from 2.0 it asks for Node 24 and we run 22. Move it with Node. It
+  carries its own PDF.js, which `npm audit` can't see, so check the `pdfjs-dist` advisories against
+  the version in its README.
 - Next 16's `next dev` writes an `AGENTS.md` into the app unless `next.config.ts` sets both
   `agentRules: false` and, since 16.5, `experimental.agentUpgrade: false` (which also stops a dev
   server or build that an agent runs from halting on an upgrade notice). Both apps set both. The
@@ -486,7 +489,7 @@ The latest numbers to compare a change against. Update the ones a change moves.
   `/dashboard/[semester]/*` 390.0 (the Overview's route included), `/settings` 397.9,
   `/onboarding` 384.1. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-22): 57 suites, 1,407 tests in each of the two time zones (2,814 in all). The rules
+- **Tests** (2026-12-22): 63 suites, 1,547 tests in each of the two time zones (3,094 in all). The rules
   suite has 48 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8
