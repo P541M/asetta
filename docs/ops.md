@@ -434,11 +434,12 @@ the captures when the platform's screens change. They come from the dev build on
 - Check the tree with `npm ls --all`. Plain `npm ls` checks top-level dependencies only and
   reports an invalid nested package as valid.
 - npm 10.9 crashes with `Cannot read properties of null (reading 'edgesOut')` when peer
-  dependencies form a loop (Vite 8 and `vitest`, see "Pins to know"), and on
-  `npm install vitest@<version> -w <app>` for either app even with Vite 6: change the range by hand
-  and delete the `vitest` and `@vitest/*` lockfile entries instead. `npm install --dry-run`
+  dependencies form a loop (Vitest 4 with Vite 8 does, see "Pins to know"). `npm install --dry-run`
   reproduces it without touching anything, and the debug log's `placeDep` lines show which
   package pulled the loop in.
+- `npm install vitest@<version> -w <app>` leaves the old Vite in the lockfile and can put a copy of
+  Vitest in each app. Change the range by hand in both apps, delete the `vitest`, `@vitest/*` and
+  `vite` lockfile entries, and rebuild the lockfile in a scratch folder as above.
 - Deleting a nested package folder by hand can leave a stale shim in `node_modules/.bin`
   (for example `apps/landing/node_modules/.bin/next` failing with "Cannot find module"). Delete
   the shim too. A fresh `npm ci` never has it.
@@ -464,13 +465,12 @@ the captures when the platform's screens change. They come from the dev build on
 - `google-auth-library` 11 logs two warnings when a server instance starts with a service account
   ("The `credentials` option is deprecated", "The `fromJSON` method is deprecated"). They come from
   inside firebase-admin and Google's own packages, not from our code, and are harmless.
-- The root `package.json` overrides `vite` to `^6.4.4`. Only Vitest uses Vite; neither app does.
-  Vitest 4.1 accepts Vite 6 to 8, but npm 10.9 crashes resolving Vite 8: its optional
-  `@vitejs/devtools` peer brings in `@vitejs/devtools-vitest`, which peers back on `vitest`. Vite 7
-  and 8 also want `@types/node` `^20.19`, and npm then hoists a `@types/node` 26 to the root
-  above web's 20.17. Revisit with web's `@types/node` move.
-- Both apps' `vitest` is `^4.1.12`, not 5: Vitest 5 declares `@types/node` `^22 || >=24` as a peer
-  and web is on `^20`. Move them together.
+- `@types/node` is `^22` in both apps, the Node version we run, not npm's `latest`. Move it with
+  `engines` and CI's Node version.
+- Both apps' `vitest` is `^5.1.2`. Move them together. Only Vitest uses Vite, as a peer, so no
+  `package.json` names it and the lockfile picks the version. Going back to Vitest 4 needs a root
+  override of `vite` to `^6.4.4`, or npm 10.9 crashes: Vite 8's optional `@vitejs/devtools` peer
+  leads back to `vitest`.
 - `unpdf` is `^1.9.1`, not 3: from 2.0 it asks for Node 24 and we run 22. Move it with Node. It
   carries its own PDF.js, which `npm audit` can't see, so check the `pdfjs-dist` advisories against
   the version in its README.

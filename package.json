@@ -21,7 +21,6 @@
     "test:rules": "npm run test:rules -w apps/web"
   },
   "overrides": {
-    "jose": "^5.9.6",
-    "vite": "^6.4.4"
+    "jose": "^5.9.6"
   }
 }
