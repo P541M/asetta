@@ -379,9 +379,9 @@ are what make Asetta look like Asetta and not a default shadcn app:
   error/success/rate-limit notices, the same instant-appearance rule overlays follow.
 - **Hovering or pressing a control changes only its color** (`transition-colors`), never
   `transition-all`, which also animates size and position. What else transitions shows time, state or
-  focus: the rate-limit countdown, the switch's thumb, the chevron that opens the sidebar's courses, a
-  text field's focus ring. A hint that shows on hover or focus (a tooltip, the "+" on a calendar day)
-  fades with `transition-opacity`.
+  focus: the rate-limit countdown, the switch's thumb, the sidebar when it collapses or expands, the
+  chevron that opens the sidebar's courses, a text field's focus ring. A hint that shows on hover or
+  focus (a tooltip, the "+" on a calendar day) fades with `transition-opacity`.
 - **Changing the theme or color** cross-fades the page via the View Transitions API (skipped
   under `prefers-reduced-motion`, falls back to instant). `disableTransitionOnChange` stays ON in
   `ThemeProvider`: per-element CSS transitions during a theme flip cause mismatched fades; the
@@ -661,8 +661,9 @@ key of the account's own (`utils/lastSemester.ts`).
   icon shows its name beside it on hover and focus (`RailLabel`), which is also its accessible name.
   Like every tooltip it sits on `bg-popover` with `shadow-lg` and a faint ring, so it follows the
   theme (a light card in light, a dark one in dark), never an inverted `bg-foreground` chip.
-  It changes at once, with no slide. `AppShell` sets `--sidebar-width`; anything that lines up with
-  the sidebar (the save bar) uses that, never a number.
+  It eases between the two widths under `motion-safe:` (and snaps when reduced motion is on).
+  `AppShell` sets `--sidebar-width`; anything that lines up with the sidebar (the save bar) uses
+  that, never a number.
 - **Pages use the whole width** (founder call): no max width on the content. A tab fills a wide screen
   by changing its layout, never by stretching one column: the list shares the width between its
   columns, course cards fit as many as there is room for, and the Add tab goes to two columns.

@@ -43,29 +43,49 @@ const SemesterTabs = ({
         }}
       >
         <DropdownMenuTrigger asChild>
-          {placement === "rail" ? (
+          {placement === "bar" ? (
             <Button
               type="button"
               variant="secondary"
-              size="icon"
-              className="group relative"
+              className="max-w-full min-w-0 justify-between gap-1.5 px-3"
               aria-label="Switch semester"
             >
-              <GraduationCap className="size-4.5" aria-hidden />
-              <RailLabel>{activeSemester?.name ?? "Select semester"}</RailLabel>
+              <span className="min-w-0 truncate">{activeSemester?.name ?? "Select semester"}</span>
+              <ChevronDown className="shrink-0 text-muted-foreground" aria-hidden />
             </Button>
           ) : (
             <Button
               type="button"
               variant="secondary"
-              className={cn(
-                "max-w-full min-w-0 justify-between gap-1.5 px-3",
-                placement === "sidebar" && "w-full",
-              )}
+              className="group relative w-full justify-start gap-0 px-0"
               aria-label="Switch semester"
             >
-              <span className="min-w-0 truncate">{activeSemester?.name ?? "Select semester"}</span>
-              <ChevronDown className="shrink-0 text-muted-foreground" aria-hidden />
+              <span
+                className={cn(
+                  "pointer-events-none absolute inset-0 flex items-center justify-center motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out",
+                  placement === "rail" ? "opacity-100" : "opacity-0",
+                )}
+                aria-hidden
+              >
+                <GraduationCap className="size-4.5" />
+              </span>
+              <span
+                aria-hidden={placement === "rail"}
+                className={cn(
+                  "min-w-0 flex-1 overflow-hidden motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out",
+                  placement === "rail" ? "opacity-0" : "opacity-100",
+                )}
+              >
+                <span className="flex items-center justify-between gap-1.5 px-3">
+                  <span className="min-w-0 truncate">
+                    {activeSemester?.name ?? "Select semester"}
+                  </span>
+                  <ChevronDown className="shrink-0 text-muted-foreground" aria-hidden />
+                </span>
+              </span>
+              {placement === "rail" && (
+                <RailLabel>{activeSemester?.name ?? "Select semester"}</RailLabel>
+              )}
             </Button>
           )}
         </DropdownMenuTrigger>

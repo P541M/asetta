@@ -69,10 +69,21 @@ const Sidebar = ({
 
   return (
     // z-30: the rail's labels reach over the page
-    <aside className="sticky top-0 z-30 hidden h-dvh w-(--sidebar-width) shrink-0 py-4 pl-4 lg:block">
+    <aside className="sticky top-0 z-30 hidden h-dvh w-(--sidebar-width) shrink-0 py-4 pl-4 motion-safe:transition-[width] motion-safe:duration-200 motion-safe:ease-out lg:block">
       <div id="sidebar" className="surface-26 surface-p-4 sidebar-tint flex h-full flex-col gap-5">
-        <div className={cn("flex gap-1", isCollapsed && "flex-col-reverse")}>
-          <div className="min-w-0 flex-1">
+        {/* Stacked in the rail, side by side when open; animating height keeps the nav below from jumping */}
+        <div
+          className={cn(
+            "relative motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-out",
+            isCollapsed ? "h-[5.25rem]" : "h-10",
+          )}
+        >
+          <div
+            className={cn(
+              "w-full motion-safe:transition-[translate,padding] motion-safe:duration-200 motion-safe:ease-out",
+              isCollapsed ? "translate-y-11 pr-0" : "translate-y-0 pr-11",
+            )}
+          >
             <SemesterTabs {...semester} placement={placement} />
           </div>
           <Button
@@ -82,7 +93,7 @@ const Sidebar = ({
             onClick={onToggle}
             aria-expanded={!isCollapsed}
             aria-controls="sidebar"
-            className="group relative text-muted-foreground"
+            className="group absolute top-0 right-0 text-muted-foreground"
           >
             <ToggleIcon className="size-4.5" aria-hidden />
             {isCollapsed ? (
@@ -107,9 +118,8 @@ const Sidebar = ({
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => onSelectTab(id)}
                     className={cn(
-                      "group relative flex h-10 w-full items-center gap-3 rounded-control text-body",
-                      isCollapsed ? "justify-center" : "px-3",
-                      isCourses && hasList && "pr-11",
+                      // 11px left padding centers the 18px icon in the 40px rail so it stays still while widening
+                      "group relative flex h-10 w-full items-center rounded-control pl-[0.6875rem] text-body",
                       itemClass(isActive),
                       isParent && "text-foreground",
                     )}
@@ -118,7 +128,23 @@ const Sidebar = ({
                       className={cn("size-4.5 shrink-0", (isActive || isParent) && "text-primary")}
                       aria-hidden
                     />
-                    {isCollapsed ? <RailLabel>{label}</RailLabel> : label}
+                    <span
+                      aria-hidden={isCollapsed}
+                      className={cn(
+                        "min-w-0 flex-1 overflow-hidden whitespace-nowrap text-left motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out",
+                        isCollapsed ? "opacity-0" : "opacity-100",
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          "block truncate pl-3",
+                          isCourses && hasList ? "pr-11" : "pr-3",
+                        )}
+                      >
+                        {label}
+                      </span>
+                    </span>
+                    {isCollapsed && <RailLabel>{label}</RailLabel>}
                   </button>
                   {isCourses && hasList && (
                     <button
@@ -155,7 +181,7 @@ const Sidebar = ({
                             onClick={() => courses.onSelect(course.name)}
                             // Its dot sits under the label above it
                             className={cn(
-                              "flex h-9 w-full items-center gap-2.5 rounded-control pr-3 pl-[2.625rem] text-body",
+                              "flex h-9 w-full items-center gap-2.5 overflow-hidden rounded-control pr-3 pl-[2.625rem] whitespace-nowrap text-body",
                               itemClass(isCurrent),
                             )}
                           >
