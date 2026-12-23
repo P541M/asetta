@@ -865,7 +865,10 @@ key of the account's own (`utils/lastSemester.ts`).
   of courses first. Its target comes from the course-preferences listener (`useCourseColors`, which
   the panel's spinner waits for), never a read of its own.
 - **Back goes to where the student just was.** Opening a tab or a course adds a history entry
-  (`go` in `TabContext`, `router.push`); choosing what is already open adds none.
+  (`go` in `TabContext`, `router.push`); choosing what is already open adds none. A redirect
+  replaces its own entry (`router.replace`), so Back never lands on a page that only sends the
+  student on. One that waits on a read first is dropped if the student has left
+  (`pages/dashboard.tsx`).
 - **A grade is a percentage** (founder call): no letter and no GPA, since scales differ by school
   and country.
 - **The Overview** (`OverviewTab`, `components/overview/`) is two columns on a wide panel

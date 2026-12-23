@@ -169,7 +169,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       await skipOnboarding(user.uid);
 
       dispatch({ type: "HIDE_EXIT_MODAL" });
-      router.push("/dashboard");
+      router.replace("/dashboard");
     } catch (error) {
       console.error("Error skipping onboarding:", error);
       setError("Failed to skip onboarding. Please try again.");
@@ -196,7 +196,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
         }) === "unconfirmed";
       if (userData.emailNotifications && unconfirmed) void requestConfirmLink(user);
 
-      router.push("/dashboard");
+      router.replace("/dashboard");
     } catch (error) {
       console.error("Error completing onboarding:", error);
       setError("Failed to complete onboarding. Please try again.");

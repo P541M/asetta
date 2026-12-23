@@ -11,7 +11,7 @@ const SettingsPage: PageWithLayout = () => {
 
   const handleLogout = async () => {
     await logout();
-    router.push("/login");
+    router.replace("/login");
   };
 
   // The layout shows the page only to someone signed in
