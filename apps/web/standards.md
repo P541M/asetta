@@ -1008,9 +1008,11 @@ key of the account's own (`utils/lastSemester.ts`).
   exported from `StatusSelect`; never re-derive the tint mapping.
 - **Deleting an assessment never asks first** (founder call): it is gone at once, and a notice offers
   Undo (`useUndoableDelete`, `ui/UndoNotice`), which writes the docs back as they were
-  (`restorableAssessment`). Each delete and each undo is one batch. The notice takes the focus, since
-  the row is gone, and leaves after 8 seconds, except while the pointer rests on it or the keyboard
-  brought the student there (then it waits for them, and Escape closes it).
+  (`restorableAssessment`). Each delete and each undo is one batch. A refused undo keeps what was
+  deleted and offers "Try again", stays until it works or is dismissed, and isn't lost to a later
+  delete (`hooks/deleteUndo.ts`). The notice takes the focus, since the row is gone; other notices
+  leave after 8 seconds, except while the pointer rests on them or the keyboard brought the student
+  there (then they wait for them, and Escape closes them).
 - Confirmation dialogs, where a step can't be undone (leaving onboarding, deleting a semester), are
   `common/ConfirmationModal` (recipe panel, ghost Cancel + filled confirm; `variant="danger"` maps to
   the destructive button). No decorative icons in confirmations. Deleting the account is the one
