@@ -380,7 +380,7 @@ are what make Asetta look like Asetta and not a default shadcn app:
 - **Hovering or pressing a control changes only its color** (`transition-colors`), never
   `transition-all`, which also animates size and position. What else transitions shows time, state or
   focus: the rate-limit countdown, the switch's thumb, the sidebar when it collapses or expands, the
-  chevron that opens the sidebar's courses, a text field's focus ring. A hint that shows on hover or
+  sidebar's course list and its chevron, a text field's focus ring. A hint that shows on hover or
   focus (a tooltip, the "+" on a calendar day) fades with `transition-opacity`.
 - **Changing the theme or color** cross-fades the page via the View Transitions API (skipped
   under `prefers-reduced-motion`, falls back to instant). `disableTransitionOnChange` stays ON in
@@ -676,11 +676,13 @@ key of the account's own (`utils/lastSemester.ts`).
 - **Both navigations are a `nav` of buttons** from one list (`layout/navigation.ts`), the open one
   marked `aria-current="page"`: in the sidebar a raised `bg-card` item, semibold, its icon in the app's
   color.
-- **Courses opens to list the semester's courses** in the sidebar (founder call): a chevron beside
-  Courses shows or hides them, kept in this browser (`sidebarCoursesOpen`, closed at first), and a
-  course's page opens the list. Each course has its dot and, in `text-destructive`, its overdue
-  count. On a course's page the course is the raised choice and Courses only keeps its colored icon.
-  The rail lists none; on a phone the course cards lead to each page.
+- **Courses opens to list the semester's courses** in the sidebar (founder call): hovering Courses
+  with a mouse opens the list after a short wait and moving away closes it (without saving, and
+  waiting while keyboard focus is inside the list), a chevron beside Courses keeps it open or hides
+  it in this browser (`sidebarCoursesOpen`, closed at first), and a course's page opens the list.
+  Each course has its dot and, in `text-destructive`, its overdue count. On a course's page the
+  course is the raised choice and Courses only keeps its colored icon. The rail lists none; on a
+  phone the course cards lead to each page.
 - **"Add" is the panel's primary action, not a place.** `PanelHeader` puts it in the same corner of
   every tab, except the Add tab itself.
 - **Every signed-in page uses `AppShell`**, through `DashboardLayout`, so the sidebar, the switcher and
