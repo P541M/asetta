@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 import { ChevronRight, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SemesterTabsProps } from "@/types/course";
@@ -17,6 +17,10 @@ interface SidebarProps extends NavigationProps {
   isCollapsed: boolean;
   onToggle: () => void;
 }
+
+// Short waits keep a pointer passing over Courses from opening the list, and forgive a slip off the edge
+const HOVER_OPEN_MS = 150;
+const HOVER_CLOSE_MS = 150;
 
 const itemClass = (isActive: boolean) =>
   cn(
@@ -51,21 +55,87 @@ const Sidebar = ({
   const [coursesOpen, setCoursesOpen] = useState(() =>
     getFromLocalStorage<boolean>("sidebarCoursesOpen", false),
   );
-  const toggleCourses = () => {
-    setToLocalStorage("sidebarCoursesOpen", !coursesOpen);
-    setCoursesOpen(!coursesOpen);
+  // Hover opens the list without saving it, so moving away closes it again
+  const [hoverOpen, setHoverOpen] = useState(false);
+  // Tracks a course page where the student explicitly closed the auto-opened list
+  const [dismissedFor, setDismissedFor] = useState<string | null>(null);
+  const hoverTimerRef = useRef<number | null>(null);
+  const isHoveredRef = useRef(false);
+  const coursesListRef = useRef<HTMLUListElement>(null);
+
+  const clearHoverTimer = () => {
+    if (hoverTimerRef.current !== null) {
+      window.clearTimeout(hoverTimerRef.current);
+      hoverTimerRef.current = null;
+    }
   };
-  // A course's page opens the list, so the sidebar always shows where the student is. Adjusted
-  // during render, not in an effect (react.dev, "You Might Not Need an Effect"): the guard stops a
-  // loop, and the list is open in the same paint as the page
-  const [shownFor, setShownFor] = useState<string | null>(null);
+
+  useEffect(() => clearHoverTimer, []);
+
   const activeCourse = courses.active;
-  if (activeCourse !== shownFor) {
-    setShownFor(activeCourse);
-    if (activeCourse !== null && !coursesOpen) setCoursesOpen(true);
-  }
+  // Closing the list lasts for that visit to the course's page
+  if (dismissedFor !== null && dismissedFor !== activeCourse) setDismissedFor(null);
+  // A course's page opens the list while the student is on it, closing again once they leave
+  const courseAutoOpen = activeCourse !== null && dismissedFor !== activeCourse;
+  const isKeptOpen = coursesOpen || courseAutoOpen;
+
+  const toggleCourses = () => {
+    clearHoverTimer();
+    setHoverOpen(false);
+    if (isKeptOpen) {
+      if (coursesOpen) {
+        setToLocalStorage("sidebarCoursesOpen", false);
+        setCoursesOpen(false);
+      }
+      setDismissedFor(activeCourse);
+    } else {
+      setToLocalStorage("sidebarCoursesOpen", true);
+      setCoursesOpen(true);
+      setDismissedFor(null);
+    }
+  };
   const hasList = !isCollapsed && courses.list.length > 0;
-  const listShown = hasList && coursesOpen;
+  if (!hasList && hoverOpen) {
+    setHoverOpen(false);
+  }
+  useEffect(() => {
+    if (!hasList) {
+      clearHoverTimer();
+      isHoveredRef.current = false;
+    }
+  }, [hasList]);
+  const listShown = hasList && (isKeptOpen || hoverOpen);
+
+  const handleCoursesPointerEnter = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse" || !hasList) return;
+    isHoveredRef.current = true;
+    clearHoverTimer();
+    if (hoverOpen) return;
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      setHoverOpen(true);
+    }, HOVER_OPEN_MS);
+  };
+
+  const handleCoursesPointerLeave = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    isHoveredRef.current = false;
+    clearHoverTimer();
+    if (!hoverOpen) return;
+    if (coursesListRef.current?.contains(document.activeElement)) return;
+    hoverTimerRef.current = window.setTimeout(() => {
+      hoverTimerRef.current = null;
+      setHoverOpen(false);
+    }, HOVER_CLOSE_MS);
+  };
+
+  const handleCoursesListBlur = (e: FocusEvent<HTMLUListElement>) => {
+    if (!hoverOpen || isHoveredRef.current) return;
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      clearHoverTimer();
+      setHoverOpen(false);
+    }
+  };
 
   return (
     // z-30: the rail's labels reach over the page
@@ -111,7 +181,11 @@ const Sidebar = ({
             const isParent = isCourses && listShown && activeCourse !== null;
             const isActive = activeTab === id && !isParent;
             return (
-              <div key={id}>
+              <div
+                key={id}
+                onPointerEnter={isCourses ? handleCoursesPointerEnter : undefined}
+                onPointerLeave={isCourses ? handleCoursesPointerLeave : undefined}
+              >
                 <div className="relative">
                   <button
                     type="button"
@@ -150,54 +224,75 @@ const Sidebar = ({
                     <button
                       type="button"
                       onClick={toggleCourses}
-                      aria-expanded={coursesOpen}
+                      aria-expanded={listShown}
                       aria-controls="sidebar-courses"
                       className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-control text-muted-foreground outline-hidden transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <ChevronRight
-                        className={cn("size-4 transition-transform", coursesOpen && "rotate-90")}
+                        className={cn("size-4 transition-transform", listShown && "rotate-90")}
                         aria-hidden
                       />
                       <span className="sr-only">
-                        {coursesOpen ? "Hide courses" : "Show courses"}
+                        {isKeptOpen
+                          ? "Hide courses"
+                          : hoverOpen
+                            ? "Keep courses open"
+                            : "Show courses"}
                       </span>
                     </button>
                   )}
                 </div>
 
-                {isCourses && listShown && (
-                  <ul
-                    id="sidebar-courses"
-                    aria-label="Courses"
-                    className="mt-1 flex flex-col gap-0.5"
+                {isCourses && hasList && (
+                  <div
+                    inert={!listShown}
+                    className={cn(
+                      "grid motion-safe:transition-[grid-template-rows,opacity] motion-safe:duration-200 motion-safe:ease-out",
+                      listShown
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "pointer-events-none grid-rows-[0fr] opacity-0",
+                    )}
                   >
-                    {courses.list.map((course) => {
-                      const isCurrent = activeCourse === course.name;
-                      return (
-                        <li key={course.name}>
-                          <button
-                            type="button"
-                            aria-current={isCurrent ? "page" : undefined}
-                            onClick={() => courses.onSelect(course.name)}
-                            // Its dot sits under the label above it
-                            className={cn(
-                              "flex h-9 w-full items-center gap-2.5 overflow-hidden rounded-control pr-3 pl-[2.625rem] whitespace-nowrap text-body",
-                              itemClass(isCurrent),
-                            )}
-                          >
-                            <CourseColorDot color={course.color} />
-                            <span className="min-w-0 flex-1 truncate text-left">{course.name}</span>
-                            {course.overdue > 0 && (
-                              <span className="text-meta font-semibold tabular-nums text-destructive">
-                                {course.overdue}
-                                <span className="sr-only"> overdue</span>
-                              </span>
-                            )}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                    {/* -mx-0.5 px-0.5 and pb-0.5 keep 2px focus rings whole inside overflow-hidden */}
+                    <div className="-mx-0.5 min-h-0 overflow-hidden px-0.5">
+                      <ul
+                        ref={coursesListRef}
+                        id="sidebar-courses"
+                        aria-label="Courses"
+                        onBlur={handleCoursesListBlur}
+                        className="flex flex-col gap-0.5 pt-1 pb-0.5"
+                      >
+                        {courses.list.map((course) => {
+                          const isCurrent = activeCourse === course.name;
+                          return (
+                            <li key={course.name}>
+                              <button
+                                type="button"
+                                aria-current={isCurrent ? "page" : undefined}
+                                onClick={() => courses.onSelect(course.name)}
+                                // Its dot sits under the label above it
+                                className={cn(
+                                  "flex h-9 w-full items-center gap-2.5 overflow-hidden rounded-control pr-3 pl-[2.625rem] whitespace-nowrap text-body",
+                                  itemClass(isCurrent),
+                                )}
+                              >
+                                <CourseColorDot color={course.color} />
+                                <span className="min-w-0 flex-1 truncate text-left">
+                                  {course.name}
+                                </span>
+                                {course.overdue > 0 && (
+                                  <span className="text-meta font-semibold tabular-nums text-destructive">
+                                    {course.overdue}
+                                    <span className="sr-only"> overdue</span>
+                                  </span>
+                                )}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  </div>
                 )}
               </div>
             );
