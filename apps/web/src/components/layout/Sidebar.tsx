@@ -80,7 +80,7 @@ const Sidebar = ({
         >
           <div
             className={cn(
-              "w-full motion-safe:transition-[transform,padding] motion-safe:duration-200 motion-safe:ease-out",
+              "w-full motion-safe:transition-[translate,padding] motion-safe:duration-200 motion-safe:ease-out",
               isCollapsed ? "translate-y-11 pr-0" : "translate-y-0 pr-11",
             )}
           >
@@ -169,7 +169,7 @@ const Sidebar = ({
                   <ul
                     id="sidebar-courses"
                     aria-label="Courses"
-                    className="mt-1 flex flex-col gap-0.5 overflow-hidden"
+                    className="mt-1 flex flex-col gap-0.5"
                   >
                     {courses.list.map((course) => {
                       const isCurrent = activeCourse === course.name;
@@ -181,7 +181,7 @@ const Sidebar = ({
                             onClick={() => courses.onSelect(course.name)}
                             // Its dot sits under the label above it
                             className={cn(
-                              "flex h-9 w-full items-center gap-2.5 rounded-control pr-3 pl-[2.625rem] whitespace-nowrap text-body",
+                              "flex h-9 w-full items-center gap-2.5 overflow-hidden rounded-control pr-3 pl-[2.625rem] whitespace-nowrap text-body",
                               itemClass(isCurrent),
                             )}
                           >
