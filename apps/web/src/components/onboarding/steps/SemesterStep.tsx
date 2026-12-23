@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
-import { createSemester } from "../../../hooks/semesterWrites";
+import { saveOnboardingSemester } from "../../../hooks/semesterWrites";
 import { StepNavigation } from "../ui/StepNavigation";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
@@ -11,7 +11,7 @@ export function SemesterStep() {
   const firstName = (profile.displayName || user?.displayName || "").trim().split(/\s+/)[0];
   const { state, updateSemesterData, setCreatedSemesterId, setError, nextStep } = useOnboarding();
   const [name, setName] = useState(state.semesterData.name);
-  const [isCreating, setIsCreating] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleNameChange = (value: string) => {
     setName(value);
@@ -19,28 +19,34 @@ export function SemesterStep() {
     if (state.error) setError(null);
   };
 
-  const handleCreate = async () => {
+  const handleSave = async () => {
     const semesterName = name.trim();
     if (!user || !semesterName) return;
 
+    setIsSaving(true);
+    setError(null);
     try {
-      setIsCreating(true);
-      setError(null);
-
-      const id = await createSemester(user.uid, semesterName);
+      const id = await saveOnboardingSemester(
+        user.uid,
+        semesterName,
+        state.createdSemesterId,
+        state.semesterData.savedName,
+      );
       if (id === null) {
         setError(`Semester "${semesterName}" already exists. Please choose a different name.`);
-        setIsCreating(false);
         return;
       }
 
       setCreatedSemesterId(id);
-      setIsCreating(false);
+      updateSemesterData({ name: semesterName, savedName: semesterName });
       nextStep();
     } catch (error) {
-      console.error("Error creating semester:", error);
-      setError("Failed to create semester. Please try again.");
-      setIsCreating(false);
+      console.error("Error saving semester:", error);
+      setError(
+        `Failed to ${state.createdSemesterId ? "rename" : "create"} semester. Please try again.`,
+      );
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -64,6 +70,7 @@ export function SemesterStep() {
             value={name}
             onChange={(e) => handleNameChange(e.target.value)}
             placeholder="Fall 2026"
+            disabled={isSaving}
             required
           />
         </div>
@@ -72,8 +79,8 @@ export function SemesterStep() {
       <StepNavigation
         canGoNext={canContinue}
         nextLabel={state.createdSemesterId ? "Continue" : "Create semester"}
-        onNext={state.createdSemesterId ? undefined : handleCreate}
-        isLoading={isCreating}
+        onNext={handleSave}
+        isLoading={isSaving}
       />
     </div>
   );

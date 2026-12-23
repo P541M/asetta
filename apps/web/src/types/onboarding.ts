@@ -8,7 +8,10 @@ export interface OnboardingUserData {
 }
 
 export interface OnboardingSemesterData {
+  /** What is in the field, saved or not. */
   name: string;
+  /** The created semester's name as last saved. */
+  savedName?: string;
 }
 
 export interface OnboardingState {
