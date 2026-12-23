@@ -9,10 +9,13 @@ the Windows dev machine. Planned changes live in the
 
 | Project          | App            | Domain          | Config                                             |
 | ---------------- | -------------- | --------------- | -------------------------------------------------- |
-| `asetta`         | `apps/web`     | `asetta.me`     | `apps/web/vercel.json` (schedule, cron, functions) |
-| `asetta-landing` | `apps/landing` | `www.asetta.me` | none (Next.js defaults)                            |
+| `asetta`         | `apps/web`     | `app.asetta.me` | `apps/web/vercel.json` (schedule, cron, functions) |
+| `asetta-landing` | `apps/landing` | `asetta.me`     | none (Next.js defaults)                            |
 
 - Both projects are on the Hobby plan, Node 22.x, framework Next.js.
+- `www.asetta.me` is on `asetta-landing` too and redirects to `asetta.me` through its domain
+  setting, not code, so it works whichever deployment is live. Never point `asetta.me` at a landing
+  deployment whose `APP_URL` is `https://asetta.me`: its `/login` would redirect to itself.
 - A push to `main` deploys both to production; every other branch gets preview deployments.
 - Vercel Authentication is on for previews and the generated `*.vercel.app` URLs: opening a
   preview needs a Vercel login. The custom domains are public.
@@ -20,7 +23,9 @@ the Windows dev machine. Planned changes live in the
   build time: only a `production` build sends `/` to the marketing site (308). A preview, and
   `npm run dev:web`, send `/` to `/login` (307). `NODE_ENV` can't tell them apart: Vercel builds
   previews with `NODE_ENV=production`. The landing's Login and Get started links always point at
-  production (`APP_URL` in `apps/landing/src/lib/site.ts`), previews included.
+  production (`APP_URL` in `apps/landing/src/lib/site.ts`), previews included. If
+  `asetta.me` points at the platform, `/` and the legal paths go to `www.asetta.me` (307), not to
+  themselves. Turn off the `www` redirect before moving that domain back, or the two loop.
 - Hobby limits that shape the code: runtime logs are kept for 1 hour. A cron job (`crons`) runs at
   most once a day and fires anywhere within its scheduled hour. A schedule (`schedules`, Vercel's
   replacement for cron jobs, in beta) runs at most every 15 minutes and starts up to 15 minutes
@@ -222,7 +227,7 @@ secret out of Preview too.
 | `EMAIL_USER`                               | `lib/email.ts`                              | The Gmail account that sends reminders and welcome emails.                                  |
 | `EMAIL_APP_PASSWORD`                       | `lib/email.ts`                              | A Gmail app password, not the account password.                                             |
 | `CRON_SECRET`                              | `pages/api/cron/notifications.ts`           | See "Reminder cron". The repo's Actions secret `CRON_SECRET` holds the same value.          |
-| `NEXT_PUBLIC_APP_URL`                      | `lib/emailTemplates.ts`, `pages/api/notification-email/verify.ts` | Links and the logo in emails, the confirm link included. Defaults to `https://asetta.me`. |
+| `NEXT_PUBLIC_APP_URL`                      | `lib/emailTemplates.ts`, `pages/api/notification-email/verify.ts` | Links and the logo in emails, the confirm link included. Defaults to `https://app.asetta.me`. Built into the deployment, so a change needs a redeploy. |
 
 **`apps/landing`** (Vercel project `asetta-landing`):
 
@@ -498,8 +503,8 @@ The latest numbers to compare a change against. Update the ones a change moves.
   `/dashboard/[semester]/*` 390.0 (the Overview's route included), `/settings` 397.9,
   `/onboarding` 384.1. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-22): 63 suites, 1,547 tests in each of the two time zones (3,094 in all). The rules
-  suite has 48 cases.
+- **Tests** (2026-12-23): 64 suites, 1,566 tests in each of the two time zones (3,132 in all) in
+  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 48 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8

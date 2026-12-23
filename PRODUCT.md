@@ -44,13 +44,13 @@ site sells it; the platform is a daily tool students open many times a term.
 
 ## Capabilities and Constraints
 
-- Platform (`apps/web`, asetta.me): sign up and sign in (email and password, Google), onboarding,
+- Platform (`apps/web`, app.asetta.me): sign up and sign in (email and password, Google), onboarding,
   semesters, upload and extraction (up to 20 outlines a day per account), assessments (status:
   Not started, In progress, Submitted, Missed), courses with a color each, a calendar with ICS
   export, a grade calculator with a target grade, rich-text notes per assessment, email
   reminders, Settings, a light, dark or system theme in one of eight colors, and deleting the
   account from Settings.
-- Marketing site (`apps/landing`, www.asetta.me): home, features, a free final grade calculator,
+- Marketing site (`apps/landing`, asetta.me): home, features, a free final grade calculator,
   FAQ, about, contact, privacy and terms; every sign-up and login goes to the platform. Light
   theme only.
 - Open source under AGPL-3.0; the name, logo and icons are reserved (`README.md`, "License").

@@ -11,7 +11,7 @@ Say what the problem is, how to reproduce it, and what someone could do with it.
 
 ## What's covered
 
-The live apps, asetta.me and www.asetta.me, and the code on `main`. There are no older supported versions.
+The live apps, app.asetta.me and asetta.me, and the code on `main`. There are no older supported versions.
 
 ## Testing
 

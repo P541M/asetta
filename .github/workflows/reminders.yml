@@ -42,7 +42,7 @@ jobs:
           status=$(curl --silent --show-error --output /dev/null --write-out "%{http_code}" \
             --max-time 330 --retry 2 --retry-delay 30 --retry-max-time 900 \
             --header "Authorization: Bearer $CRON_SECRET" \
-            https://asetta.me/api/cron/notifications) || status="none (curl exit $?)"
+            https://app.asetta.me/api/cron/notifications) || status="none (curl exit $?)"
           echo "Reminder endpoint answered HTTP $status"
           if [ "$status" != "200" ]; then
             echo "::error::The reminder endpoint answered HTTP $status (cronRuns/<UTC date> in Firestore has the run)."

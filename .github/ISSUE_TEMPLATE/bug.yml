@@ -23,8 +23,8 @@ body:
     attributes:
       label: Where?
       options:
-        - The platform (asetta.me)
-        - The marketing site (www.asetta.me)
+        - The platform (app.asetta.me)
+        - The marketing site (asetta.me)
         - Running it locally
     validations:
       required: true

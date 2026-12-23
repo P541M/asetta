@@ -1,4 +1,4 @@
-import { LINKEDIN_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./site";
+import { APP_URL, LINKEDIN_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "./site";
 import type { Faq } from "./faq";
 
 // Schema.org descriptions of the site for search engines. They state only what is true of
@@ -27,7 +27,7 @@ export const application = {
   "@context": "https://schema.org",
   "@type": "WebApplication",
   name: SITE_NAME,
-  url: "https://asetta.me",
+  url: APP_URL,
   description: SITE_DESCRIPTION,
   applicationCategory: "EducationalApplication",
   operatingSystem: "Any (web browser)",

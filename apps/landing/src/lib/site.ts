@@ -1,8 +1,8 @@
 // Single source of truth for site-wide URLs, navigation, and metadata.
 
 /** The marketing site's own address: canonical URLs, the sitemap and structured data use it. */
-export const SITE_URL = "https://www.asetta.me";
-export const APP_URL = "https://asetta.me";
+export const SITE_URL = "https://asetta.me";
+export const APP_URL = "https://app.asetta.me";
 export const REGISTER_URL = `${APP_URL}/register`;
 export const LOGIN_URL = `${APP_URL}/login`;
 

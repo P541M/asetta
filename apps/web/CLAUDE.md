@@ -1,4 +1,4 @@
-# apps/web: the Asetta platform (asetta.me)
+# apps/web: the Asetta platform (app.asetta.me)
 
 Students upload course outlines, Gemini extracts the assessments, and they track due dates, grades and notes per semester. Next.js 16 (Pages Router), React 19, TypeScript strict, Tailwind v4 + shadcn/ui, Firebase Auth + Firestore, firebase-admin on the server, Nodemailer over Gmail.
 

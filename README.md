@@ -4,7 +4,7 @@
 
 Asetta is a free planner for university and college students. Upload your course outlines and it lists what's due, tracks your grades, and works out what you need on the rest of each course.
 
-[Website](https://www.asetta.me) · [Try Asetta](https://asetta.me/register)
+[Website](https://asetta.me) · [Try Asetta](https://app.asetta.me/register)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/landing/public/images/product/overview-dark.png">
