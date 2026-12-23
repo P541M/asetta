@@ -542,8 +542,9 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     const semesterId = await seedSemester(uid);
     const id = await seedAssessment(uid, semesterId);
     const ref = assessmentRef(db, uid, semesterId, id);
-    await updateDoc(ref, { mark: 85.5, weight: 20, status: "Submitted" });
-    await updateDoc(ref, { mark: null, weight: 20, status: "Submitted" });
+    await updateDoc(ref, { mark: 85.5, status: "Submitted" });
+    await updateDoc(ref, { mark: null });
+    await updateDoc(ref, { weight: 20 });
   });
 
   it("allows deleting one and several (handleDeleteAssessment, handleConfirmBulkDelete)", async () => {

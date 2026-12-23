@@ -1,5 +1,5 @@
 import { Check, CircleAlert, Loader2 } from "lucide-react";
-import type { AutoSaveStatus } from "../../hooks/useAssessmentAutoSave";
+import type { AutoSaveStatus } from "../../hooks/assessmentSaveQueue";
 
 /** What an auto-save is doing. Feedback motion only: it answers a save the student triggered. */
 const SaveStatus = ({ status }: { status: AutoSaveStatus }) => (
