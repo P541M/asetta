@@ -399,16 +399,11 @@ the captures when the platform's screens change. They come from the dev build on
   the numbers under "Baseline".
 - Fix with `npm audit fix`, never `--force`. A major upgrade is its own pull request,
   smoke-tested ([#74](https://github.com/P541M/asetta/issues/74) lists the ones to do).
-- Every high that stays gets a written reason here. Today's:
-  - `postcss` 8.4.31, which web's Next 15 pins exactly (GHSA-r28c-9q8g-f849, GHSA-6g55-p6wh-862q).
-    Both read files through a `sourceMappingURL` in the CSS being compiled, and a build compiles only
-    our own CSS. Clears with Next 16.
-  - The lower alerts still open are on `postcss` as well and clear with it.
+- Every high that stays gets a written reason here. Today there are none.
 - Dependabot's list is `gh api "repos/P541M/asetta/dependabot/alerts?per_page=100"`. It counts each
   advisory once per manifest, so its total is higher than npm's; an alert closes when the fixed
   lockfile reaches `main`.
-- CI has no audit step yet: it would fail until `postcss` is gone
-  ([#74](https://github.com/P541M/asetta/issues/74)).
+- CI has no audit step yet ([#74](https://github.com/P541M/asetta/issues/74)).
 
 **npm workspaces (npm 10.9):**
 
@@ -447,17 +442,16 @@ the captures when the platform's screens change. They come from the dev build on
 - Deleting a nested package folder by hand can leave a stale shim in `node_modules/.bin`
   (for example `apps/landing/node_modules/.bin/next` failing with "Cannot find module"). Delete
   the shim too. A fresh `npm ci` never has it.
-- Hoisting is not stable across upgrades: today the landing's `next` and `postcss` sit at the
-  root and web's `next` is nested in `apps/web/node_modules`. Both apps must share one
-  `react`/`react-dom` (and `@types/react`) version, because hoisted packages resolve React from
-  the root.
+- Hoisting is not stable across upgrades: today both apps' `next`, `eslint-config-next` and
+  `postcss` sit at the root. Both apps must share one `react`/`react-dom` (and `@types/react`)
+  version, because hoisted packages resolve React from the root.
 
 **Pins to know** (the upgrades that would lift some of them are in [#74](https://github.com/P541M/asetta/issues/74)):
 
 - `@tiptap/*` packages require each other at the exact version. Move them together.
-- Web `next` and `eslint-config-next` are exact pins (`15.5.31`). Move them together.
-- The landing's `next`, `eslint-config-next` and `@next/third-parties` are `^16.5.3`. Move them
-  together. Next 16.4.0 and 16.4.1 break Pages Router dev under Turbopack (vercel/next.js#99789).
+- Both apps' `next` and `eslint-config-next`, and the landing's `@next/third-parties`, are `^16.5.3`.
+  Move them together. Next 16.4.0 and 16.4.1 break Pages Router dev under Turbopack
+  (vercel/next.js#99789).
 - The root `package.json` overrides `jose` to `^5`. `jwks-rsa` 4 (under firebase-admin) asks for
   jose 6, which is ESM only and loads through Node's `require(esm)`. Where that is off, every route
   that uses `firebase-admin/auth` crashes at module load (`ERR_REQUIRE_ESM`), as the upload route
@@ -477,28 +471,24 @@ the captures when the platform's screens change. They come from the dev build on
   above web's 20.17. Revisit with web's `@types/node` move.
 - Both apps' `vitest` is `^4.1.12`, not 5: Vitest 5 declares `@types/node` `^22 || >=24` as a peer
   and web is on `^20`. Move them together.
-- `next lint` is deprecated in Next 15.5 and removed in 16; the codemod to the ESLint CLI is part
-  of web's Next 16 move. The landing already lints with `eslint .`.
 - Next 16's `next dev` writes an `AGENTS.md` into the app unless `next.config.ts` sets both
   `agentRules: false` and, since 16.5, `experimental.agentUpgrade: false` (which also stops a dev
-  server or build that an agent runs from halting on an upgrade notice). The landing sets both;
-  web needs the same after its Next 16 move. The repo's agent rules are the root `CLAUDE.md`,
-  with a root `AGENTS.md` pointing there.
+  server or build that an agent runs from halting on an upgrade notice). Both apps set both. The
+  repo's agent rules are the root `CLAUDE.md`, with a root `AGENTS.md` pointing there.
 
 ## Baseline
 
 The latest numbers to compare a change against. Update the ones a change moves.
 
-- **Page sizes** (`npm run build`, `apps/web`, Next 15.5.31, 2026-12-22): First Load JS shared by every
-  page 161 kB; `/login` 171 kB, `/register` 172, `/reset-password` 170, `/confirm-email` 167, `/404`
-  162, `/dashboard` 150, `/dashboard/*` and `/dashboard/[semester]/*` 353 (the Overview's route
-  included), `/settings` 361, `/onboarding` 347. A dashboard fetches the other tabs after first paint
-  and the semester drag list when its menu opens.
+- **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-22): First Load JS shared by
+  every page 156.5 kB; `/login` 181.2 kB, `/register` 181.4, `/reset-password` 180.0,
+  `/confirm-email` 177.6, `/404` 171.9, `/dashboard` 160.3, `/dashboard/*` and
+  `/dashboard/[semester]/*` 390.0 (the Overview's route included), `/settings` 397.9,
+  `/onboarding` 384.1. A dashboard fetches the other tabs after first paint and the semester drag
+  list when its menu opens.
 - **Tests** (2026-12-22): 57 suites, 1,407 tests in each of the two time zones (2,814 in all). The rules
   suite has 48 cases.
-- **`npm audit --omit=dev`** (2026-12-22): 2 vulnerabilities (1 high, 1 moderate), and the same 2 with
-  dev dependencies. Dependabot: 4 open alerts (2 high, 2 medium) once this lockfile merges.
-  "Dependencies and `npm audit`" says why each stays.
+- **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8
   seconds. Four real outlines with real Gemini took 39 seconds. One file may take 70 seconds at most
   (`lib/upload/gemini.ts`), so ten take 280 at worst, and the route is stopped at 300.
@@ -513,12 +503,12 @@ The latest numbers to compare a change against. Update the ones a change moves.
 
 ## The Windows dev machine
 
-- **One dev server per folder.** A second `next dev` or a `next build` in `apps/web` writes to the same
-  `.next` as the one already running, which then fails with "Firebase App named '[DEFAULT]' already
-  exists" until it is restarted. Check ports 3000 and 3001 first. If the founder's server is up, test
-  from a copy: mirror `apps/web` to `apps/web-check` without `.next`, `.env.local` and its own
-  `package.json` (a second workspace with that name breaks npm), keep `node_modules` whole, and run
-  `node node_modules/next/dist/bin/next dev --turbopack -p 3010` there. Delete the folder afterwards.
+- **One dev server per folder.** `next dev` writes to `.next/dev` and `next build` writes to `.next`,
+  and Next refuses a second dev server in the same folder. Check ports 3000 and 3001 first. If the
+  founder's server is up, test from a copy: mirror `apps/web` to `apps/web-check` without `.next`,
+  `.env.local` and its own `package.json` (a second workspace with that name breaks npm), keep
+  `node_modules` whole, and run `node ../../node_modules/next/dist/bin/next dev -p 3010` there.
+  Delete the folder afterwards.
 
 - **Stop every dev server before any `npm install`, `node_modules` operation or build.** File
   locks cause EPERM failures. Check with `Get-Process node`, and tell a dev server from the
@@ -535,7 +525,9 @@ The latest numbers to compare a change against. Update the ones a change moves.
   LF even though this machine has `core.autocrlf=true`, so `npm run format:check` passes locally
   as it does on CI. It also lists the binary types (images, fonts, video, PDF); give any new
   binary type a `binary` line there.
-- Next 16 keeps a versioned Turbopack dev cache in `apps/landing/.next/dev`; deleting it is safe.
+- Next 16 keeps a versioned Turbopack dev cache in both apps' `.next/dev`; deleting it is safe.
+- Next 16 blocks dev assets for hosts other than `localhost` unless `allowedDevOrigins` in
+  `next.config.ts` lists them.
 - Node and npm (2026-12-19): the machine runs Node 22.23 and npm 10.9 through nvm4w, the version
   `engines` and CI use, and Java 22 for the emulators.
 - **Turbopack can keep serving an old stylesheet** after a large change to `globals.css`: classes

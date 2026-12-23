@@ -6,7 +6,7 @@ Asetta monorepo (npm workspaces). Two independent Next.js apps, each deployed as
 
 | Path            | App                                | Domain        | Rules                                                         |
 | --------------- | ---------------------------------- | ------------- | ------------------------------------------------------------- |
-| `apps/web`      | Platform (Next.js 15, Firebase)    | asetta.me     | `apps/web/CLAUDE.md` and `apps/web/standards.md` (required)   |
+| `apps/web`      | Platform (Next.js 16, Firebase)    | asetta.me     | `apps/web/CLAUDE.md` and `apps/web/standards.md` (required)   |
 | `apps/landing`  | Marketing site (Next.js 16)        | www.asetta.me | `apps/landing/CLAUDE.md`                                      |
 
 The platform moves to `app.asetta.me` and the marketing site to `asetta.me` ([the plan](https://github.com/P541M/asetta/issues/77)); until that ships, the domains above are live.
@@ -59,7 +59,7 @@ npm test               # Vitest unit tests, both apps
 npm run test:rules     # Firestore rules suite on the emulator (Java; see docs/ops.md)
 ```
 
-Add a dependency to one app with `npm install <pkg> -w apps/web` (or `-w apps/landing`); run an app's own script with `npm run <script> -w apps/web` (for example `npm run format -w apps/web` to write Prettier fixes). Each app pins its own `next` and `eslint-config-next`. Both apps must share one `react`/`react-dom` version, because hoisted packages resolve React from the root. npm's workspace flags have traps; read `docs/ops.md` before updating dependencies.
+Add a dependency to one app with `npm install <pkg> -w apps/web` (or `-w apps/landing`); run an app's own script with `npm run <script> -w apps/web` (for example `npm run format -w apps/web` to write Prettier fixes). Both apps use the same `next` and `eslint-config-next` range; move them together. Both apps must share one `react`/`react-dom` version, because hoisted packages resolve React from the root. npm's workspace flags have traps; read `docs/ops.md` before updating dependencies.
 
 ## Verification loop
 
