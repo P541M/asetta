@@ -507,7 +507,7 @@ The latest numbers to compare a change against. Update the ones a change moves.
   `/dashboard/[semester]/*` 390.2 (the Overview's route included), `/settings` 398.1,
   `/onboarding` 384.2. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-23): 67 suites, 1,637 tests in each of the two time zones (3,274 in all) in
+- **Tests** (2026-12-23): 67 suites, 1,641 tests in each of the two time zones (3,282 in all) in
   `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 50 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.
