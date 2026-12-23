@@ -87,7 +87,8 @@ function isAppPath(path: string | null): path is string {
  * Where sign-in and sign-up go once the user doc is in: onboarding for an account that hasn't
  * finished it, the requested app path for a finished account, or the dashboard without one. A
  * doc that couldn't be read has no status and goes to the dashboard too, which shows the error
- * screen: never to onboarding over an account it can't read.
+ * screen: never to onboarding over an account it can't read. A request for onboarding itself is
+ * ignored: only the account's status opens it, or a finished account would set up again.
  */
 export function pathAfterAuth(
   onboardingStatus: OnboardingStatus | null,
@@ -97,7 +98,8 @@ export function pathAfterAuth(
     return "/onboarding";
   }
 
-  return isAppPath(requestedPath) ? requestedPath : "/dashboard";
+  const asksForOnboarding = requestedPath?.split(/[?#]/)[0] === "/onboarding";
+  return isAppPath(requestedPath) && !asksForOnboarding ? requestedPath : "/dashboard";
 }
 
 /** Display preferences from the user doc's data, defaulting each one that isn't set. */

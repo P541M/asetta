@@ -113,6 +113,9 @@ describe("pathAfterAuth", () => {
 
   it("sends an account that hasn't finished onboarding to onboarding", () => {
     expect(pathAfterAuth(onboardingStatusFromUserDoc(undefined))).toBe("/onboarding");
+    expect(pathAfterAuth(onboardingStatusFromUserDoc(undefined), "/onboarding")).toBe(
+      "/onboarding",
+    );
     expect(
       pathAfterAuth(onboardingStatusFromUserDoc({ institution: "" }), "/settings#reminders"),
     ).toBe("/onboarding");
@@ -124,8 +127,18 @@ describe("pathAfterAuth", () => {
     );
   });
 
+  it.each(["/onboarding", "/onboarding?from=bookmark"])(
+    "sends a finished account that asked for %j to the dashboard",
+    (path) => {
+      expect(
+        pathAfterAuth(onboardingStatusFromUserDoc({ hasCompletedOnboarding: true }), path),
+      ).toBe("/dashboard");
+    },
+  );
+
   it("sends a user doc that couldn't be read to the dashboard, never to onboarding", () => {
     expect(pathAfterAuth(null)).toBe("/dashboard");
+    expect(pathAfterAuth(null, "/onboarding")).toBe("/dashboard");
   });
 });
 
