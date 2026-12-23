@@ -3,11 +3,12 @@ import { cn } from "@/lib/utils";
 import { MAX_YEAR, MIN_YEAR } from "../../lib/upload/normalize";
 import type { EditErrors, EditValues } from "../../utils/assessmentEdit";
 import StatusSelect from "../tables/assessments/StatusSelect";
+import { Checkbox } from "../ui/checkbox";
 import CourseCombobox from "../ui/CourseCombobox";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 
-type TextField = Exclude<keyof EditValues, "status">;
+type TextField = Exclude<keyof EditValues, "status" | "isBonus">;
 
 interface FieldProps {
   label: string;
@@ -63,6 +64,7 @@ const AssessmentFields = ({
   autoFocus = false,
 }: AssessmentFieldsProps) => {
   const showWeight = !hidden.includes("weight");
+  const bonusId = fieldId(idPrefix, "isBonus");
 
   const field = (name: TextField) => ({
     id: fieldId(idPrefix, name),
@@ -77,90 +79,112 @@ const AssessmentFields = ({
   });
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 list-sm:grid-cols-2 list-md:grid-cols-12 list-xl:flex">
-      <Field
-        label="Name"
-        htmlFor={fieldId(idPrefix, "assignmentName")}
-        error={errors.assignmentName}
-        className="list-sm:col-span-2 list-md:col-span-7 list-xl:flex-[1.6]"
-      >
-        <Input
-          {...input("assignmentName")}
-          type="text"
-          autoFocus={autoFocus}
-          placeholder={isNew ? "Midterm exam" : undefined}
-        />
-      </Field>
-      <Field
-        label="Course"
-        htmlFor={fieldId(idPrefix, "courseName")}
-        error={errors.courseName}
-        className="list-sm:col-span-2 list-md:col-span-5 list-xl:flex-1"
-      >
-        <CourseCombobox
-          {...field("courseName")}
-          onValueChange={(courseName) => onChange({ courseName })}
-          courses={courses}
-          courseColors={courseColors}
-          placeholder={
-            isNew ? (courses.length > 0 ? "Choose or type a course" : "CIS 3760") : undefined
-          }
-        />
-      </Field>
-      {!hidden.includes("dueDate") && (
+    <div className="space-y-4">
+      <div className="grid grid-cols-1 items-start gap-4 list-sm:grid-cols-2 list-md:grid-cols-12 list-xl:flex">
         <Field
-          label="Due date"
-          htmlFor={fieldId(idPrefix, "dueDate")}
-          error={errors.dueDate}
+          label="Name"
+          htmlFor={fieldId(idPrefix, "assignmentName")}
+          error={errors.assignmentName}
+          className="list-sm:col-span-2 list-md:col-span-7 list-xl:flex-[1.6]"
+        >
+          <Input
+            {...input("assignmentName")}
+            type="text"
+            autoFocus={autoFocus}
+            placeholder={isNew ? "Midterm exam" : undefined}
+          />
+        </Field>
+        <Field
+          label="Course"
+          htmlFor={fieldId(idPrefix, "courseName")}
+          error={errors.courseName}
+          className="list-sm:col-span-2 list-md:col-span-5 list-xl:flex-1"
+        >
+          <CourseCombobox
+            {...field("courseName")}
+            onValueChange={(courseName) => onChange({ courseName })}
+            courses={courses}
+            courseColors={courseColors}
+            placeholder={
+              isNew ? (courses.length > 0 ? "Choose or type a course" : "CIS 3760") : undefined
+            }
+          />
+        </Field>
+        {!hidden.includes("dueDate") && (
+          <Field
+            label="Due date"
+            htmlFor={fieldId(idPrefix, "dueDate")}
+            error={errors.dueDate}
+            className={cn(
+              "list-sm:col-span-2 list-xl:w-40",
+              showWeight ? "list-md:col-span-3" : "list-md:col-span-4",
+            )}
+          >
+            <Input
+              {...input("dueDate")}
+              type="date"
+              min={`${MIN_YEAR}-01-01`}
+              max={`${MAX_YEAR}-12-31`}
+            />
+          </Field>
+        )}
+        <Field
+          label="Due time"
+          htmlFor={fieldId(idPrefix, "dueTime")}
+          error={errors.dueTime}
           className={cn(
-            "list-sm:col-span-2 list-xl:w-40",
-            showWeight ? "list-md:col-span-3" : "list-md:col-span-4",
+            "list-xl:w-36",
+            showWeight ? "list-md:col-span-3" : "list-sm:col-span-2 list-md:col-span-4",
           )}
         >
-          <Input
-            {...input("dueDate")}
-            type="date"
-            min={`${MIN_YEAR}-01-01`}
-            max={`${MAX_YEAR}-12-31`}
-          />
+          <Input {...input("dueTime")} type="time" />
         </Field>
-      )}
-      <Field
-        label="Due time"
-        htmlFor={fieldId(idPrefix, "dueTime")}
-        error={errors.dueTime}
-        className={cn(
-          "list-xl:w-36",
-          showWeight ? "list-md:col-span-3" : "list-sm:col-span-2 list-md:col-span-4",
+        {showWeight && (
+          <Field
+            label="Weight (%)"
+            htmlFor={fieldId(idPrefix, "weight")}
+            error={errors.weight}
+            className="list-md:col-span-2 list-xl:w-28"
+          >
+            <Input
+              {...input("weight")}
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              placeholder={isNew ? "Optional" : undefined}
+            />
+          </Field>
         )}
-      >
-        <Input {...input("dueTime")} type="time" />
-      </Field>
-      {showWeight && (
-        <Field
-          label="Weight (%)"
-          htmlFor={fieldId(idPrefix, "weight")}
-          error={errors.weight}
-          className="list-md:col-span-2 list-xl:w-28"
-        >
-          <Input
-            {...input("weight")}
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder={isNew ? "Optional" : undefined}
-          />
-        </Field>
-      )}
-      {!hidden.includes("status") && (
-        <Field label="Status" className="list-sm:col-span-2 list-md:col-span-4 list-xl:w-44">
-          <StatusSelect
-            value={values.status}
-            onChange={(status) => onChange({ status })}
-            className="w-full"
-          />
-        </Field>
-      )}
+        {!hidden.includes("status") && (
+          <Field label="Status" className="list-sm:col-span-2 list-md:col-span-4 list-xl:w-44">
+            <StatusSelect
+              value={values.status}
+              onChange={(status) => onChange({ status })}
+              className="w-full"
+            />
+          </Field>
+        )}
+      </div>
+      <Label htmlFor={bonusId} className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
+        <Checkbox
+          id={bonusId}
+          checked={values.isBonus}
+          onCheckedChange={(checked) => onChange({ isBonus: checked === true })}
+          aria-labelledby={`${bonusId}-label`}
+          aria-describedby={`${bonusId}-hint`}
+        />
+        <span>
+          <span id={`${bonusId}-label`} className="block">
+            Bonus
+          </span>
+          <span
+            id={`${bonusId}-hint`}
+            className="block text-meta font-normal text-muted-foreground"
+          >
+            Doing it can only raise your grade. Skipping it costs nothing.
+          </span>
+        </span>
+      </Label>
     </div>
   );
 };

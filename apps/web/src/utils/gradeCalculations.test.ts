@@ -6,11 +6,13 @@ import {
   breakdownStatus,
   calculateRequiredGrade,
   changedFields,
+  computeBonusWeight,
   computeCurrentGrade,
   computeTotalWeight,
   currentGradeView,
   earnedPoints,
   formatPercent,
+  hasBonusLeft,
   parsePercentInput,
   revertedMark,
   pendingEdits,
@@ -18,6 +20,7 @@ import {
   resolveTargetGrade,
   targetToSave,
   weightEdit,
+  weightText,
   withEdits,
 } from "./gradeCalculations";
 
@@ -26,6 +29,8 @@ const submitted = (mark: number | null, weight: number) =>
 const missed = (mark: number | null, weight: number) =>
   makeAssessment({ status: "Missed", mark, weight });
 const notStarted = (weight: number) => makeAssessment({ status: "Not started", weight });
+const bonus = (status: AssessmentStatus, mark: number | null, weight = 5) =>
+  makeAssessment({ status, mark, weight, isBonus: true });
 
 describe("computeCurrentGrade", () => {
   it("is null with no assessments", () => {
@@ -555,5 +560,150 @@ describe("formatPercent", () => {
     expect(formatPercent(12.5)).toBe("12.5%");
     expect(formatPercent(33.333)).toBe("33.33%");
     expect(formatPercent(0.1 + 0.2)).toBe("0.3%");
+  });
+});
+
+describe("bonus assessments", () => {
+  const assignments = submitted(80, 60);
+  const finalExam = notStarted(40);
+  const points = (list: Assessment[]) => list.reduce((sum, a) => sum + (earnedPoints(a) ?? 0), 0);
+
+  it("a skipped bonus changes nothing", () => {
+    const course = [assignments, finalExam, bonus("Missed", null, 5)];
+    expect(computeCurrentGrade(course)).toBeCloseTo(80);
+    expect(calculateRequiredGrade(course, 85, computeTotalWeight(course))).toBeCloseTo(92.5);
+    expect(points(course)).toBeCloseTo(48);
+  });
+
+  it.each([
+    ["no bonus", [assignments, finalExam], 85, 80, 92.5, 48],
+    ["bonus Missed", [assignments, finalExam, bonus("Missed", null)], 85, 80, 92.5, 48],
+    ["bonus Not started", [assignments, finalExam, bonus("Not started", null)], 85, 80, 92.5, 48],
+    [
+      "bonus Submitted without a mark",
+      [assignments, finalExam, bonus("Submitted", null)],
+      85,
+      80,
+      92.5,
+      48,
+    ],
+    ["bonus marked 0", [assignments, finalExam, bonus("Submitted", 0)], 85, 80, 92.5, 48],
+    ["bonus marked 60", [assignments, finalExam, bonus("Submitted", 60)], 85, 83, 85, 51],
+    [
+      "bonus marked 100 with final still left",
+      [assignments, finalExam, bonus("Submitted", 100)],
+      85,
+      85,
+      80,
+      53,
+    ],
+    [
+      "only the bonus marked (100)",
+      [notStarted(60), finalExam, bonus("Submitted", 100)],
+      85,
+      null,
+      80,
+      5,
+    ],
+    [
+      "everything marked: 80, 90, bonus 100",
+      [assignments, submitted(90, 40), bonus("Submitted", 100)],
+      85,
+      89,
+      null,
+      89,
+    ],
+    [
+      "over 100: 100, 98, bonus 100",
+      [submitted(100, 60), submitted(98, 40), bonus("Submitted", 100)],
+      85,
+      104.2,
+      null,
+      104.2,
+    ],
+    [
+      "regular total 90: 50% at 80, 40% left, bonus 100, target 80",
+      [submitted(80, 50), notStarted(40), bonus("Submitted", 100)],
+      80,
+      85,
+      68.75,
+      45,
+    ],
+    [
+      "regular total 110: 60% at 80, 50% left, bonus 100, target 85",
+      [assignments, notStarted(50), bonus("Submitted", 100)],
+      85,
+      85,
+      80,
+      53,
+    ],
+  ])("%s", (_label, course, target, expectedCurrent, expectedNeeded, expectedPoints) => {
+    const current = computeCurrentGrade(course);
+    if (expectedCurrent === null) expect(current).toBeNull();
+    else expect(current).toBeCloseTo(expectedCurrent);
+
+    const needed = calculateRequiredGrade(course, target, computeTotalWeight(course));
+    if (expectedNeeded === null) expect(needed).toBeNull();
+    else expect(needed).toBeCloseTo(expectedNeeded);
+
+    expect(points(course)).toBeCloseTo(expectedPoints);
+  });
+
+  it("ignores a mark on an In progress bonus in both grades", () => {
+    const course = [assignments, finalExam, bonus("In progress", 100)];
+    expect(computeCurrentGrade(course)).toBeCloseTo(80);
+    expect(calculateRequiredGrade(course, 85, computeTotalWeight(course))).toBeCloseTo(92.5);
+  });
+
+  it("gives null grades and 0 total weight for a bonus-only course", () => {
+    const course = [bonus("Submitted", 100)];
+    expect(computeTotalWeight(course)).toBe(0);
+    expect(computeCurrentGrade(course)).toBeNull();
+    expect(calculateRequiredGrade(course, 85, computeTotalWeight(course))).toBeNull();
+  });
+
+  it("lands on the target when scoring the needed mark on a course whose regular weights aren't 100", () => {
+    expect(
+      computeCurrentGrade([submitted(80, 50), submitted(68.75, 40), bonus("Submitted", 100)]),
+    ).toBeCloseTo(80);
+    expect(
+      computeCurrentGrade([submitted(80, 60), submitted(80, 50), bonus("Submitted", 100)]),
+    ).toBeCloseTo(85);
+  });
+
+  it("goes negative when a bonus secures the target", () => {
+    const course = [submitted(100, 60), finalExam, bonus("Submitted", 100)];
+    expect(calculateRequiredGrade(course, 60, computeTotalWeight(course))).toBeCloseTo(-12.5);
+  });
+
+  it("splits regular and bonus weight totals", () => {
+    const course = [assignments, finalExam, bonus("Not started", null, 5)];
+    expect(computeTotalWeight(course)).toBe(100);
+    expect(computeBonusWeight(course)).toBe(5);
+  });
+});
+
+describe("hasBonusLeft", () => {
+  it("is true for an ungraded weighted bonus that isn't Missed", () => {
+    expect(hasBonusLeft([bonus("Not started", null)])).toBe(true);
+    expect(hasBonusLeft([bonus("Submitted", null)])).toBe(true);
+  });
+
+  it("is false for Missed, marked, zero-weight or regular work", () => {
+    expect(hasBonusLeft([bonus("Missed", null)])).toBe(false);
+    expect(hasBonusLeft([bonus("Submitted", 80)])).toBe(false);
+    expect(hasBonusLeft([bonus("Not started", null, 0)])).toBe(false);
+    expect(hasBonusLeft([notStarted(10)])).toBe(false);
+  });
+});
+
+describe("weightText", () => {
+  it("formats regular and bonus weights", () => {
+    expect(weightText({ weight: 5 })).toBe("5%");
+    expect(weightText({ weight: 5, isBonus: true })).toBe("5% bonus");
+    expect(weightText({ weight: 0, isBonus: true })).toBe("Bonus");
+    expect(weightText({ weight: 5, isBonus: true }, false)).toBe("Bonus");
+    expect(weightText({ weight: 0 })).toBeNull();
+    expect(weightText({ weight: 5 }, false)).toBeNull();
   });
 });

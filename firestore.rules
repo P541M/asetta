@@ -89,7 +89,7 @@ service cloud.firestore {
     // while creating the doc again, which is how a delete is undone; it never flags an existing one
     function validAssessment(data, keys) {
       return keys.hasOnly([
-          'courseName', 'assignmentName', 'dueDate', 'dueTime', 'weight', 'status',
+          'courseName', 'assignmentName', 'dueDate', 'dueTime', 'weight', 'isBonus', 'status',
           'notes', 'mark', 'createdAt', 'updatedAt', 'needsReview'
         ])
         && (!('needsReview' in keys) || (request.method == 'create' && data.needsReview == true))
@@ -98,6 +98,7 @@ service cloud.firestore {
         && text(data, keys, 'dueDate', 32)
         && text(data, keys, 'dueTime', 32)
         && number(data, keys, 'weight')
+        && flag(data, keys, 'isBonus')
         && (!('status' in keys)
           || data.status in ['Not started', 'In progress', 'Submitted', 'Missed'])
         && (!('notes' in keys)

@@ -79,6 +79,7 @@ const AssessmentBreakdown = ({
             <h3 className="line-clamp-2 text-item text-foreground">{assessment.assignmentName}</h3>
             <p className="text-meta text-muted-foreground">
               Due {formatDue(assessment.dueDate, null, now)}
+              {assessment.isBonus && " · Bonus"}
             </p>
           </div>
         );

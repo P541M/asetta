@@ -124,6 +124,33 @@ describe("assessmentFromDoc", () => {
     expect(assessment.createdAt).toBe(createdAt);
     expect(assessment.updatedAt).toBe(updatedAt);
   });
+
+  it("keeps isBonus only when it is true, never guessing from the name", () => {
+    expect(assessmentFromDoc("x", { ...stored, isBonus: true }).isBonus).toBe(true);
+    expect(assessmentFromDoc("x", stored)).not.toHaveProperty("isBonus");
+    expect(assessmentFromDoc("x", { ...stored, isBonus: false })).not.toHaveProperty("isBonus");
+    expect(assessmentFromDoc("x", { ...stored, isBonus: "yes" })).not.toHaveProperty("isBonus");
+    expect(
+      assessmentFromDoc("x", { ...stored, assignmentName: "Quiz (bonus)" }),
+    ).not.toHaveProperty("isBonus");
+  });
+
+  it("leaves a course's current grade unchanged by a Missed bonus", () => {
+    const [stats] = processCourseStats(
+      [
+        assessmentFromDoc("a1", { ...stored, weight: 60, status: "Submitted", mark: 80 }),
+        assessmentFromDoc("a2", {
+          ...stored,
+          assignmentName: "Bonus quiz",
+          weight: 5,
+          isBonus: true,
+          status: "Missed",
+        }),
+      ],
+      new Date(),
+    );
+    expect(stats.currentGrade).toBeCloseTo(80);
+  });
 });
 
 describe("sortByDueDate", () => {

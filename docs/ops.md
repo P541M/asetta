@@ -266,10 +266,13 @@ secret out of Preview too.
   MCP tools.
 - The live rules do what `firestore.rules` does (read on 2026-12-19: the same but for comments
   reworded since). After any deploy, check the console matches the file.
-- **Deploy order when rules and app change together:** the app first, then the rules. Rules that
-  refuse a write the old app still makes break it until the deploy lands (an old edit that
-  also writes a field the new rules don't list, for example); a tab still open on the old bundle
-  keeps failing until it reloads.
+- **Deploy order when rules and app change together:**
+  - Rules that accept more (a new client-writable field) go first, from the pull request's branch,
+    before the merge. Otherwise the new app writes a field the live rules refuse until the rules
+    deploy lands.
+  - Rules that accept less go after the app. Otherwise they refuse a write the old app still makes
+    until the deploy lands (an old edit that also writes a field the new rules don't list, for
+    example), and a tab still open on the old bundle keeps failing until it reloads.
 - **What the rules allow:** each client collection (the user doc, semesters, assessments,
   `coursePreferences`) lists the keys a client may write, with a type and a size cap for each. A
   create checks every key; an update checks only the keys it adds or changes, so a key an older
@@ -504,8 +507,8 @@ The latest numbers to compare a change against. Update the ones a change moves.
   `/dashboard/[semester]/*` 390.2 (the Overview's route included), `/settings` 398.1,
   `/onboarding` 384.2. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-23): 67 suites, 1,604 tests in each of the two time zones (3,208 in all) in
-  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 49 cases.
+- **Tests** (2026-12-23): 67 suites, 1,637 tests in each of the two time zones (3,274 in all) in
+  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 50 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8

@@ -11,6 +11,8 @@ export interface Assessment {
   dueDate: string;
   dueTime: string;
   weight: number;
+  /** Extra credit: it only adds to the grade, and skipping it costs nothing. */
+  isBonus?: boolean;
   status: AssessmentStatus;
   notes?: string;
   mark?: number | null;

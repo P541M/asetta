@@ -20,8 +20,12 @@ interface GradeSummaryProps {
   onTargetCommit: () => void;
   /** Null when nothing weighted is left to grade. */
   requiredGrade: number | null;
-  /** What the course's weights add up to. */
+  /** What the course's regular weights add up to. */
   totalWeight: number;
+  /** What the course's bonus weights add up to. */
+  bonusWeight: number;
+  /** Whether any weighted bonus work is still ungraded. */
+  bonusLeft: boolean;
   /** The points the marks so far put toward the final grade. */
   totalPoints: number;
 }
@@ -65,11 +69,15 @@ const Stat = ({
 );
 
 /** What the target still takes, as a figure. */
-const neededStat = (requiredGrade: number | null, hasGrade: boolean) => {
+const neededStat = (requiredGrade: number | null, hasGrade: boolean, bonusLeft: boolean) => {
   const label = "Needed on what's left";
   if (requiredGrade === null) {
     return hasGrade
-      ? { value: "-", label: "Everything is marked", tone: "muted" as const }
+      ? {
+          value: "-",
+          label: bonusLeft ? "Only bonus work is left" : "Everything is marked",
+          tone: "muted" as const,
+        }
       : { value: "-", label, tone: "muted" as const };
   }
   const required = requiredGradeView(requiredGrade);
@@ -87,21 +95,26 @@ const neededStat = (requiredGrade: number | null, hasGrade: boolean) => {
 };
 
 /** The weights' total, and how far it is from 100%. */
-const weightStat = (totalWeight: number) => {
+const weightStat = (totalWeight: number, bonusWeight: number) => {
   const label = "Total weight";
   const value = `${formatPercent(totalWeight)}`;
+  const bonus = bonusWeight > 0 ? `${formatPercent(bonusWeight)} bonus` : null;
   if (totalWeight > 100) {
     return {
       value,
       label,
-      note: `${formatPercent(totalWeight - 100)} over 100%`,
+      note: `${formatPercent(totalWeight - 100)} over 100%${bonus ? `, plus ${bonus}` : ""}`,
       tone: "destructive" as const,
     };
   }
   if (totalWeight < 100) {
-    return { value, label, note: `${formatPercent(100 - totalWeight)} not listed yet` };
+    return {
+      value,
+      label,
+      note: `${formatPercent(100 - totalWeight)} not listed yet${bonus ? `, plus ${bonus}` : ""}`,
+    };
   }
-  return { value, label };
+  return bonus ? { value, label, note: `Plus ${bonus}` } : { value, label };
 };
 
 /**
@@ -116,6 +129,8 @@ const GradeSummary = ({
   onTargetCommit,
   requiredGrade,
   totalWeight,
+  bonusWeight,
+  bonusLeft,
   totalPoints,
 }: GradeSummaryProps) => {
   const targetId = useId();
@@ -129,7 +144,7 @@ const GradeSummary = ({
           label={current ? "Current grade" : "No grade yet"}
           tone={current ? undefined : "muted"}
         />
-        <Stat {...neededStat(requiredGrade, current !== null)} />
+        <Stat {...neededStat(requiredGrade, current !== null, bonusLeft)} />
         <Stat
           value={
             <>
@@ -139,7 +154,7 @@ const GradeSummary = ({
           }
           label="Points earned"
         />
-        <Stat {...weightStat(totalWeight)} />
+        <Stat {...weightStat(totalWeight, bonusWeight)} />
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">

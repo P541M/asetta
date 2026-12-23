@@ -94,6 +94,11 @@ describe("generateICSFile", () => {
     expect(field(lines, "DESCRIPTION")).toBe("Weight: 15%\\nStatus: In progress");
   });
 
+  it("marks bonus work in the description", () => {
+    const lines = onlyEvent({ weight: 5, isBonus: true, status: "Not started" });
+    expect(field(lines, "DESCRIPTION")).toBe("Weight: 5% (bonus)\\nStatus: Not started");
+  });
+
   it("adds a display alarm an hour before", () => {
     const ics = generateICSFile([makeAssessment()], "Fall 2026", NOW);
     expect(ics).toContain("BEGIN:VALARM\r\nTRIGGER:-PT1H\r\nACTION:DISPLAY\r\n");

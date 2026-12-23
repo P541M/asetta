@@ -4,11 +4,13 @@ import { parseLocalDateTime } from "../../utils/dateUtils";
 import {
   applyMarkInput,
   changedFields,
+  computeBonusWeight,
   computeCurrentGrade,
   computeTotalWeight,
   calculateRequiredGrade,
   earnedPoints,
   GradeEdit,
+  hasBonusLeft,
   pendingEdits,
   revertedMark,
   targetToSave,
@@ -197,6 +199,8 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
         onTargetCommit={commitTarget}
         requiredGrade={requiredGrade}
         totalWeight={totalWeight}
+        bonusWeight={computeBonusWeight(assessments)}
+        bonusLeft={hasBonusLeft(assessments)}
         totalPoints={totalPoints}
       />
 

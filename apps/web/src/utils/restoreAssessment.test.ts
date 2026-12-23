@@ -35,4 +35,9 @@ describe("restorableAssessment", () => {
       "needsReview",
     );
   });
+
+  it("keeps isBonus when it is set, and leaves it out when absent", () => {
+    expect(restorableAssessment({ ...uploaded, isBonus: true })).toMatchObject({ isBonus: true });
+    expect(restorableAssessment(uploaded)).not.toHaveProperty("isBonus");
+  });
 });

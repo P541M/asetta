@@ -21,9 +21,16 @@ describe("checkEdit", () => {
         dueDate: "2026-10-15",
         dueTime: "23:59",
         weight: 10,
+        isBonus: false,
         status: "Not started",
       },
     });
+  });
+
+  it("carries ticking and unticking Bonus through", () => {
+    expect(check({ isBonus: true })).toMatchObject({ fields: { isBonus: true } });
+    const bonusRow = makeAssessment({ isBonus: true });
+    expect(check({ isBonus: false }, bonusRow)).toMatchObject({ fields: { isBonus: false } });
   });
 
   it("trims the name and turns another spelling of a course into that course", () => {
@@ -96,6 +103,7 @@ describe("a new assessment", () => {
         dueDate: "2026-12-20",
         dueTime: "23:59",
         weight: 0,
+        isBonus: false,
         status: "Not started",
       },
     });

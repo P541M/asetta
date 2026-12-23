@@ -53,6 +53,7 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
     assignmentName: data.assignmentName || "Unknown Assessment",
     dueTime: data.dueTime || "23:59",
     weight: data.weight || 0,
+    ...(data.isBonus === true ? { isBonus: true } : {}),
     needsReview: data.needsReview === true || !data.dueDate,
     ...(typeof data.mark === "number" || data.mark === null ? { mark: data.mark } : {}),
     ...(data.createdAt ? { createdAt: data.createdAt } : {}),

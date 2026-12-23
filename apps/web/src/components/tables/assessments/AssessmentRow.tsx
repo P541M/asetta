@@ -2,7 +2,7 @@ import { Assessment, AssessmentStatus } from "@/types/assessment";
 import { cn } from "@/lib/utils";
 import { isCompletedStatus } from "../../../constants/assessment";
 import { formatDue } from "../../../utils/dateUtils";
-import { formatPercent } from "../../../utils/gradeCalculations";
+import { weightText } from "../../../utils/gradeCalculations";
 import { notesText } from "../../../utils/notes";
 import { NEEDS_REVIEW_LABEL, daysUntilLabel, urgencyTextClass } from "../../../utils/urgency";
 import { Checkbox } from "../../ui/checkbox";
@@ -60,8 +60,8 @@ const AssessmentRow = ({
 }: AssessmentRowProps) => {
   const noteText = showNotes ? notesText(assessment.notes ?? "") : "";
   const isDone = isCompletedStatus(assessment.status);
-  const weight =
-    columns.showWeight && assessment.weight > 0 ? formatPercent(assessment.weight) : null;
+  const weight = weightText(assessment, columns.showWeight);
+  const bonusLabel = !columns.showWeight && assessment.isBonus ? "Bonus" : null;
   const date = formatDue(assessment.dueDate, assessment.dueTime, now);
 
   // What the date means comes first; the date itself supports it
@@ -141,10 +141,20 @@ const AssessmentRow = ({
         />
         <div className={cn(taskCellClass(columns), "gap-0.5 [&>h4]:line-clamp-2")}>
           {name}
-          {courseColor && (
+          {(courseColor || bonusLabel) && (
             <p className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground list-lg:text-body">
-              <CourseColorDot color={courseColor} />
-              <span className="truncate">{assessment.courseName}</span>
+              {courseColor && (
+                <>
+                  <CourseColorDot color={courseColor} />
+                  <span className="truncate">{assessment.courseName}</span>
+                </>
+              )}
+              {bonusLabel && (
+                <span className="shrink-0">
+                  {courseColor && "· "}
+                  {bonusLabel}
+                </span>
+              )}
             </p>
           )}
         </div>

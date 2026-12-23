@@ -6,12 +6,16 @@ const docsOn = (today: Date) => sampleDocs(today, "America/Toronto");
 const assessmentsOn = (today: Date) =>
   docsOn(today)
     .filter(({ path }) => path.includes("/assessments/"))
-    .map(({ data }) => data as { courseName: string; dueDate: string; weight: number });
+    .map(
+      ({ data }) =>
+        data as { courseName: string; dueDate: string; weight: number; isBonus?: boolean },
+    );
 
 describe("sampleDocs", () => {
-  it("gives every course weights that add up to 100", () => {
+  it("gives every course regular weights that add up to 100", () => {
     const totals = new Map<string, number>();
-    for (const { courseName, weight } of assessmentsOn(new Date(2026, 9, 15))) {
+    for (const { courseName, weight, isBonus } of assessmentsOn(new Date(2026, 9, 15))) {
+      if (isBonus) continue;
       totals.set(courseName, (totals.get(courseName) ?? 0) + weight);
     }
     expect([...totals.values()]).toEqual([100, 100, 100, 100]);
