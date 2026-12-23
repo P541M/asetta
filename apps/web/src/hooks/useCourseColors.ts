@@ -6,6 +6,9 @@ import { getCoursePreferencesDocRef } from "../lib/firebaseUtils";
 import { isValidCourseColor } from "../constants/courseColors";
 import { courseNameFromPreferencesDocId } from "../utils/courseName";
 
+const NO_COLORS: Record<string, string> = {};
+const NO_TARGETS: Record<string, number> = {};
+
 /**
  * Stored course colors for a semester (courseName -> "#RRGGBB"), and the target grades read from
  * the same docs, live via onSnapshot. Only explicit user choices are stored; unset courses resolve to
@@ -14,17 +17,18 @@ import { courseNameFromPreferencesDocId } from "../utils/courseName";
  * immediately, so the UI updates optimistically without extra state.
  */
 export function useCourseColors(user: User | null, semesterId: string) {
-  const [courseColors, setCourseColors] = useState<Record<string, string>>({});
-  const [courseTargets, setCourseTargets] = useState<Record<string, number>>({});
+  const [courseColors, setCourseColors] = useState(NO_COLORS);
+  const [courseTargets, setCourseTargets] = useState(NO_TARGETS);
   // The semester whose docs are in, so a switch counts as loading until its first snapshot
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
+  if (!(user && semesterId) && courseColors !== NO_COLORS) {
+    setCourseColors(NO_COLORS);
+    setCourseTargets(NO_TARGETS);
+  }
+
   useEffect(() => {
-    if (!user || !semesterId) {
-      setCourseColors({});
-      setCourseTargets({});
-      return;
-    }
+    if (!user || !semesterId) return;
 
     const prefsRef = collection(
       db,

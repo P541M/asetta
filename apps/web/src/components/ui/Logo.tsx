@@ -13,7 +13,7 @@ const Logo = () => (
         width={80}
         height={80}
         className="filter-primary-main h-full w-full object-contain"
-        priority
+        preload
       />
     </div>
     <span className="text-heading font-extrabold tracking-tight text-foreground">Asetta</span>

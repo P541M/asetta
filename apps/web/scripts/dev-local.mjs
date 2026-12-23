@@ -44,13 +44,7 @@ console.log(`
 
 const next = spawn(
   process.execPath,
-  [
-    createRequire(import.meta.url).resolve("next/dist/bin/next"),
-    "dev",
-    "--turbopack",
-    "--port",
-    String(APP_PORT),
-  ],
+  [createRequire(import.meta.url).resolve("next/dist/bin/next"), "dev", "--port", String(APP_PORT)],
   { env, stdio: "inherit" },
 );
 // Ctrl+C reaches Next too: wait for it, so the emulators stop after the app

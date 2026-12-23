@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
 import { Button } from "./button";
 import { RETRY_AFTER_SECONDS } from "../../lib/upload/constants";
@@ -16,6 +16,7 @@ const RateLimitNotice = ({
 }: RateLimitNoticeProps) => {
   const [countdown, setCountdown] = useState(retryAfter);
   const [isRetrying, setIsRetrying] = useState(false);
+  const hasRetried = useRef(false);
 
   useEffect(() => {
     if (countdown > 0) {
@@ -23,11 +24,11 @@ const RateLimitNotice = ({
         setCountdown(countdown - 1);
       }, 1000);
       return () => clearTimeout(timer);
-    } else if (autoRetry && countdown === 0 && !isRetrying) {
-      setIsRetrying(true);
+    } else if (autoRetry && !hasRetried.current) {
+      hasRetried.current = true;
       onRetry();
     }
-  }, [countdown, autoRetry, onRetry, isRetrying]);
+  }, [countdown, autoRetry, onRetry]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -36,6 +37,7 @@ const RateLimitNotice = ({
   };
 
   const handleManualRetry = () => {
+    hasRetried.current = true;
     setIsRetrying(true);
     onRetry();
   };

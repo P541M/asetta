@@ -1,19 +1,13 @@
-import { dirname } from "path";
-import { fileURLToPath } from "url";
-import { FlatCompat } from "@eslint/eslintrc";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
-
-const compat = new FlatCompat({
-  baseDirectory: __dirname,
-});
+import { defineConfig, globalIgnores } from "eslint/config";
+import nextVitals from "eslint-config-next/core-web-vitals";
+import nextTs from "eslint-config-next/typescript";
 
 const FIRESTORE_MESSAGE =
   "Firestore reads and writes live in src/hooks/ (standards.md, Architecture & file layout).";
 
-const eslintConfig = [
-  ...compat.extends("next/core-web-vitals", "next/typescript"),
+const eslintConfig = defineConfig([
+  ...nextVitals,
+  ...nextTs,
   {
     files: ["src/{components,contexts,pages}/**/*.{ts,tsx}"],
     ignores: ["src/pages/api/**"],
@@ -41,6 +35,7 @@ const eslintConfig = [
       ],
     },
   },
-];
+  globalIgnores([".next/**", "out/**", "build/**", "node_modules/**", "next-env.d.ts"]),
+]);
 
 export default eslintConfig;

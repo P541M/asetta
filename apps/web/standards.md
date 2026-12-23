@@ -49,9 +49,9 @@ All new code follows these.
   reads Firestore only once the user doc is in (`/dashboard`'s first-semester lookup,
   `hooks/firstSemester.ts`). Lazy-load a module of your
   own with named imports, never `import("firebase/firestore")` itself: the namespace stops
-  webpack from tree-shaking Firestore, which added 30 kB to every page that uses it. After
-  changing what `_app` or a page imports, compare `npm run build`'s First Load JS with
-  "Baseline" in `docs/ops.md`.
+  the bundler from tree-shaking Firestore, which added 30 kB to every page that uses it. After
+  changing what `_app` or a page imports, compare `npm run page-sizes -w apps/web` (after a build)
+  with "Baseline" in `docs/ops.md`.
 - **Every signed-in page shares one layout that stays mounted** (`layout/DashboardLayout`): the account
   check, the semesters, the open semester's data, the one Semesters dialog (opened with
   `openSemesters`, since the switcher mounts twice) and the frame around the page. A page takes it with

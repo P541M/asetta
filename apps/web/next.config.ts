@@ -4,6 +4,10 @@ const MARKETING_URL = "https://www.asetta.me";
 
 const config: NextConfig = {
   reactStrictMode: true,
+  // Agent rules live in the root CLAUDE.md; stop `next dev` writing its own AGENTS.md here.
+  // Either setting alone still lets it write one.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async redirects() {
     // VERCEL_ENV, not NODE_ENV: Vercel builds previews with NODE_ENV=production too, and a
     // preview's "/" must open its own login page, not the live marketing site. Locally it is unset.

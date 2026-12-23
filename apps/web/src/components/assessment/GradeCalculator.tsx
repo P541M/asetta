@@ -58,9 +58,11 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   }, [saveStatus, onAutoSaveStatusChange]);
 
   // Saved edits drop out once the live data shows them
-  useEffect(() => {
-    setEdits((current) => pendingEdits(current, semesterAssessments));
-  }, [semesterAssessments]);
+  const [checkedAgainst, setCheckedAgainst] = useState(semesterAssessments);
+  if (checkedAgainst !== semesterAssessments) {
+    setCheckedAgainst(semesterAssessments);
+    setEdits(pendingEdits(edits, semesterAssessments));
+  }
 
   const courseAssessments = useMemo(
     () =>
@@ -134,9 +136,7 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   const [sentTarget, setSentTarget] = useState<number | null>(null);
   const [targetFailed, setTargetFailed] = useState(false);
 
-  useEffect(() => {
-    if (sentTarget === savedTarget) setSentTarget(null);
-  }, [sentTarget, savedTarget]);
+  if (sentTarget === savedTarget) setSentTarget(null);
 
   const commitTarget = () => {
     const target = targetToSave(typedTargetRef.current, savedTarget);
