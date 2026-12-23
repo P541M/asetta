@@ -395,15 +395,24 @@ the captures when the platform's screens change. They come from the dev build on
 
 **Audit policy:**
 
-- Measure with `npm audit --omit=dev` from the repo root (production dependencies) and record
-  the numbers under "Baseline".
+- CI's last step runs `npm audit --omit=dev --audit-level=high`. A high or critical advisory in a
+  production dependency fails `verify`, which blocks every merge, whatever the pull request changes.
+  Lower ones are printed and pass.
+- When it fails on a change that didn't touch dependencies, read the log:
+  - `audit endpoint returned an error`: npm's service didn't answer. Run the job again.
+  - A new advisory: fix it in a pull request of its own and merge that first. Then rebase and push
+    the blocked branches, because running an old job again tests the old merge commit.
 - Fix with `npm audit fix`, never `--force`. A major upgrade is its own pull request,
   smoke-tested ([#74](https://github.com/P541M/asetta/issues/74) lists the ones to do).
-- Every high that stays gets a written reason here. Today there are none.
+- If the package that pulls it in has no release with the fix, set a fixed version under `overrides`
+  in the root `package.json` and explain it in "Pins to know". `npm audit` can't ignore one advisory,
+  so if that doesn't work either, the founder decides what to do with the step.
+- Measure with `npm audit --omit=dev` from the repo root, then again without `--omit=dev`, and record
+  the numbers under "Baseline". CI doesn't check development dependencies, so a high that stays in
+  one gets a written reason here. Today there are none.
 - Dependabot's list is `gh api "repos/P541M/asetta/dependabot/alerts?per_page=100"`. It counts each
   advisory once per manifest, so its total is higher than npm's; an alert closes when the fixed
   lockfile reaches `main`.
-- CI has no audit step yet ([#74](https://github.com/P541M/asetta/issues/74)).
 
 **npm workspaces (npm 10.9):**
 
@@ -491,7 +500,8 @@ The latest numbers to compare a change against. Update the ones a change moves.
   list when its menu opens.
 - **Tests** (2026-12-22): 63 suites, 1,547 tests in each of the two time zones (3,094 in all). The rules
   suite has 48 cases.
-- **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies.
+- **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
+  no open alerts.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8
   seconds. Four real outlines with real Gemini took 39 seconds. One file may take 70 seconds at most
   (`lib/upload/gemini.ts`), so ten take 280 at worst, and the route is stopped at 300.
