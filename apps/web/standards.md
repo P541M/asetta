@@ -201,10 +201,9 @@ All new code follows these.
 - **Escape every user value in email HTML** with `utils/escapeHtml.ts` (see "Email" in Part 2).
 - Secrets come from env vars only (the matrix is in `docs/ops.md`); a route whose secret is unset
   fails closed and logs that it is unset (see `pages/api/cron/notifications.ts`).
-- **Read an uploaded PDF's text only through `lib/upload/pdfText.ts`**: it hands
-  pdf-parse a `Uint8Array` copy, because pdf-parse's pdf.js misreads a Node `Buffer` and reads a
-  pooled slice (what `fs.readFileSync` returns for a small file) from the start of the shared
-  memory, so a file could parse as another file's bytes.
+- **Read an uploaded PDF's text only through `lib/upload/pdfText.ts`**: it hands PDF.js (through
+  `unpdf`) a `Uint8Array` copy, because PDF.js refuses a Node `Buffer` and takes over the memory it
+  is given, and a small file from `fs.readFileSync` is a slice of memory other files share.
 - **Delete what the request wrote to disk** in a `finally`, on success and failure alike
   (formidable's temp files in `pages/api/upload.ts`).
 - **A scheduled job records each run** in Firestore (the reminder cron's `cronRuns/{date}`),
