@@ -77,6 +77,34 @@ describe("assessmentFromDoc", () => {
     expect(assessmentFromDoc("x", { ...stored, needsReview: "true" }).needsReview).toBe(false);
   });
 
+  it("reads a valid bestOf map and drops malformed values or when isBonus is true", () => {
+    expect(
+      assessmentFromDoc("x", { ...stored, bestOf: { group: "quizzes", count: 8 } }).bestOf,
+    ).toEqual({ group: "quizzes", count: 8, of: 1 });
+
+    expect(
+      assessmentFromDoc("x", {
+        ...stored,
+        isBonus: true,
+        bestOf: { group: "quizzes", count: 8 },
+      }).bestOf,
+    ).toBeUndefined();
+
+    for (const bad of [
+      null,
+      "quizzes",
+      {},
+      { group: "", count: 8 },
+      { group: 123, count: 8 },
+      { group: "q", count: 0 },
+      { group: "q", count: 101 },
+      { group: "q", count: 2.5 },
+      { group: "q", count: "8" },
+    ]) {
+      expect(assessmentFromDoc("x", { ...stored, bestOf: bad }).bestOf).toBeUndefined();
+    }
+  });
+
   it.each([
     ["missing", undefined],
     ["null", null],

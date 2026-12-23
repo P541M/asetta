@@ -140,7 +140,10 @@ All new code follows these.
   tab wake), so labels on a page left open overnight stay true.
 - **Extracted assessments are stored only through `normalizeExtractedAssessment`**
   (`lib/upload/normalize.ts`): a real calendar `dueDate`, a padded 24-hour `dueTime`, a weight from
-  0 to 100, trimmed and capped names, and `isBonus: true` when the name marks it as bonus. An
+  0 to 100, trimmed and capped names, `isBonus: true` when the name marks it as bonus, and
+  `bestOf: { group, count }` when a non-bonus row carries a cleaned lowercase group label and a
+  whole-number count from 1 to 100 (`parseAiAssessments` settles mixed counts per course and group
+  with `sharedCount` and drops `bestOf` when a group has no more items than its count). An
   assessment without a usable date (unreadable, impossible, a
   whole week, a day and month that could swap, or a day that could be a label's number, as in "Lab 3
   Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
@@ -149,7 +152,9 @@ All new code follows these.
   next deadline and gets no reminder; saving the row's edit clears the flag. The upload dialog and
   the Overview say how many there are (`datesToCheckText`). A stored doc with no `dueDate` reads
   the same way (`assessmentFromDoc`), so the listener's query never sorts by it: `orderBy` leaves
-  out docs without the field.
+  out docs without the field. On read, `useSemesterAssessments` passes docs through `settleBestOf`
+  (`utils/bestOf.ts`), which resolves each group's count by majority (larger on a tie) and counts
+  its live size (`of`).
 - **An upload adds only what the semester doesn't have** (`newAssessments` in
   `lib/upload/alreadyThere.ts`): the same course, name and due date is the same assessment, and the
   saved one is never changed. One without a due date is matched by course and name alone, since its
@@ -523,8 +528,9 @@ variables in `globals.css`.
   doesn't re-render on every transaction.
 - **Actions that change or remove a row live in its "..." menu** (founder call; `RowMenu` in
   `tables/assessments/`), so the row itself only reads and takes notes. Name the trigger after its
-  row ("More actions for Midterm exam"). An item that deletes takes `DropdownMenuItem`'s
-  `variant="destructive"` and comes last.
+  row ("More actions for Midterm exam"). Non-bonus rows also offer "Best-of group", which opens
+  `BestOfDialog` to create, edit or remove a best-of group in one batch. An item that deletes takes
+  `DropdownMenuItem`'s `variant="destructive"` and comes last.
 
 ### Icons
 
@@ -855,8 +861,9 @@ key of the account's own (`utils/lastSemester.ts`).
   app's color with the target marked on it, the target's field at its end. A figure that needs a
   word says it on a third line under its label ("10.5% over 100%", "5% not listed yet", "Plus 2%
   bonus"), never in a
-  loose line elsewhere. Then each assessment with its status, weight, mark and points; the list has
-  no total row. The save status sits on the panel header's line, where showing it moves nothing. A
+  loose line elsewhere. Then each assessment with its status, weight, mark and points; dropped
+  items in a best-of group show "Not counted" and muted `0.0` points, and the list has no total
+  row. The save status sits on the panel header's line, where showing it moves nothing. A
   mark or weight that wasn't saved stays on screen, and a notice names its assessment with "Try
   again" until it is saved, on every course's page and on the list of courses
   (`useAssessmentAutoSave`, held by `CoursesTab`). A save writes only the fields that changed.

@@ -47,7 +47,8 @@ site sells it; the platform is a daily tool students open many times a term.
 - Platform (`apps/web`, app.asetta.me): sign up and sign in (email and password, Google), onboarding,
   semesters, upload and extraction (up to 20 outlines a day per account), assessments (status:
   Not started, In progress, Submitted, Missed), courses with a color each, a calendar with ICS
-  export, a grade calculator with a target grade (bonus work only adds), rich-text notes per
+  export, a grade calculator with a target grade (bonus work only adds, and a best-of group counts
+  only its best marks), rich-text notes per
   assessment, email
   reminders, Settings, a light, dark or system theme in one of eight colors, and deleting the
   account from Settings.

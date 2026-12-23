@@ -3,6 +3,7 @@ import { User } from "firebase/auth";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firestore";
 import { Assessment } from "../types/assessment";
+import { settleBestOf } from "../utils/bestOf";
 import {
   assessmentFromDoc,
   computeStats,
@@ -63,7 +64,7 @@ export function useSemesterAssessments(user: User | null, selectedSemesterId: st
           uid: user.uid,
           semesterId: selectedSemesterId,
           assessments: sortByDueDate(
-            snapshot.docs.map((doc) => assessmentFromDoc(doc.id, doc.data())),
+            settleBestOf(snapshot.docs.map((doc) => assessmentFromDoc(doc.id, doc.data()))),
           ),
           error: null,
         });

@@ -1,3 +1,4 @@
+import { bestOfGroups, sharedCount } from "../../utils/bestOf";
 import { extractCourseName } from "./courseName";
 import {
   DateOrder,
@@ -94,5 +95,12 @@ export function parseAiAssessments(
       ),
     );
   });
+  for (const members of bestOfGroups(assessments)) {
+    const count = sharedCount(members.map((member) => member.bestOf!.count));
+    for (const member of members) {
+      if (members.length <= count) delete member.bestOf;
+      else member.bestOf = { group: member.bestOf!.group, count };
+    }
+  }
   return assessments;
 }

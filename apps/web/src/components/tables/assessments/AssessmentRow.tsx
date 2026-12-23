@@ -1,6 +1,7 @@
 import { Assessment, AssessmentStatus } from "@/types/assessment";
 import { cn } from "@/lib/utils";
 import { isCompletedStatus } from "../../../constants/assessment";
+import { bestOfText } from "../../../utils/bestOf";
 import { formatDue } from "../../../utils/dateUtils";
 import { weightText } from "../../../utils/gradeCalculations";
 import { notesText } from "../../../utils/notes";
@@ -32,6 +33,7 @@ interface AssessmentRowProps {
   /** Called with the note as it was last typed, "" when it was emptied. */
   onNoteClose: (notes: string) => void;
   onEditClick: () => void;
+  onBestOfClick?: () => void;
   onDeleteClick: () => void;
 }
 
@@ -56,12 +58,16 @@ const AssessmentRow = ({
   onNoteOpen,
   onNoteClose,
   onEditClick,
+  onBestOfClick,
   onDeleteClick,
 }: AssessmentRowProps) => {
   const noteText = showNotes ? notesText(assessment.notes ?? "") : "";
   const isDone = isCompletedStatus(assessment.status);
   const weight = weightText(assessment, columns.showWeight);
   const bonusLabel = !columns.showWeight && assessment.isBonus ? "Bonus" : null;
+  const bestOfLabel =
+    !assessment.isBonus && assessment.bestOf ? bestOfText(assessment.bestOf) : null;
+  const desktopMetaLabel = bonusLabel ?? bestOfLabel;
   const date = formatDue(assessment.dueDate, assessment.dueTime, now);
 
   // What the date means comes first; the date itself supports it
@@ -91,8 +97,8 @@ const AssessmentRow = ({
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
             {name}
-            {(courseColor || weight) && (
-              <p className="mt-0.5 flex items-center gap-1.5 text-meta text-muted-foreground">
+            {(courseColor || weight || bestOfLabel) && (
+              <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-meta text-muted-foreground">
                 {courseColor && (
                   <>
                     <CourseColorDot color={courseColor} />
@@ -103,6 +109,12 @@ const AssessmentRow = ({
                   <span className="shrink-0">
                     {courseColor && "· "}
                     {weight}
+                  </span>
+                )}
+                {bestOfLabel && (
+                  <span className="shrink-0">
+                    {(courseColor || weight) && "· "}
+                    {bestOfLabel}
                   </span>
                 )}
               </p>
@@ -122,6 +134,7 @@ const AssessmentRow = ({
               assessment={assessment}
               size="icon-lg"
               onEdit={onEditClick}
+              onBestOf={onBestOfClick}
               onDelete={onDeleteClick}
             />
           </div>
@@ -141,7 +154,7 @@ const AssessmentRow = ({
         />
         <div className={cn(taskCellClass(columns), "gap-0.5 [&>h4]:line-clamp-2")}>
           {name}
-          {(courseColor || bonusLabel) && (
+          {(courseColor || desktopMetaLabel) && (
             <p className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground list-lg:text-body">
               {courseColor && (
                 <>
@@ -149,10 +162,10 @@ const AssessmentRow = ({
                   <span className="truncate">{assessment.courseName}</span>
                 </>
               )}
-              {bonusLabel && (
+              {desktopMetaLabel && (
                 <span className="shrink-0">
                   {courseColor && "· "}
-                  {bonusLabel}
+                  {desktopMetaLabel}
                 </span>
               )}
             </p>
@@ -180,6 +193,7 @@ const AssessmentRow = ({
             assessment={assessment}
             size="icon-sm"
             onEdit={onEditClick}
+            onBestOf={onBestOfClick}
             onDelete={onDeleteClick}
           />
         </div>

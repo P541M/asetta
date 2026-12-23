@@ -502,13 +502,13 @@ the captures when the platform's screens change. They come from the dev build on
 The latest numbers to compare a change against. Update the ones a change moves.
 
 - **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-23): First Load JS shared by
-  every page 156.5 kB; `/login` 181.2 kB, `/register` 181.4, `/reset-password` 180.0,
-  `/confirm-email` 177.6, `/404` 171.9, `/dashboard` 160.3, `/dashboard/*` and
-  `/dashboard/[semester]/*` 390.2 (the Overview's route included), `/settings` 398.1,
-  `/onboarding` 384.2. A dashboard fetches the other tabs after first paint and the semester drag
+  every page 156.5 kB; `/login` 181.2 kB, `/register` 181.5, `/reset-password` 180.0,
+  `/confirm-email` 177.6, `/404` 172.0, `/dashboard` 160.3, `/dashboard/*` and
+  `/dashboard/[semester]/*` 391.5 (the Overview's route included), `/settings` 399.5,
+  `/onboarding` 384.4. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-23): 68 suites, 1,659 tests in each of the two time zones (3,318 in all) in
-  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 50 cases.
+- **Tests** (2026-12-23): 69 suites, 1,698 tests in each of the two time zones (3,396 in all) in
+  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 52 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8

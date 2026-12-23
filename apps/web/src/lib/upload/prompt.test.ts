@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { computeTotalWeight } from "@/utils/gradeCalculations";
+import { assessmentFromDoc } from "@/utils/semesterAssessments";
 import { parseAiAssessments } from "./aiResponse";
 import {
   ASSESSMENTS_SCHEMA,
@@ -31,6 +33,7 @@ describe("the prompt's example", () => {
         dueTime: row.dueTime,
         weight: row.weight,
         ...(row.assignmentName.includes("(bonus)") ? { isBonus: true } : {}),
+        ...(row.bestOfGroup ? { bestOf: { group: row.bestOfGroup, count: row.bestOfCount } } : {}),
         status: "Not started",
         ...(row.dueDate ? {} : { needsReview: true }),
       })),
@@ -38,11 +41,9 @@ describe("the prompt's example", () => {
   });
 
   it("adds up to 100 without its bonus", () => {
-    const total = EXAMPLE_ROWS.filter((row) => !row.assignmentName.includes("(bonus)")).reduce(
-      (sum, row) => sum + row.weight,
-      0,
-    );
-    expect(total).toBe(100);
+    const stored = parseAiAssessments(JSON.stringify(EXAMPLE_ROWS), EXAMPLE_OUTLINE, LOCAL_DATE);
+    const assessments = stored.map((row, index) => assessmentFromDoc(`row-${index}`, row));
+    expect(computeTotalWeight(assessments)).toBe(100);
   });
 });
 

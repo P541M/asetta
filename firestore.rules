@@ -85,12 +85,20 @@ service cloud.firestore {
         && text(data, keys, 'endDate', 32);
     }
 
+    function validBestOf(bestOf) {
+      return bestOf is map
+        && bestOf.keys().hasAll(['group', 'count'])
+        && bestOf.keys().hasOnly(['group', 'count'])
+        && bestOf.group is string && bestOf.group.size() > 0 && bestOf.group.size() <= 200
+        && bestOf.count is int && bestOf.count >= 1 && bestOf.count <= 100;
+    }
+
     // `needsReview` is set by the upload (the admin SDK). A client removes it, or writes it back
     // while creating the doc again, which is how a delete is undone; it never flags an existing one
     function validAssessment(data, keys) {
       return keys.hasOnly([
-          'courseName', 'assignmentName', 'dueDate', 'dueTime', 'weight', 'isBonus', 'status',
-          'notes', 'mark', 'createdAt', 'updatedAt', 'needsReview'
+          'courseName', 'assignmentName', 'dueDate', 'dueTime', 'weight', 'isBonus', 'bestOf',
+          'status', 'notes', 'mark', 'createdAt', 'updatedAt', 'needsReview'
         ])
         && (!('needsReview' in keys) || (request.method == 'create' && data.needsReview == true))
         && text(data, keys, 'courseName', 500)
@@ -99,6 +107,7 @@ service cloud.firestore {
         && text(data, keys, 'dueTime', 32)
         && number(data, keys, 'weight')
         && flag(data, keys, 'isBonus')
+        && (!('bestOf' in keys) || validBestOf(data.bestOf))
         && (!('status' in keys)
           || data.status in ['Not started', 'In progress', 'Submitted', 'Missed'])
         && (!('notes' in keys)

@@ -17,6 +17,7 @@ import SearchField from "../ui/SearchField";
 import UndoNotice from "../ui/UndoNotice";
 import AssessmentEditForm from "./assessments/AssessmentEditForm";
 import AssessmentRow from "./assessments/AssessmentRow";
+import BestOfDialog from "./assessments/BestOfDialog";
 import BulkActionsBar from "./assessments/BulkActionsBar";
 import EarlierToggle from "./assessments/EarlierToggle";
 import GroupHeader from "./assessments/GroupHeader";
@@ -33,13 +34,14 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   settings,
 }) => {
   const { displayPreferences } = useAuth();
-  const { saveEdit, saveStatus, saveStatuses } = useAssessmentWrites(semesterId);
+  const { saveEdit, saveStatus, saveStatuses, saveBestOf } = useAssessmentWrites(semesterId);
   const { notice, deletingIds, remove, undo, dismiss } = useUndoableDelete(semesterId);
   const { filter, setFilter, sort, setSort, search, setSearch } = settings;
   const { showDaysTillDue, showWeight, showNotes } = displayPreferences;
   const now = useNow();
   const [showEarlier, setShowEarlier] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [bestOfId, setBestOfId] = useState<string | null>(null);
   const [openNoteId, setOpenNoteId] = useState<string | null>(null);
   const [closedNote, setClosedNote] = useState<ClosedNote | null>(null);
   const [bulkStatus, setBulkStatus] = useState<AssessmentStatus | null>(null);
@@ -62,6 +64,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
     () => arrangeRows(current, { filter, search, sort: activeSort, editingId, showEarlier, now }),
     [current, filter, search, activeSort, editingId, showEarlier, now],
   );
+  const bestOfOpened = bestOfId ? current.find(({ id }) => id === bestOfId) : undefined;
   const selection = useRowSelection(visibleIds);
   const { selected } = selection;
 
@@ -258,6 +261,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
                         setOpenNoteId(null);
                       }}
                       onEditClick={() => handleEditClick(assessment)}
+                      onBestOfClick={() => assessment.id && setBestOfId(assessment.id)}
                       onDeleteClick={() => handleDelete([assessment])}
                     />
                   ),
@@ -267,6 +271,17 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
           </div>
         )}
       </div>
+      {bestOfOpened && (
+        <BestOfDialog
+          key={bestOfOpened.id}
+          opened={bestOfOpened}
+          assessments={current}
+          showWeight={showWeight}
+          now={now}
+          onSave={saveBestOf}
+          onClose={() => setBestOfId(null)}
+        />
+      )}
       <UndoNotice notice={notice} onUndo={undo} onDismiss={dismiss} />
     </div>
   );

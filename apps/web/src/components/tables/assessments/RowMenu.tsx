@@ -1,4 +1,4 @@
-import { Copy, Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { Copy, Ellipsis, ListChecks, Pencil, Trash2 } from "lucide-react";
 import { Assessment } from "@/types/assessment";
 import { assessmentDetails } from "../../../utils/notes";
 import { Button } from "../../ui/button";
@@ -14,11 +14,12 @@ interface RowMenuProps {
   /** `icon-sm` for desktop rows; `icon-lg` is the 44px target for mobile cards. */
   size: "icon-sm" | "icon-lg";
   onEdit: () => void;
+  onBestOf?: () => void;
   onDelete: () => void;
 }
 
 /** The actions that change or remove an assessment, kept out of the row itself. */
-const RowMenu = ({ assessment, size, onEdit, onDelete }: RowMenuProps) => (
+const RowMenu = ({ assessment, size, onEdit, onBestOf, onDelete }: RowMenuProps) => (
   <DropdownMenu>
     <DropdownMenuTrigger asChild>
       <Button
@@ -37,6 +38,12 @@ const RowMenu = ({ assessment, size, onEdit, onDelete }: RowMenuProps) => (
         <Pencil aria-hidden />
         Edit
       </DropdownMenuItem>
+      {onBestOf && !assessment.isBonus && (
+        <DropdownMenuItem onSelect={onBestOf}>
+          <ListChecks aria-hidden />
+          Best-of group
+        </DropdownMenuItem>
+      )}
       <DropdownMenuItem
         onSelect={() => {
           navigator.clipboard

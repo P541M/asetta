@@ -72,7 +72,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "How does Asetta work out my grade?",
         answer:
-          "Your current grade is the weighted average of the assessments you have a mark for. Set a target for the course and Asetta shows the average you need on everything still to come to reach it. Bonus work only adds to your grade, so skipping it costs nothing.",
+          "Your current grade is the weighted average of the assessments you have a mark for. Set a target for the course and Asetta shows the average you need on everything still to come to reach it. Bonus work only adds to your grade, so skipping it costs nothing. If only your best marks count, such as the best 8 of 10 quizzes, group them and Asetta leaves out the rest.",
       },
       {
         question: "Does it send reminders?",

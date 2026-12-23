@@ -423,6 +423,62 @@ describe("normalizeExtractedAssessment", () => {
       expect(assessment).not.toHaveProperty("isBonus");
     },
   );
+
+  it("keeps a valid bestOf group lowercased and trimmed", () => {
+    const assessment = normalizeExtractedAssessment(
+      {
+        assignmentName: "Quiz 1",
+        dueDate: "2026-10-15",
+        weight: 2.5,
+        bestOfGroup: "  Weekly   Quizzes ",
+        bestOfCount: 8,
+      },
+      options,
+    );
+    expect(assessment.bestOf).toEqual({ group: "weekly quizzes", count: 8 });
+  });
+
+  it("drops bestOf when the count is invalid, the label is empty or the row is bonus", () => {
+    for (const badCount of [0, 8.5, "8", 101, null, undefined]) {
+      const assessment = normalizeExtractedAssessment(
+        {
+          assignmentName: "Quiz 1",
+          dueDate: "2026-10-15",
+          weight: 2.5,
+          bestOfGroup: "quizzes",
+          bestOfCount: badCount,
+        },
+        options,
+      );
+      expect(assessment).not.toHaveProperty("bestOf");
+    }
+
+    expect(
+      normalizeExtractedAssessment(
+        {
+          assignmentName: "Quiz 1",
+          dueDate: "2026-10-15",
+          weight: 2.5,
+          bestOfGroup: "   ",
+          bestOfCount: 8,
+        },
+        options,
+      ),
+    ).not.toHaveProperty("bestOf");
+
+    expect(
+      normalizeExtractedAssessment(
+        {
+          assignmentName: "Quiz 1 (bonus)",
+          dueDate: "2026-10-15",
+          weight: 2.5,
+          bestOfGroup: "quizzes",
+          bestOfCount: 8,
+        },
+        options,
+      ),
+    ).not.toHaveProperty("bestOf");
+  });
 });
 
 describe("parseLocalDate", () => {

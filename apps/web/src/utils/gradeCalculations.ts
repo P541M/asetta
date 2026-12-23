@@ -1,6 +1,7 @@
 import { Assessment, AssessmentStatus } from "../types/assessment";
 import { DEFAULT_COURSE_PREFERENCES } from "../types/coursePreferences";
 import { isCompletedStatus } from "../constants/assessment";
+import { bestOfGroups, bestOfText, sharedCount, sumOfLargest } from "./bestOf";
 import { parseLocalDateTime } from "./dateUtils";
 import { parseNumberInput } from "./numberInput";
 
@@ -15,6 +16,55 @@ const countedMark = (a: Assessment): number | null => {
   return a.status === "Missed" ? 0 : null;
 };
 
+const pointsOf = (assessment: Assessment): number =>
+  ((countedMark(assessment) ?? 0) * assessment.weight) / 100;
+
+interface GroupState {
+  members: Assessment[];
+  count: number;
+  counted: Assessment[];
+  gradedWeight: number;
+}
+
+/**
+ * Picks which graded marks in a best-of group count right now. Missed zeros use spare places
+ * first so an early miss doesn't drag the grade down while spare slots remain.
+ */
+function evaluateGroup(members: Assessment[]): GroupState {
+  const count = sharedCount(members.map((member) => member.bestOf!.count));
+  const graded = members.filter((member) => countedMark(member) !== null);
+  const zeroMissed = graded.filter(
+    (member) => member.status === "Missed" && countedMark(member) === 0,
+  ).length;
+  const freeSkips = Math.min(zeroMissed, Math.max(0, members.length - count));
+  const places = Math.min(count, graded.length - freeSkips);
+  const counted = [...graded]
+    .sort((a, b) => {
+      const diff = pointsOf(b) - pointsOf(a);
+      if (diff !== 0) return diff;
+      return (a.status === "Missed" ? 1 : 0) - (b.status === "Missed" ? 1 : 0);
+    })
+    .slice(0, places);
+  const gradedWeight = sumOfLargest(
+    graded.map((member) => member.weight),
+    places,
+  );
+  return { members, count, counted, gradedWeight };
+}
+
+function partitionAssessments(assessments: Assessment[]) {
+  const regular: Assessment[] = [];
+  const bonus: Assessment[] = [];
+  const grouped: Assessment[] = [];
+  for (const assessment of assessments) {
+    if (assessment.isBonus) bonus.push(assessment);
+    else if (assessment.bestOf) grouped.push(assessment);
+    else regular.push(assessment);
+  }
+  const groups = bestOfGroups(grouped).map(evaluateGroup);
+  return { regular, bonus, groups };
+}
+
 /**
  * Points earned from completed bonus work. Added after the regular average so a 5% bonus adds
  * 5 points to the final grade instead of inflating the average over a small graded weight.
@@ -27,27 +77,63 @@ const bonusPoints = (assessments: Assessment[]): number =>
   );
 
 /**
- * Weighted average over the graded regular assessments plus any earned bonus points, as a
- * percentage. Returns null ("no grade yet") until graded regular assessments carry some weight.
+ * Assessments that currently count toward the grade, by object identity. Ungraded assessments
+ * and dropped best-of items are left out.
+ */
+export function countedAssessments(assessments: Assessment[]): Set<Assessment> {
+  const { regular, bonus, groups } = partitionAssessments(assessments);
+  const counted = new Set<Assessment>();
+  for (const assessment of regular) {
+    if (countedMark(assessment) !== null) counted.add(assessment);
+  }
+  for (const assessment of bonus) {
+    if (countedMark(assessment) !== null) counted.add(assessment);
+  }
+  for (const group of groups) {
+    for (const assessment of group.counted) counted.add(assessment);
+  }
+  return counted;
+}
+
+/** Total points earned toward the course grade: regular, counted best-of, and bonus. */
+export function computePoints(assessments: Assessment[]): number {
+  let total = 0;
+  for (const assessment of countedAssessments(assessments)) {
+    total += pointsOf(assessment);
+  }
+  return total;
+}
+
+/**
+ * Weighted average over the graded regular and counted best-of assessments plus any earned bonus
+ * points, as a percentage. Returns null ("no grade yet") until counted work carries some weight.
  */
 export function computeCurrentGrade(assessments: Assessment[]): number | null {
+  const { regular, groups } = partitionAssessments(assessments);
   let weightedSum = 0;
   let gradedWeight = 0;
-  for (const assessment of assessments) {
-    if (assessment.isBonus) continue;
+  for (const assessment of regular) {
     const mark = countedMark(assessment);
     if (mark === null) continue;
     weightedSum += (mark * assessment.weight) / 100;
     gradedWeight += assessment.weight;
   }
+  for (const group of groups) {
+    for (const assessment of group.counted) weightedSum += pointsOf(assessment);
+    gradedWeight += group.gradedWeight;
+  }
   return gradedWeight > 0 ? (weightedSum / gradedWeight) * 100 + bonusPoints(assessments) : null;
 }
 
 export function computeTotalWeight(assessments: Assessment[]): number {
-  const total = assessments.reduce(
-    (sum, assessment) => (assessment.isBonus ? sum : sum + assessment.weight),
-    0,
-  );
+  const { regular, groups } = partitionAssessments(assessments);
+  let total = regular.reduce((sum, assessment) => sum + assessment.weight, 0);
+  for (const group of groups) {
+    total += sumOfLargest(
+      group.members.map((member) => member.weight),
+      group.count,
+    );
+  }
   return Number(total.toFixed(2));
 }
 
@@ -68,27 +154,62 @@ export function earnedPoints(assessment: Assessment): number | null {
 }
 
 /**
- * Average mark needed on the remaining regular assessments to reach `targetGrade`.
- * Returns null when nothing weighted and regular is left to grade.
+ * Same mark needed on every remaining regular and best-of assessment to reach `targetGrade`.
+ * An ungraded group member that beats a graded one replaces it, making total points piecewise
+ * linear in the mark, so we solve across the bend points where replacements begin.
+ * Returns null when nothing weighted and non-bonus is left to grade.
  */
 export function calculateRequiredGrade(
   assessments: Assessment[],
   targetGrade: number,
   totalWeight: number,
 ): number | null {
-  let earnedWeightedSum = 0;
-  let remainingWeight = 0;
-  for (const assessment of assessments) {
-    if (assessment.isBonus) continue;
+  const hasRemaining = assessments.some(
+    (assessment) =>
+      !assessment.isBonus && assessment.weight > 0 && countedMark(assessment) === null,
+  );
+  if (!hasRemaining) return null;
+
+  const { regular, groups } = partitionAssessments(assessments);
+  let earnedRegular = 0;
+  let remainingRegularWeight = 0;
+  for (const assessment of regular) {
     const mark = countedMark(assessment);
-    if (mark === null) remainingWeight += assessment.weight;
-    else earnedWeightedSum += (mark * assessment.weight) / 100;
+    if (mark === null) remainingRegularWeight += assessment.weight;
+    else earnedRegular += (mark * assessment.weight) / 100;
   }
 
-  if (remainingWeight <= 0) return null;
+  const targetPoints = ((targetGrade - bonusPoints(assessments)) * totalWeight) / 100;
+  const totalAt = (mark: number): number => {
+    let total = earnedRegular + (remainingRegularWeight * mark) / 100;
+    for (const group of groups) {
+      const scores = group.members.map((member) =>
+        countedMark(member) === null ? (member.weight * mark) / 100 : pointsOf(member),
+      );
+      total += sumOfLargest(scores, group.count);
+    }
+    return total;
+  };
 
-  const targetWeightedSum = ((targetGrade - bonusPoints(assessments)) * totalWeight) / 100;
-  return ((targetWeightedSum - earnedWeightedSum) / remainingWeight) * 100;
+  const rawBends = [0];
+  for (const group of groups) {
+    for (const ungraded of group.members) {
+      if (countedMark(ungraded) !== null || ungraded.weight <= 0) continue;
+      for (const graded of group.members) {
+        if (countedMark(graded) === null) continue;
+        rawBends.push((pointsOf(graded) / ungraded.weight) * 100);
+      }
+    }
+  }
+  const bends = [...new Set(rawBends)].sort((a, b) => a - b);
+  bends.push(bends[bends.length - 1] + 100);
+
+  const reached = bends.findIndex((x) => totalAt(x) >= targetPoints - 1e-9);
+  const index = reached === -1 ? bends.length - 1 : Math.max(reached, 1);
+  const left = bends[index - 1];
+  const right = bends[index];
+  const rise = totalAt(right) - totalAt(left);
+  return rise > 1e-9 ? left + ((targetPoints - totalAt(left)) / rise) * (right - left) : left;
 }
 
 export const hasBonusLeft = (assessments: Assessment[]): boolean =>
@@ -254,6 +375,13 @@ export const weightText = (
   const shown = showWeight && weight > 0 ? formatPercent(weight) : null;
   if (!isBonus) return shown;
   return shown ? `${shown} bonus` : "Bonus";
+};
+
+/** A parenthetical weight note for plain-text exports: " (bonus)", " (best 8 of 10)" or "". */
+export const weightNote = ({ isBonus, bestOf }: Pick<Assessment, "isBonus" | "bestOf">): string => {
+  if (isBonus) return " (bonus)";
+  if (bestOf) return ` (${bestOfText(bestOf).toLowerCase()})`;
+  return "";
 };
 
 /** A percentage rounded the way the summary prints it. */

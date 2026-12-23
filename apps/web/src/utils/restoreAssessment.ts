@@ -8,6 +8,7 @@ const RESTORABLE = [
   "dueTime",
   "weight",
   "isBonus",
+  "bestOf",
   "status",
   "notes",
   "mark",

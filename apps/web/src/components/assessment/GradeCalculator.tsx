@@ -6,9 +6,9 @@ import {
   changedFields,
   computeBonusWeight,
   computeCurrentGrade,
+  computePoints,
   computeTotalWeight,
   calculateRequiredGrade,
-  earnedPoints,
   GradeEdit,
   hasBonusLeft,
   pendingEdits,
@@ -179,7 +179,7 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   // Derived on every render, never kept in state, so an edit can't leave a stale value on screen
   const currentGrade = computeCurrentGrade(assessments);
   const totalWeight = computeTotalWeight(assessments);
-  const totalPoints = assessments.reduce((sum, a) => sum + (earnedPoints(a) ?? 0), 0);
+  const totalPoints = computePoints(assessments);
   const targetGrade = typedTarget ?? sentTarget ?? savedTarget;
   const requiredGrade = calculateRequiredGrade(assessments, targetGrade, totalWeight);
 

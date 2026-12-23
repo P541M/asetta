@@ -20,7 +20,7 @@ interface GradeSummaryProps {
   onTargetCommit: () => void;
   /** Null when nothing weighted is left to grade. */
   requiredGrade: number | null;
-  /** What the course's regular weights add up to. */
+  /** What the course's counted regular and best-of weights add up to. */
   totalWeight: number;
   /** What the course's bonus weights add up to. */
   bonusWeight: number;
