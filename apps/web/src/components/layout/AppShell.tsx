@@ -39,7 +39,7 @@ const AppShell = ({ activeTab, onSelectTab, semester, courses, children }: AppSh
 
   const handleLogout = async () => {
     await logout();
-    router.push("/login");
+    router.replace("/login");
   };
 
   return (

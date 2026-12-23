@@ -12,11 +12,11 @@ export default function Index() {
     // Wait for auth and the user doc (onboarding status) to load
     if (!loading) {
       if (!user) {
-        router.push("/login");
+        router.replace("/login");
       } else if (shouldRedirectToOnboarding(onboardingStatus)) {
-        router.push("/onboarding");
+        router.replace("/onboarding");
       } else {
-        router.push("/dashboard");
+        router.replace("/dashboard");
       }
     }
   }, [user, loading, onboardingStatus, router]);

@@ -76,7 +76,7 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
     if (user) wasSignedIn.current = true;
     // Until the router is ready, asPath holds "[semester]" instead of the semester
     if (loading || user || !router.isReady) return;
-    router.push(
+    router.replace(
       wasSignedIn.current ? "/login" : { pathname: "/login", query: { redirect: router.asPath } },
     );
   }, [user, loading, router]);

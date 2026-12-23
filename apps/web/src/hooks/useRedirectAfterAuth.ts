@@ -16,6 +16,6 @@ export function useRedirectAfterAuth() {
     router.isReady && user && !loading ? pathAfterAuth(onboardingStatus, requestedPath) : null;
 
   useEffect(() => {
-    if (destination) router.push(destination);
+    if (destination) router.replace(destination);
   }, [destination, router]);
 }
