@@ -73,6 +73,8 @@ const Sidebar = ({
   useEffect(() => clearHoverTimer, []);
 
   const activeCourse = courses.active;
+  // Closing the list lasts for that visit to the course's page
+  if (dismissedFor !== null && dismissedFor !== activeCourse) setDismissedFor(null);
   // A course's page opens the list while the student is on it, closing again once they leave
   const courseAutoOpen = activeCourse !== null && dismissedFor !== activeCourse;
   const isKeptOpen = coursesOpen || courseAutoOpen;
@@ -108,7 +110,7 @@ const Sidebar = ({
     if (e.pointerType !== "mouse" || !hasList) return;
     isHoveredRef.current = true;
     clearHoverTimer();
-    if (isKeptOpen || hoverOpen) return;
+    if (hoverOpen) return;
     hoverTimerRef.current = window.setTimeout(() => {
       hoverTimerRef.current = null;
       setHoverOpen(true);
