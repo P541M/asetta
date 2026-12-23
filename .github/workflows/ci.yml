@@ -77,3 +77,8 @@ jobs:
             -d '{"email":"student@example.com","password":"asetta-local","returnSecureToken":true}' | jq -er .idToken)
           curl -sSf -X POST -H "Authorization: Bearer $token" http://localhost:3000/api/notification-email/verify \
             | jq -e '.status == "account"'
+
+      # Last, so a newly published advisory doesn't hide the other results. docs/ops.md,
+      # "Dependencies and `npm audit`", says what to do when it fails.
+      - name: Audit production dependencies (high and critical)
+        run: npm audit --omit=dev --audit-level=high
