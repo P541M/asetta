@@ -662,8 +662,9 @@ key of the account's own (`utils/lastSemester.ts`).
   Like every tooltip it sits on `bg-popover` with `shadow-lg` and a faint ring, so it follows the
   theme (a light card in light, a dark one in dark), never an inverted `bg-foreground` chip.
   It eases between the two widths under `motion-safe:` (and snaps when reduced motion is on).
-  `AppShell` sets `--sidebar-width`; anything that lines up with the sidebar (the save bar) uses
-  that, never a number.
+  `AppShell` sets `--sidebar-width` on its own element; anything that lines up with the sidebar (the
+  save bar, the undo notice) uses that, never a number, and moves with the same transition. A portal
+  that needs it renders into that element (`APP_SHELL_ID`), since `body` doesn't have it.
 - **Pages use the whole width** (founder call): no max width on the content. A tab fills a wide screen
   by changing its layout, never by stretching one column: the list shares the width between its
   columns, course cards fit as many as there is room for, and the Add tab goes to two columns.
