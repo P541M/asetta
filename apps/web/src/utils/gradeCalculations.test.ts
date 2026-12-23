@@ -543,8 +543,24 @@ describe("earnedPoints", () => {
     ["a mark's share of the weight", submitted(80, 25), 20],
     ["a mark of 0", submitted(0, 25), 0],
     ["a missed assessment without a mark", missed(null, 25), 0],
+    ["a missed assessment with a mark", missed(40, 25), 10],
     ["nothing yet without a mark", notStarted(25), null],
     ["nothing yet for work handed in and not marked", submitted(null, 25), null],
+    [
+      "nothing for a mark on In progress work",
+      makeAssessment({ status: "In progress", mark: 80, weight: 25 }),
+      null,
+    ],
+    [
+      "nothing for a mark on Not started work",
+      makeAssessment({ status: "Not started", mark: 80, weight: 25 }),
+      null,
+    ],
+    [
+      "nothing for a mark of 0 on In progress work",
+      makeAssessment({ status: "In progress", mark: 0, weight: 25 }),
+      null,
+    ],
   ])("counts %s", (_, assessment, points) => {
     expect(earnedPoints(assessment)).toBe(points);
   });
@@ -649,10 +665,11 @@ describe("bonus assessments", () => {
     expect(points(course)).toBeCloseTo(expectedPoints);
   });
 
-  it("ignores a mark on an In progress bonus in both grades", () => {
+  it("ignores a mark on an In progress bonus in both grades and the points", () => {
     const course = [assignments, finalExam, bonus("In progress", 100)];
     expect(computeCurrentGrade(course)).toBeCloseTo(80);
     expect(calculateRequiredGrade(course, 85, computeTotalWeight(course))).toBeCloseTo(92.5);
+    expect(points(course)).toBeCloseTo(48);
   });
 
   it("gives null grades and 0 total weight for a bonus-only course", () => {

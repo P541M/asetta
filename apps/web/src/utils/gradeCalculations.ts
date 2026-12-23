@@ -60,11 +60,10 @@ export function computeBonusWeight(assessments: Assessment[]): number {
 }
 
 /**
- * The points an assessment puts toward the final grade, or null while it has no mark. A Missed
- * one without a mark earns 0.
+ * The points an assessment puts toward the final grade, or null while it is still to be graded.
  */
 export function earnedPoints(assessment: Assessment): number | null {
-  const mark = assessment.mark ?? (assessment.status === "Missed" ? 0 : null);
+  const mark = countedMark(assessment);
   return mark === null ? null : (mark * assessment.weight) / 100;
 }
 
