@@ -13,7 +13,7 @@ import {
 } from "../../../lib/emailVerification";
 import { cleanEmail, notificationEmailStatus } from "../../../utils/notificationEmail";
 
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://asetta.me";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.asetta.me";
 
 // Nothing is read from the body: the address comes from the user doc
 export const config = { api: { bodyParser: false } };

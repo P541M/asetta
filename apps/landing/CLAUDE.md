@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for Claude Code in `apps/landing`, the marketing site at www.asetta.me. Commands, the verification loop, git and the writing rules are in the root `CLAUDE.md`; env vars and deploys in `docs/ops.md`.
+Guidance for Claude Code in `apps/landing`, the marketing site at asetta.me. Commands, the verification loop, git and the writing rules are in the root `CLAUDE.md`; env vars and deploys in `docs/ops.md`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ The marketing site for Asetta, a free academic planner for students: assessment 
 - **`src/hooks/useScrollLock.ts`** stops the page scrolling behind an overlay (the mobile menu). It is an identical copy of the platform's hook (the apps share no code), so change both together, and keep Lenis out of it: the overlay calls `pauseSmoothScroll` beside it. Never set `overflow` on `body` or `html` by hand.
 - **`src/pages/`**: `index` (the hero and its tabs, the outline, the grade demo, the week ahead on phones, CTA), `features` (a section per feature, each with an anchor the top links jump to), `final-grade-calculator` (a free calculator, no account), `faq`, `about` (the founder's note, then the link to the source; the former `/story` and `/founders-note` redirect here), `contact` (form with inline errors and the honeypot), `privacy`, `terms`, `404`, `sitemap.xml` (built from `SITEMAP_PATHS`), and `api/contact.ts` (a filled honeypot gets the usual 200 and nothing is sent; 5 valid submissions per IP per hour, then 429 with `Retry-After`). `public/robots.txt` points at the sitemap.
 - **Screenshots**: `public/images/product/` holds captures of the platform with a sample term (2x desktop at 1440 x 1000, 3x phone at 390 x 844), and `public/og.png` the 1200 x 630 link preview. How to retake them: `docs/ops.md`, "Marketing screenshots".
-- **Redirects** (`next.config.ts`): `/login` and `/register` to the platform; `/story` and `/founders-note` to `/about`; `/pricing` to `/` (all permanent).
+- **Redirects** (`next.config.ts`): the platform's old addresses on this domain (`/login`, `/register`, `/dashboard/*`, `/settings`, `/confirm-email` and the rest of `PLATFORM_PATHS`) to `APP_URL`, permanent in production only; `/legal/*` to the legal pages; `/story` and `/founders-note` to `/about`; `/pricing` to `/`. A new page must not use one of these paths.
 
 ## Rules
 

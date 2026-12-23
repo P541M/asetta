@@ -29,7 +29,7 @@ export interface ReminderDetails {
   daysUntilDue: number;
 }
 
-const DEFAULT_APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://asetta.me";
+const DEFAULT_APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://app.asetta.me";
 
 // --card, --secondary/50 on card (the assessment-row tone), --foreground, --muted-foreground,
 // --primary, --primary-foreground

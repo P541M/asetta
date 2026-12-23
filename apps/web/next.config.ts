@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
+import { MARKETING_URL } from "./src/constants/links";
 
-const MARKETING_URL = "https://www.asetta.me";
+// The legal pages live only on the marketing site, so every environment sends them there.
+const LEGAL_PATHS = [
+  ["/legal/terms", "/terms"],
+  ["/legal/privacy", "/privacy"],
+  ["/terms", "/terms"],
+  ["/privacy", "/privacy"],
+];
 
 const config: NextConfig = {
   reactStrictMode: true,
@@ -15,16 +22,24 @@ const config: NextConfig = {
     // Browsers cache a 308, so only production's are permanent.
     const permanent = isProduction;
     return [
+      // While the marketing site's domain still points at this app, sending these paths to it
+      // would redirect them to themselves forever; www is the address that answers then.
+      ...[["/", "/"], ...LEGAL_PATHS].map(([source, path]) => ({
+        source,
+        has: [{ type: "host" as const, value: "asetta\\.me" }],
+        destination: `https://www.asetta.me${path}`,
+        permanent: false,
+      })),
       {
         source: "/",
         destination: isProduction ? MARKETING_URL : "/login",
         permanent,
       },
-      // The legal pages live only on the marketing site, so every environment sends them there.
-      { source: "/legal/terms", destination: `${MARKETING_URL}/terms`, permanent },
-      { source: "/legal/privacy", destination: `${MARKETING_URL}/privacy`, permanent },
-      { source: "/terms", destination: `${MARKETING_URL}/terms`, permanent },
-      { source: "/privacy", destination: `${MARKETING_URL}/privacy`, permanent },
+      ...LEGAL_PATHS.map(([source, path]) => ({
+        source,
+        destination: `${MARKETING_URL}${path}`,
+        permanent,
+      })),
     ];
   },
 };

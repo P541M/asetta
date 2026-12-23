@@ -113,8 +113,8 @@ describe("confirmOutcome", () => {
 
 describe("confirmLinkUrl", () => {
   it("points at the confirm page with the uid and token as query values", () => {
-    expect(confirmLinkUrl("https://asetta.me", "abc123", "tok_EN-1")).toBe(
-      "https://asetta.me/confirm-email?uid=abc123&token=tok_EN-1",
+    expect(confirmLinkUrl("https://app.asetta.me", "abc123", "tok_EN-1")).toBe(
+      "https://app.asetta.me/confirm-email?uid=abc123&token=tok_EN-1",
     );
   });
 

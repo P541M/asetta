@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { MARKETING_URL } from "../../constants/links";
 import { Checkbox } from "../ui/checkbox";
 import { Label } from "../ui/label";
 
@@ -22,7 +23,7 @@ const CopyrightAgreement = ({ id, checked, onChange, className }: CopyrightAgree
       <Label htmlFor={id} className="font-normal leading-normal text-muted-foreground">
         By uploading, I agree to the{" "}
         <a
-          href="https://www.asetta.me/terms"
+          href={`${MARKETING_URL}/terms`}
           target="_blank"
           rel="noopener noreferrer"
           className="text-primary underline underline-offset-4"

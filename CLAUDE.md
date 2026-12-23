@@ -6,10 +6,10 @@ Asetta monorepo (npm workspaces). Two independent Next.js apps, each deployed as
 
 | Path            | App                                | Domain        | Rules                                                         |
 | --------------- | ---------------------------------- | ------------- | ------------------------------------------------------------- |
-| `apps/web`      | Platform (Next.js 16, Firebase)    | asetta.me     | `apps/web/CLAUDE.md` and `apps/web/standards.md` (required)   |
-| `apps/landing`  | Marketing site (Next.js 16)        | www.asetta.me | `apps/landing/CLAUDE.md`                                      |
+| `apps/web`      | Platform (Next.js 16, Firebase)    | app.asetta.me | `apps/web/CLAUDE.md` and `apps/web/standards.md` (required)   |
+| `apps/landing`  | Marketing site (Next.js 16)        | asetta.me     | `apps/landing/CLAUDE.md`                                      |
 
-The platform moves to `app.asetta.me` and the marketing site to `asetta.me` ([the plan](https://github.com/P541M/asetta/issues/77)); until that ships, the domains above are live.
+Old platform links on `asetta.me` redirect to `app.asetta.me`, and `www.asetta.me` redirects to `asetta.me` (`docs/ops.md`, "Vercel").
 
 ## Read order
 
@@ -74,8 +74,8 @@ All six green. CI runs the same steps, then `npm run test:rules`, then starts `n
 ## Cross-app links
 
 The apps link to each other by URL only; no shared code.
-- `apps/landing/src/lib/site.ts`: `APP_URL` (`https://asetta.me`). Login/register links and the `/login` and `/register` redirects in `apps/landing/next.config.ts` point here.
-- `apps/web/next.config.ts`: redirects `/terms`, `/privacy` (and `/legal/*`) to `https://www.asetta.me`, and `/` too in a production build (`VERCEL_ENV`; previews and dev go to `/login`, `docs/ops.md`).
+- `apps/landing/src/lib/site.ts`: `APP_URL` (`https://app.asetta.me`). Login/register links and the redirects for the platform's old addresses in `apps/landing/next.config.ts` point here.
+- `apps/web/src/constants/links.ts`: `MARKETING_URL` (`https://asetta.me`). `apps/web/next.config.ts` redirects `/terms`, `/privacy` (and `/legal/*`) there, and `/` too in a production build (`VERCEL_ENV`; previews and dev go to `/login`, `docs/ops.md`).
 
 - `SOURCE_URL` in `apps/landing/src/lib/site.ts` and in `apps/web/src/constants/links.ts`: the public repo. The AGPL asks a hosted version to offer its source, so both apps keep a visible link to it.
 
