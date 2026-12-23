@@ -2,9 +2,11 @@ import { CircleAlert, CircleDashed, CircleQuestionMark, type LucideIcon } from "
 import { Assessment } from "../../../types/assessment";
 import { cn } from "@/lib/utils";
 import { useNow } from "../../../hooks/useNow";
+import { bestOfText } from "../../../utils/bestOf";
 import { formatDue } from "../../../utils/dateUtils";
 import {
   breakdownStatus,
+  countedAssessments,
   earnedPoints,
   type BreakdownStatus,
 } from "../../../utils/gradeCalculations";
@@ -59,6 +61,7 @@ const AssessmentBreakdown = ({
   onMarkCommit,
 }: AssessmentBreakdownProps) => {
   const now = useNow();
+  const counted = countedAssessments(assessments);
 
   return (
     <div className="space-y-2">
@@ -74,12 +77,16 @@ const AssessmentBreakdown = ({
       {assessments.map((assessment) => {
         const status = statusMarkers[breakdownStatus(assessment, now)];
         const points = earnedPoints(assessment);
+        const isDropped = points !== null && !counted.has(assessment);
+        const displayedPoints = isDropped ? 0 : points;
         const name = (
           <div className="min-w-0">
             <h3 className="line-clamp-2 text-item text-foreground">{assessment.assignmentName}</h3>
             <p className="text-meta text-muted-foreground">
               Due {formatDue(assessment.dueDate, null, now)}
               {assessment.isBonus && " · Bonus"}
+              {!assessment.isBonus && assessment.bestOf && ` · ${bestOfText(assessment.bestOf)}`}
+              {isDropped && " · Not counted"}
             </p>
           </div>
         );
@@ -136,8 +143,13 @@ const AssessmentBreakdown = ({
               </div>
               <p className="flex items-center justify-between text-muted-foreground">
                 Points toward the grade
-                <span className="font-semibold tabular-nums text-foreground">
-                  {pointsText(points)}
+                <span
+                  className={cn(
+                    "font-semibold tabular-nums",
+                    isDropped ? "text-muted-foreground" : "text-foreground",
+                  )}
+                >
+                  {pointsText(displayedPoints)}
                 </span>
               </p>
             </div>
@@ -169,7 +181,14 @@ const AssessmentBreakdown = ({
                 />
                 <span className="text-muted-foreground">%</span>
               </div>
-              <p className="font-semibold tabular-nums text-foreground">{pointsText(points)}</p>
+              <p
+                className={cn(
+                  "font-semibold tabular-nums",
+                  isDropped ? "text-muted-foreground" : "text-foreground",
+                )}
+              >
+                {pointsText(displayedPoints)}
+              </p>
             </div>
           </div>
         );

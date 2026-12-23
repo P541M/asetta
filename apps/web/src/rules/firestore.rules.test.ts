@@ -685,6 +685,105 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     }
   });
 
+  it("allows best-of group create, batch save, count change, removal and undo (useAssessmentWrites saveBestOf)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+
+    // Create with a best-of group
+    const createdRef = assessmentRef(db, uid, semesterId, "quiz-created");
+    await setDoc(createdRef, {
+      courseName: "CIS 3760",
+      assignmentName: "Quiz 0",
+      dueDate: "2026-10-01",
+      dueTime: "23:59",
+      weight: 2.5,
+      bestOf: { group: "quizzes", count: 8 },
+      status: "Not started",
+      createdAt: new Date(),
+    });
+
+    // 10-doc batch assigning a group
+    const ids = await Promise.all(
+      Array.from({ length: 10 }, (_, i) =>
+        seedAssessment(uid, semesterId, { assignmentName: `Quiz ${i + 1}`, weight: 2.5 }),
+      ),
+    );
+    const assignBatch = writeBatch(db);
+    for (const id of ids) {
+      assignBatch.update(assessmentRef(db, uid, semesterId, id), {
+        bestOf: { group: "quizzes", count: 8 },
+        updatedAt: serverTimestamp(),
+      });
+    }
+    await assignBatch.commit();
+
+    // Count change and removal
+    const changeBatch = writeBatch(db);
+    changeBatch.update(assessmentRef(db, uid, semesterId, ids[0]), {
+      bestOf: { group: "quizzes", count: 7 },
+      updatedAt: serverTimestamp(),
+    });
+    changeBatch.update(assessmentRef(db, uid, semesterId, ids[1]), {
+      bestOf: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    await changeBatch.commit();
+
+    // Delete and undo restoring bestOf
+    const ref = assessmentRef(db, uid, semesterId, ids[0]);
+    const deleted = (await getDoc(ref)).data();
+    await deleteDoc(ref);
+    const undo = writeBatch(db);
+    undo.set(ref, restorableAssessment(deleted ?? {}));
+    await undo.commit();
+    const restored = await admin
+      .doc(`users/${uid}/semesters/${semesterId}/assessments/${ids[0]}`)
+      .get();
+    expect(restored.get("bestOf")).toEqual({ group: "quizzes", count: 7 });
+  });
+
+  it("denies invalid bestOf maps on create and update", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const id = await seedAssessment(uid, semesterId);
+    const ref = assessmentRef(db, uid, semesterId, id);
+    const base = {
+      courseName: "CIS 3760",
+      assignmentName: "Quiz 1",
+      dueDate: "2026-10-02",
+      dueTime: "23:59",
+      weight: 2.5,
+      status: "Not started",
+    };
+
+    const badValues: unknown[] = [
+      null,
+      "quizzes",
+      {},
+      { group: "quizzes" },
+      { count: 8 },
+      { group: "quizzes", count: 8, of: 10 },
+      { group: "", count: 8 },
+      { group: longText(201), count: 8 },
+      { group: "quizzes", count: 0 },
+      { group: "quizzes", count: 101 },
+      { group: "quizzes", count: 2.5 },
+      { group: "quizzes", count: "8" },
+      { group: "quizzes", count: null },
+    ];
+
+    for (let i = 0; i < badValues.length; i++) {
+      const bad = badValues[i];
+      await expectDenied(updateDoc(ref, { bestOf: bad }));
+      await expectDenied(
+        setDoc(assessmentRef(db, uid, semesterId, `bad-bestof-${i}`), {
+          ...base,
+          bestOf: bad,
+        }),
+      );
+    }
+  });
+
   it("denies another user's assessments", async () => {
     const { uid } = newUser();
     const semesterId = await seedSemester(uid);

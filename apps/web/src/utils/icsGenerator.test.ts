@@ -99,6 +99,15 @@ describe("generateICSFile", () => {
     expect(field(lines, "DESCRIPTION")).toBe("Weight: 5% (bonus)\\nStatus: Not started");
   });
 
+  it("marks best-of groups in the description", () => {
+    const lines = onlyEvent({
+      weight: 2.5,
+      bestOf: { group: "q", count: 8, of: 10 },
+      status: "Not started",
+    });
+    expect(field(lines, "DESCRIPTION")).toBe("Weight: 2.5% (best 8 of 10)\\nStatus: Not started");
+  });
+
   it("adds a display alarm an hour before", () => {
     const ics = generateICSFile([makeAssessment()], "Fall 2026", NOW);
     expect(ics).toContain("BEGIN:VALARM\r\nTRIGGER:-PT1H\r\nACTION:DISPLAY\r\n");

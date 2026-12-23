@@ -4,6 +4,13 @@ import type { TableSettings } from "../components/tables/assessments/useTableSet
 
 export type AssessmentStatus = "Not started" | "In progress" | "Submitted" | "Missed";
 
+export interface BestOf {
+  group: string;
+  count: number;
+  /** How many assessments are in the group. Counted from the live list, never stored. */
+  of: number;
+}
+
 export interface Assessment {
   id?: string; // Made optional since it may not exist during creation
   courseName: string;
@@ -13,6 +20,8 @@ export interface Assessment {
   weight: number;
   /** Extra credit: it only adds to the grade, and skipping it costs nothing. */
   isBonus?: boolean;
+  /** Best-of group: only the highest marks in the group count toward the grade. */
+  bestOf?: BestOf;
   status: AssessmentStatus;
   notes?: string;
   mark?: number | null;

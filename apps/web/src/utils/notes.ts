@@ -1,5 +1,6 @@
 import type { Assessment } from "../types/assessment";
 import { formatLocalDateTime } from "./dateUtils";
+import { weightNote } from "./gradeCalculations";
 
 /** The longest note, HTML included, that firestore.rules accepts. */
 export const MAX_NOTES_LENGTH = 100_000;
@@ -41,7 +42,7 @@ export function assessmentDetails(assessment: Assessment): string {
     `Assessment: ${assignmentName}`,
     `Course: ${courseName}`,
     `Due: ${formatLocalDateTime(dueDate, dueTime)}`,
-    ...(weight > 0 || isBonus ? [`Weight: ${weight}%${isBonus ? " (bonus)" : ""}`] : []),
+    ...(weight > 0 || isBonus ? [`Weight: ${weight}%${weightNote(assessment)}`] : []),
     `Status: ${status}`,
     ...(notes ? [`\nNotes:\n${notes}`] : []),
   ].join("\n");

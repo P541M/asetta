@@ -1,10 +1,24 @@
 import { useMemo } from "react";
-import { addDoc, deleteField, serverTimestamp, updateDoc, writeBatch } from "firebase/firestore";
+import {
+  addDoc,
+  deleteField,
+  doc,
+  serverTimestamp,
+  updateDoc,
+  writeBatch,
+} from "firebase/firestore";
 import { useAuth } from "../contexts/AuthContext";
 import { db } from "../lib/firestore";
 import { getAssessmentDocRef, getAssessmentsRef } from "../lib/firebaseUtils";
 import type { AssessmentStatus } from "../types/assessment";
 import type { EditFields } from "../utils/assessmentEdit";
+
+export interface BestOfEdit {
+  group: string | null;
+  count: number;
+  members: string[];
+  left: string[];
+}
 
 /**
  * What a student writes to one assessment, from any tab. Each promise rejects when the write is
@@ -31,6 +45,8 @@ export function useAssessmentWrites(semesterId: string) {
         await updateDoc(getAssessmentDocRef(signedIn(), semesterId, assessmentId), {
           ...rest,
           isBonus: isBonus ? true : deleteField(),
+          // Bonus work cannot belong to a best-of group
+          ...(isBonus ? { bestOf: deleteField() } : {}),
           // Saving the form is the student's check of the date, so it clears the review flag
           needsReview: deleteField(),
           updatedAt: new Date(),
@@ -49,6 +65,24 @@ export function useAssessmentWrites(semesterId: string) {
         for (const id of assessmentIds) {
           batch.update(getAssessmentDocRef(userId, semesterId, id), {
             status,
+            updatedAt: serverTimestamp(),
+          });
+        }
+        await batch.commit();
+      },
+      saveBestOf: async ({ group, count, members, left }: BestOfEdit): Promise<void> => {
+        const userId = signedIn();
+        const groupKey = group ?? doc(getAssessmentsRef(userId, semesterId)).id;
+        const batch = writeBatch(db);
+        for (const id of members) {
+          batch.update(getAssessmentDocRef(userId, semesterId, id), {
+            bestOf: { group: groupKey, count },
+            updatedAt: serverTimestamp(),
+          });
+        }
+        for (const id of left) {
+          batch.update(getAssessmentDocRef(userId, semesterId, id), {
+            bestOf: deleteField(),
             updatedAt: serverTimestamp(),
           });
         }

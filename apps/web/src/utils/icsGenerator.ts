@@ -1,4 +1,5 @@
 import { Assessment } from "../types/assessment";
+import { weightNote } from "./gradeCalculations";
 
 export function generateICSFile(
   assessments: Assessment[],
@@ -24,7 +25,7 @@ export function generateICSFile(
       // Calendars match re-imported events by UID: changing the domain duplicates them
       const uid = `${assessment.id}@asetta.app`;
       const summary = `${assessment.courseName}: ${assessment.assignmentName}`;
-      const description = `Weight: ${assessment.weight}%${assessment.isBonus ? " (bonus)" : ""}\nStatus: ${assessment.status}`;
+      const description = `Weight: ${assessment.weight}%${weightNote(assessment)}\nStatus: ${assessment.status}`;
 
       icsContent.push(
         "BEGIN:VEVENT",

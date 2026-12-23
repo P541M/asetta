@@ -248,4 +248,38 @@ describe("parseAiAssessments", () => {
       expect(parseAiAssessments(reply([item]), TEXT, LOCAL_DATE)[0].dueDate).toBe("2026-10-15");
     });
   });
+
+  describe("best-of groups", () => {
+    it("settles mixed counts per course and group", () => {
+      const parsed = parseAiAssessments(
+        reply([
+          { ...item, assignmentName: "Quiz 1", bestOfGroup: "Quizzes", bestOfCount: 2 },
+          { ...item, assignmentName: "Quiz 2", bestOfGroup: "quizzes", bestOfCount: 1 },
+          { ...item, assignmentName: "Quiz 3", bestOfGroup: " quizzes ", bestOfCount: 2 },
+        ]),
+        TEXT,
+        LOCAL_DATE,
+      );
+      expect(parsed.map((a) => a.bestOf)).toEqual([
+        { group: "quizzes", count: 2 },
+        { group: "quizzes", count: 2 },
+        { group: "quizzes", count: 2 },
+      ]);
+    });
+
+    it("drops bestOf when a group has no more items than its count", () => {
+      const parsed = parseAiAssessments(
+        reply([
+          { ...item, assignmentName: "Quiz 1", bestOfGroup: "quizzes", bestOfCount: 2 },
+          { ...item, assignmentName: "Quiz 2", bestOfGroup: "quizzes", bestOfCount: 2 },
+          { ...item, assignmentName: "Lab 1", bestOfGroup: "labs", bestOfCount: 3 },
+        ]),
+        TEXT,
+        LOCAL_DATE,
+      );
+      for (const assessment of parsed) {
+        expect(assessment).not.toHaveProperty("bestOf");
+      }
+    });
+  });
 });

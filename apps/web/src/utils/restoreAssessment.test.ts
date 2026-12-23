@@ -40,4 +40,10 @@ describe("restorableAssessment", () => {
     expect(restorableAssessment({ ...uploaded, isBonus: true })).toMatchObject({ isBonus: true });
     expect(restorableAssessment(uploaded)).not.toHaveProperty("isBonus");
   });
+
+  it("keeps bestOf when it is set, and leaves it out when absent", () => {
+    const bestOf = { group: "quizzes", count: 8 };
+    expect(restorableAssessment({ ...uploaded, bestOf })).toMatchObject({ bestOf });
+    expect(restorableAssessment(uploaded)).not.toHaveProperty("bestOf");
+  });
 });

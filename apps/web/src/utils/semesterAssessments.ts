@@ -3,6 +3,7 @@ import { Assessment } from "../types/assessment";
 import { CourseStats } from "../types/course";
 import { isCompletedStatus, normalizeStatus } from "../constants/assessment";
 import { getTodayDateString, parseLocalDateTime } from "./dateUtils";
+import { isBestOfCount } from "./bestOf";
 import { computeCurrentGrade } from "./gradeCalculations";
 
 export interface DashboardStats {
@@ -44,6 +45,17 @@ const isDueThisWeek = (assessment: Assessment, now: Date): boolean => {
  * date is dated today and flagged, as the upload stores one it found no date for.
  */
 export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
+  const rawBestOf = data.bestOf;
+  const bestOf =
+    data.isBonus !== true &&
+    rawBestOf &&
+    typeof rawBestOf === "object" &&
+    typeof rawBestOf.group === "string" &&
+    rawBestOf.group.length > 0 &&
+    isBestOfCount(rawBestOf.count)
+      ? { group: rawBestOf.group, count: rawBestOf.count, of: 1 }
+      : undefined;
+
   return {
     id,
     dueDate: data.dueDate || getTodayDateString(),
@@ -54,6 +66,7 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
     dueTime: data.dueTime || "23:59",
     weight: data.weight || 0,
     ...(data.isBonus === true ? { isBonus: true } : {}),
+    ...(bestOf ? { bestOf } : {}),
     needsReview: data.needsReview === true || !data.dueDate,
     ...(typeof data.mark === "number" || data.mark === null ? { mark: data.mark } : {}),
     ...(data.createdAt ? { createdAt: data.createdAt } : {}),

@@ -8,7 +8,9 @@ import {
   changedFields,
   computeBonusWeight,
   computeCurrentGrade,
+  computePoints,
   computeTotalWeight,
+  countedAssessments,
   currentGradeView,
   earnedPoints,
   formatPercent,
@@ -20,6 +22,7 @@ import {
   resolveTargetGrade,
   targetToSave,
   weightEdit,
+  weightNote,
   weightText,
   withEdits,
 } from "./gradeCalculations";
@@ -722,5 +725,293 @@ describe("weightText", () => {
     expect(weightText({ weight: 5, isBonus: true }, false)).toBe("Bonus");
     expect(weightText({ weight: 0 })).toBeNull();
     expect(weightText({ weight: 5 }, false)).toBeNull();
+  });
+});
+
+describe("weightNote", () => {
+  it("formats bonus, best-of and regular notes", () => {
+    expect(weightNote({ isBonus: true })).toBe(" (bonus)");
+    expect(weightNote({ bestOf: { group: "q", count: 8, of: 10 } })).toBe(" (best 8 of 10)");
+    expect(weightNote({ bestOf: { group: "q", count: 8, of: 7 } })).toBe(" (best 8)");
+    expect(weightNote({ isBonus: true, bestOf: { group: "q", count: 8, of: 10 } })).toBe(
+      " (bonus)",
+    );
+    expect(weightNote({})).toBe("");
+  });
+});
+
+describe("best-of groups", () => {
+  const quiz = (
+    status: AssessmentStatus,
+    mark: number | null,
+    weight = 2.5,
+    group = "q",
+    count = 8,
+    of = 10,
+  ) => makeAssessment({ status, mark, weight, bestOf: { group, count, of } });
+  const repeat = (n: number, make: () => Assessment) => Array.from({ length: n }, make);
+  const base = () => [submitted(80, 40), notStarted(40)];
+
+  it.each<{
+    name: string;
+    course: () => Assessment[];
+    target: number;
+    total: number;
+    current: number | null;
+    needed: number | null;
+    points: number;
+  }>([
+    {
+      name: "no quiz graded",
+      course: () => [...base(), ...repeat(10, () => quiz("Not started", null))],
+      target: 85,
+      total: 100,
+      current: 80,
+      needed: 88.3333333333,
+      points: 32,
+    },
+    {
+      name: "8 at 90, 2 Missed",
+      course: () => [
+        ...base(),
+        ...repeat(8, () => quiz("Submitted", 90)),
+        ...repeat(2, () => quiz("Missed", null)),
+      ],
+      target: 85,
+      total: 100,
+      current: 83.3333333333,
+      needed: 87.5,
+      points: 50,
+    },
+    {
+      name: "same, not grouped (unchanged)",
+      course: () => [
+        ...base(),
+        ...repeat(8, () => submitted(90, 2.5)),
+        ...repeat(2, () => missed(null, 2.5)),
+      ],
+      target: 85,
+      total: 105,
+      current: 76.9230769231,
+      needed: 98.125,
+      points: 50,
+    },
+    {
+      name: "7 at 90, 3 Missed",
+      course: () => [
+        ...base(),
+        ...repeat(7, () => quiz("Submitted", 90)),
+        ...repeat(3, () => quiz("Missed", null)),
+      ],
+      target: 85,
+      total: 100,
+      current: 79.5833333333,
+      needed: 93.125,
+      points: 47.75,
+    },
+    {
+      name: "3 Missed, 7 left",
+      course: () => [
+        ...base(),
+        ...repeat(3, () => quiz("Missed", null)),
+        ...repeat(7, () => quiz("Not started", null)),
+      ],
+      target: 85,
+      total: 100,
+      current: 75.2941176471,
+      needed: 92.1739130435,
+      points: 32,
+    },
+    {
+      name: "1 Missed, one 90, 8 left",
+      course: () => [
+        ...base(),
+        quiz("Missed", null),
+        quiz("Submitted", 90),
+        ...repeat(8, () => quiz("Not started", null)),
+      ],
+      target: 85,
+      total: 100,
+      current: 80.5882352941,
+      needed: 88.2608695652,
+      points: 34.25,
+    },
+    {
+      name: "1 Missed, one 90, 8 left, past the bend at 90",
+      course: () => [
+        ...base(),
+        quiz("Missed", null),
+        quiz("Submitted", 90),
+        ...repeat(8, () => quiz("Not started", null)),
+      ],
+      target: 90,
+      total: 100,
+      current: 80.5882352941,
+      needed: 96.6666666667,
+      points: 34.25,
+    },
+    {
+      name: "marks 50, 55, 60 ... 90, 100 (no 95)",
+      course: () => [
+        ...base(),
+        ...[50, 60, 70, 80, 90, 100, 55, 65, 75, 85].map((m) => quiz("Submitted", m)),
+      ],
+      target: 85,
+      total: 100,
+      current: 79.375,
+      needed: 93.4375,
+      points: 47.625,
+    },
+    {
+      name: "8 at 90, 2 Missed, 5% bonus at 100",
+      course: () => [
+        ...base(),
+        ...repeat(8, () => quiz("Submitted", 90)),
+        ...repeat(2, () => quiz("Missed", null)),
+        bonus("Submitted", 100, 5),
+      ],
+      target: 85,
+      total: 100,
+      current: 88.3333333333,
+      needed: 75,
+      points: 55,
+    },
+    {
+      name: "only 7 quizzes listed, none graded",
+      course: () => [...base(), ...repeat(7, () => quiz("Not started", null, 2.5, "q", 8, 7))],
+      target: 85,
+      total: 97.5,
+      current: 80,
+      needed: 88.4782608696,
+      points: 32,
+    },
+  ])("$name", ({ course, target, total, current, needed, points }) => {
+    const list = course();
+    const totalWeight = computeTotalWeight(list);
+    expect(totalWeight).toBe(total);
+    if (current === null) expect(computeCurrentGrade(list)).toBeNull();
+    else expect(computeCurrentGrade(list)).toBeCloseTo(current, 3);
+    if (needed === null) expect(calculateRequiredGrade(list, target, totalWeight)).toBeNull();
+    else expect(calculateRequiredGrade(list, target, totalWeight)).toBeCloseTo(needed, 3);
+    expect(computePoints(list)).toBeCloseTo(points, 3);
+  });
+
+  it("handles one quiz left across secured, reachable and out-of-reach targets", () => {
+    const course = [
+      submitted(80, 40),
+      submitted(85, 40),
+      ...repeat(8, () => quiz("Submitted", 80)),
+      quiz("Submitted", 60),
+      quiz("Not started", null),
+    ];
+    const total = computeTotalWeight(course);
+    expect(total).toBe(100);
+    expect(computeCurrentGrade(course)).toBeCloseTo(82, 3);
+    expect(computePoints(course)).toBeCloseTo(82, 3);
+    expect(calculateRequiredGrade(course, 82, total)).toBeCloseTo(0, 3);
+    expect(calculateRequiredGrade(course, 82.25, total)).toBeCloseTo(90, 3);
+    expect(calculateRequiredGrade(course, 83, total)).toBeCloseTo(120, 3);
+  });
+
+  it("ranks unequal-weight items by points", () => {
+    const item = (status: AssessmentStatus, mark: number | null, weight: number) =>
+      quiz(status, mark, weight, "u", 2, 3);
+
+    const a5 = item("Submitted", 100, 5);
+    const b5 = item("Submitted", 60, 5);
+    const c10 = item("Submitted", 50, 10);
+    const allGraded = [submitted(80, 85), a5, b5, c10];
+    expect(computeTotalWeight(allGraded)).toBe(100);
+    expect(computeCurrentGrade(allGraded)).toBeCloseTo(78, 3);
+    expect(calculateRequiredGrade(allGraded, 80, 100)).toBeNull();
+    const counted = countedAssessments(allGraded);
+    expect(counted.has(a5)).toBe(true);
+    expect(counted.has(c10)).toBe(true);
+    expect(counted.has(b5)).toBe(false);
+
+    const oneLeft = [
+      submitted(80, 85),
+      item("Submitted", 100, 5),
+      item("Submitted", 60, 5),
+      item("Not started", null, 10),
+    ];
+    expect(computeTotalWeight(oneLeft)).toBe(100);
+    expect(computeCurrentGrade(oneLeft)).toBeCloseTo(80, 3);
+    expect(calculateRequiredGrade(oneLeft, 80, 100)).toBeCloseTo(70, 3);
+    expect(computePoints(oneLeft)).toBeCloseTo(76, 3);
+  });
+
+  it("gives null current grade when only a free-skipped Missed quiz is graded", () => {
+    const course = [quiz("Missed", null), ...repeat(9, () => quiz("Not started", null))];
+    expect(computeTotalWeight(course)).toBe(20);
+    expect(computeCurrentGrade(course)).toBeNull();
+    expect(calculateRequiredGrade(course, 80, 20)).toBeCloseTo(80, 3);
+  });
+
+  it("handles best 1 of two 20% midterms with one marked 60", () => {
+    const course = [
+      quiz("Submitted", 60, 20, "m", 1, 2),
+      quiz("Not started", null, 20, "m", 1, 2),
+      notStarted(80),
+    ];
+    expect(computeTotalWeight(course)).toBe(100);
+    expect(computeCurrentGrade(course)).toBeCloseTo(60, 3);
+    expect(calculateRequiredGrade(course, 80, 100)).toBeCloseTo(80, 3);
+  });
+
+  it("handles two groups in one course and drops exactly one on equal marks", () => {
+    const q1 = quiz("Submitted", 80, 10, "q", 1, 2);
+    const q2 = quiz("Submitted", 80, 10, "q", 1, 2);
+    const l1 = quiz("Submitted", 90, 10, "l", 1, 2);
+    const l2 = quiz("Not started", null, 10, "l", 1, 2);
+    const course = [submitted(70, 80), q1, q2, l1, l2];
+
+    const counted = countedAssessments(course);
+    expect(counted.has(q1)).toBe(true);
+    expect(counted.has(q2)).toBe(false);
+    expect(computeTotalWeight(course)).toBe(100);
+
+    const needed = calculateRequiredGrade(course, 74, 100)!;
+    const finished = course.map((a) =>
+      a === l2 ? { ...a, status: "Submitted" as const, mark: needed } : a,
+    );
+    expect(computeCurrentGrade(finished)).toBeCloseTo(74, 6);
+  });
+
+  it("lands on the target when scoring the needed mark on everything left across generated courses", () => {
+    let seed = 7;
+    const next = () => {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    };
+
+    for (let i = 0; i < 500; i++) {
+      const list: Assessment[] = [
+        submitted(next() * 100, 30),
+        next() < 0.5 ? notStarted(30) : submitted(next() * 100, 30),
+      ];
+      const n = 1 + Math.floor(next() * 7);
+      const k = 1 + Math.floor(next() * 6);
+      const equalWeight = next() < 0.6;
+      for (let j = 0; j < n; j++) {
+        const roll = next();
+        const weight = equalWeight ? 4 : 1 + Math.floor(next() * 8);
+        if (roll < 0.4) list.push(quiz("Not started", null, weight, "q", k, n));
+        else if (roll < 0.6) list.push(quiz("Missed", null, weight, "q", k, n));
+        else list.push(quiz("Submitted", next() * 110, weight, "q", k, n));
+      }
+
+      const target = next() * 110;
+      const total = computeTotalWeight(list);
+      const needed = calculateRequiredGrade(list, target, total);
+      if (needed === null || needed <= 0) continue;
+
+      const finished = list.map((a) =>
+        !a.isBonus && a.status === "Not started"
+          ? { ...a, status: "Submitted" as const, mark: needed }
+          : a,
+      );
+      expect(computeCurrentGrade(finished)).toBeCloseTo(target, 5);
+    }
   });
 });

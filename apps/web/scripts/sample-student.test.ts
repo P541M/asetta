@@ -1,24 +1,26 @@
 import { describe, expect, it } from "vitest";
+import type { Assessment } from "@/types/assessment";
+import { computeTotalWeight } from "@/utils/gradeCalculations";
+import { assessmentFromDoc } from "@/utils/semesterAssessments";
 import { semesterToOpen, sortSemesters } from "@/utils/semesterOrder";
 import { sampleDocs } from "./sample-student.mjs";
 
 const docsOn = (today: Date) => sampleDocs(today, "America/Toronto");
-const assessmentsOn = (today: Date) =>
+const assessmentsOn = (today: Date): Assessment[] =>
   docsOn(today)
     .filter(({ path }) => path.includes("/assessments/"))
-    .map(
-      ({ data }) =>
-        data as { courseName: string; dueDate: string; weight: number; isBonus?: boolean },
-    );
+    .map(({ path, data }) => assessmentFromDoc(path.split("/").pop() ?? "", data));
 
 describe("sampleDocs", () => {
   it("gives every course regular weights that add up to 100", () => {
-    const totals = new Map<string, number>();
-    for (const { courseName, weight, isBonus } of assessmentsOn(new Date(2026, 9, 15))) {
-      if (isBonus) continue;
-      totals.set(courseName, (totals.get(courseName) ?? 0) + weight);
+    const byCourse = new Map<string, Assessment[]>();
+    for (const assessment of assessmentsOn(new Date(2026, 9, 15))) {
+      const list = byCourse.get(assessment.courseName) ?? [];
+      list.push(assessment);
+      byCourse.set(assessment.courseName, list);
     }
-    expect([...totals.values()]).toEqual([100, 100, 100, 100]);
+    const totals = [...byCourse.values()].map((list) => computeTotalWeight(list));
+    expect(totals).toEqual([100, 100, 100, 100]);
   });
 
   it("counts due dates from today, across a year's end", () => {

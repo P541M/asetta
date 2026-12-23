@@ -87,4 +87,10 @@ describe("assessmentDetails", () => {
       "Weight: 0% (bonus)",
     );
   });
+
+  it("marks best-of groups on the weight line", () => {
+    expect(
+      assessmentDetails(makeAssessment({ weight: 2.5, bestOf: { group: "q", count: 8, of: 10 } })),
+    ).toContain("Weight: 2.5% (best 8 of 10)");
+  });
 });

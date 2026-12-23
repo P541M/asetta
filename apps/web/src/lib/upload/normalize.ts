@@ -4,6 +4,7 @@
  * and trimmed, length-capped names. Nothing here reads the clock.
  */
 
+import { isBestOfCount } from "../../utils/bestOf";
 import { MAX_COURSE_NAME_LENGTH } from "../../utils/courseName";
 
 export interface ExtractedAssessment {
@@ -13,6 +14,7 @@ export interface ExtractedAssessment {
   dueTime: string;
   weight: number;
   isBonus?: true;
+  bestOf?: { group: string; count: number };
   status: string;
   /** Set when no usable due date was found: `dueDate` is then the upload day, a placeholder. */
   needsReview?: true;
@@ -25,6 +27,8 @@ export interface RawExtractedAssessment {
   dueDate?: unknown;
   dueTime?: unknown;
   weight?: unknown;
+  bestOfGroup?: unknown;
+  bestOfCount?: unknown;
 }
 
 /** How a document writes all-numeric dates: 10/15/2026 (MDY) or 15/10/2026 (DMY). */
@@ -44,6 +48,7 @@ export interface NormalizeOptions {
 export const UNKNOWN_COURSE = "Unknown Course";
 export const DEFAULT_DUE_TIME = "23:59";
 export const MAX_ASSESSMENT_NAME_LENGTH = 200;
+export const MAX_BEST_OF_GROUP_LENGTH = 100;
 
 // Years outside this range are misreads (page numbers, ISBNs), not due dates.
 export const MIN_YEAR = 2000;
@@ -300,6 +305,12 @@ export function normalizeExtractedAssessment(
   const assignmentName =
     cleanText(raw.assignmentName, MAX_ASSESSMENT_NAME_LENGTH) ||
     cleanText(options.fallbackAssignmentName, MAX_ASSESSMENT_NAME_LENGTH);
+  const isBonus = BONUS_NAME.test(assignmentName);
+  const bestOfGroup = cleanText(raw.bestOfGroup, MAX_BEST_OF_GROUP_LENGTH).toLowerCase();
+  const bestOf =
+    !isBonus && bestOfGroup && isBestOfCount(raw.bestOfCount)
+      ? { group: bestOfGroup, count: raw.bestOfCount }
+      : undefined;
   return {
     courseName:
       cleanText(raw.courseName, MAX_COURSE_NAME_LENGTH) ||
@@ -309,7 +320,8 @@ export function normalizeExtractedAssessment(
     dueDate: dueDate ?? options.localDate,
     dueTime: parseDueTime(raw.dueTime) ?? DEFAULT_DUE_TIME,
     weight: parseWeight(raw.weight),
-    ...(BONUS_NAME.test(assignmentName) ? { isBonus: true } : {}),
+    ...(isBonus ? { isBonus: true } : {}),
+    ...(bestOf ? { bestOf } : {}),
     status: "Not started",
     ...(dueDate ? {} : { needsReview: true }),
   };

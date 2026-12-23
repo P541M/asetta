@@ -13,6 +13,8 @@ export interface PromptAssessment {
   dueDate: string;
   dueTime: string;
   weight: number;
+  bestOfGroup: string;
+  bestOfCount: number;
 }
 
 // `propertyOrdering` puts `dateAsWritten` before `dueDate`, so the model copies the outline's wording
@@ -28,6 +30,8 @@ export const ASSESSMENTS_SCHEMA: Schema = {
       "dueDate",
       "dueTime",
       "weight",
+      "bestOfGroup",
+      "bestOfCount",
     ],
     properties: {
       courseName: {
@@ -54,20 +58,38 @@ export const ASSESSMENTS_SCHEMA: Schema = {
         type: Type.NUMBER,
         description: "Percentage of the final grade, 0 to 100",
       },
+      bestOfGroup: {
+        type: Type.STRING,
+        description: 'Short lowercase group label when only the best marks count, or "" when none',
+      },
+      bestOfCount: {
+        type: Type.NUMBER,
+        description: "How many marks in the best-of group count, or 0 when not in a group",
+      },
     },
-    required: ["courseName", "assignmentName", "dateAsWritten", "dueDate", "dueTime", "weight"],
+    required: [
+      "courseName",
+      "assignmentName",
+      "dateAsWritten",
+      "dueDate",
+      "dueTime",
+      "weight",
+      "bestOfGroup",
+      "bestOfCount",
+    ],
   },
 };
 
 export const EXAMPLE_OUTLINE = `CIS 3760 Software Engineering (Section 01), Fall 2026
-Week 1 begins Monday September 7. Labs are due Fridays at 5:00 pm.
+Week 1 begins Monday September 7. Labs and quizzes are due Fridays at 5:00 pm.
 
 Evaluation
 Labs (3 x 5%), due in weeks 3, 6 and 9    15%
+Quizzes (best 2 of 3), weeks 4, 7 and 10  10%
 Assignment 1, due 02/10                   10%
 Assignment 2, due Nov 20                  15%
 Midterm exam, in class Oct 22, 10:00 am   20%
-Final exam, TBA (exam period)             40%
+Final exam, TBA (exam period)             30%
 Course survey, last week of classes       2% bonus`;
 
 const exampleRow = (
@@ -76,6 +98,8 @@ const exampleRow = (
   dueDate: string,
   dueTime: string,
   weight: number,
+  bestOfGroup = "",
+  bestOfCount = 0,
 ): PromptAssessment => ({
   courseName: "CIS 3760: Software Engineering",
   assignmentName,
@@ -83,21 +107,26 @@ const exampleRow = (
   dueDate,
   dueTime,
   weight,
+  bestOfGroup,
+  bestOfCount,
 });
 
 /**
- * What the rules below make of `EXAMPLE_OUTLINE`: week-numbered labs dated from the stated start
- * of term, a day-or-month date left blank, a TBA exam and a bonus. A test checks the server keeps
- * every row as written.
+ * What the rules below make of `EXAMPLE_OUTLINE`: week-numbered labs and best-of quizzes dated
+ * from the stated start of term, a day-or-month date left blank, a TBA exam and a bonus. A test
+ * checks the server keeps every row as written.
  */
 export const EXAMPLE_ROWS: PromptAssessment[] = [
   exampleRow("Lab 1", "Week 3, Friday", "2026-09-25", "17:00", 5),
   exampleRow("Lab 2", "Week 6, Friday", "2026-10-16", "17:00", 5),
   exampleRow("Lab 3", "Week 9, Friday", "2026-11-06", "17:00", 5),
+  exampleRow("Quiz 1", "Week 4, Friday", "2026-10-02", "17:00", 5, "quizzes", 2),
+  exampleRow("Quiz 2", "Week 7, Friday", "2026-10-23", "17:00", 5, "quizzes", 2),
+  exampleRow("Quiz 3", "Week 10, Friday", "2026-11-13", "17:00", 5, "quizzes", 2),
   exampleRow("Assignment 1", "02/10", "", "23:59", 10),
   exampleRow("Assignment 2", "Nov 20", "2026-11-20", "23:59", 15),
   exampleRow("Midterm exam", "Oct 22, 10:00 am", "2026-10-22", "10:00", 20),
-  exampleRow("Final exam", "TBA (exam period)", "", "23:59", 40),
+  exampleRow("Final exam", "TBA (exam period)", "", "23:59", 30),
   exampleRow("Course survey (bonus)", "last week of classes", "", "23:59", 2),
 ];
 
@@ -150,6 +179,11 @@ weight
 - When the outline offers a choice of schemes ("the final is 40%, or 60% if that is higher than the midterm"), use the first scheme it lists.
 - 0 when the outline gives no weight.
 - Check your rows before answering: the weights of the rows that are not bonus usually add up to about 100, or a little more when a best-of group lists items that won't all count. A total far from that usually means a group weight was given to each item instead of split, or an item was missed.
+
+bestOfGroup and bestOfCount
+- Use these only when the outline says only the best marks in a group count ("best 8 of 10 quizzes", "drop the lowest 2 of 10" means 8).
+- Every row in the same group repeats the exact same short lowercase label in bestOfGroup (such as "quizzes" or "labs") and the same whole number in bestOfCount.
+- Use "" and 0 when every item counts, and always use "" and 0 on bonus work.
 
 # Example
 
