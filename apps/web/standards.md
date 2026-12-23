@@ -46,8 +46,8 @@ All new code follows these.
   Auth; `db` lives in `lib/firestore.ts`, which nothing in `_app`'s import graph (`AuthContext`,
   `useUserDoc`, what they import) may import statically. Firestore code those files need loads
   with `import()` when it runs, as the user-doc listener does on sign-in. So does a page that
-  reads Firestore only once the user doc is in (`/dashboard`'s first-semester lookup,
-  `hooks/firstSemester.ts`). Lazy-load a module of your
+  reads Firestore only once the user doc is in (`/dashboard`'s semester lookup,
+  `hooks/semesterToOpen.ts`). Lazy-load a module of your
   own with named imports, never `import("firebase/firestore")` itself: the namespace stops
   the bundler from tree-shaking Firestore, which added 30 kB to every page that uses it. After
   changing what `_app` or a page imports, compare `npm run page-sizes -w apps/web` (after a build)
@@ -632,8 +632,12 @@ course/term pickers) are a single dropdown control: current value + options, the
 tinted per "Icons" (no checkmark), + related actions (add/manage) in one menu. No pill rows with
 satellite icon buttons.
 Context-switcher state derives from the URL: the active semester is the `[semester]` route
-segment (first semester when absent), switching is just a `router.push`, and selection state is
-never duplicated into component state (duplicating it caused a flicker on switch).
+segment, switching is just a `router.push`, and selection state is never duplicated into component
+state (duplicating it caused a flicker on switch). When the URL names no semester, `semesterToOpen`
+(`utils/semesterOrder.ts`) picks it everywhere: the one last opened in this browser, or the newest
+by creation date when there is none or it was deleted. Never take the first in the list.
+`useSemesters` remembers a semester when the URL names it and the student's list holds it, under a
+key of the account's own (`utils/lastSemester.ts`).
 
 ### The chrome
 

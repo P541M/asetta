@@ -79,7 +79,7 @@ const DeleteAccountDialog = ({ user, isOpen, onClose }: DeleteAccountDialogProps
 
     const result = await requestAccountDeletion(user);
     if (result === "deleted") {
-      await leaveDeletedAccount();
+      await leaveDeletedAccount(user.uid);
       return;
     }
     setError(

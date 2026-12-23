@@ -8,6 +8,7 @@ import {
 } from "firebase/auth";
 import { auth } from "./firebase";
 import { RECENT_SIGN_IN_REQUIRED } from "../constants/accountDeletion";
+import { forgetLastSemester } from "../utils/lastSemester";
 
 /**
  * The client side of deleting an account: confirming it's the account holder, asking the server
@@ -50,11 +51,12 @@ export async function requestAccountDeletion(user: User): Promise<DeleteAccountR
 }
 
 /**
- * Leaves after the deletion: signs out on this device, then a full load of `/`, which a
- * production build sends to the marketing site. A full load, not the router, so nothing of the
- * old session stays in memory.
+ * Leaves after the deletion: forgets the remembered semester in this browser, signs out on this
+ * device, then a full load of `/`, which a production build sends to the marketing site. A full
+ * load, not the router, so nothing of the old session stays in memory.
  */
-export async function leaveDeletedAccount(): Promise<void> {
+export async function leaveDeletedAccount(uid: string): Promise<void> {
+  forgetLastSemester(uid);
   await signOut(auth).catch(() => {});
   window.location.replace("/");
 }

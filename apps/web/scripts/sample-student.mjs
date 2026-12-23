@@ -107,7 +107,8 @@ export function sampleDocs(today, timeZone) {
       data: {
         name: `${SEASONS[(season + 1) % 3]} ${season === 2 ? year + 1 : year}`,
         order: 1,
-        createdAt,
+        // Added before the current one, so signing in opens the semester with assessments in it
+        createdAt: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 51),
       },
     },
   ];

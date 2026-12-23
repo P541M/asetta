@@ -1,17 +1,19 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { User } from "firebase/auth";
 import { collection, onSnapshot } from "firebase/firestore";
 import { db } from "../lib/firestore";
 import { Semester } from "@/types/semester";
-import { semesterFromDoc, sortSemesters } from "@/utils/semesterOrder";
+import { getLastSemesterId, rememberSemester } from "@/utils/lastSemester";
+import { semesterFromDoc, semesterToOpen, sortSemesters } from "@/utils/semesterOrder";
 import { semestersUnread } from "@/utils/semesterList";
 
 /**
  * Live semester list for the user, in the switcher's order (`sortSemesters`, which also lists
  * the semesters that have no `order`).
  *
- * The active semester derives synchronously: the URL's semester id when given,
- * else the first semester. No selection state exists outside the URL.
+ * The active semester derives synchronously: the URL's semester id when given, else the one
+ * `semesterToOpen` picks. Opening a semester by its URL remembers it in this browser. No selection
+ * state exists outside the URL.
  */
 export function useSemesters(user: User | null, forceSemesterId?: string) {
   const [semesters, setSemesters] = useState<Semester[]>([]);
@@ -39,7 +41,7 @@ export function useSemesters(user: User | null, forceSemesterId?: string) {
         const sorted = sortSemesters(
           snapshot.docs.map((docSnap) => semesterFromDoc(docSnap.id, docSnap.data())),
         );
-        setSemesters(sorted.map(({ id, name }) => ({ id, name })));
+        setSemesters(sorted.map(({ id, name, createdAt }) => ({ id, name, createdAt })));
         setAnswer({
           uid: user.uid,
           failed: semestersUnread({
@@ -58,9 +60,23 @@ export function useSemesters(user: User | null, forceSemesterId?: string) {
     return () => unsubscribe();
   }, [user]);
 
+  const uid = user?.uid ?? null;
+  // Read when the user or the URL changes, not on every render: another tab writes it too, and this
+  // page would jump to that tab's semester
+  const lastOpenedId = useMemo(
+    () => (uid && !forceSemesterId ? getLastSemesterId(uid) : null),
+    [uid, forceSemesterId],
+  );
   const activeSemester = forceSemesterId
     ? (semesters.find((sem) => sem.id === forceSemesterId) ?? null)
-    : (semesters[0] ?? null);
+    : semesterToOpen(semesters, lastOpenedId);
+
+  // Only a semester the URL names and the list holds. While loading, the list can still be the last
+  // account's
+  const openedId = forceSemesterId && !isLoading ? (activeSemester?.id ?? null) : null;
+  useEffect(() => {
+    if (uid && openedId) rememberSemester(uid, openedId);
+  }, [uid, openedId]);
 
   return { semesters, setSemesters, isLoading, failed, activeSemester };
 }
