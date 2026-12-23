@@ -1,4 +1,6 @@
+import type { ReactNode } from "react";
 import type { TabType } from "../contexts/TabContext";
+import type { AutoSaveStatus } from "../hooks/assessmentSaveQueue";
 import { Semester } from "./semester";
 
 export interface SemesterTabsProps {
@@ -34,4 +36,8 @@ export interface CoursesOverviewTableProps {
   semesterId: string;
   courseColors: Record<string, string>;
   setCourseColor: (courseName: string, color: string) => Promise<void>;
+  /** Of the marks and weights typed on a course's page, which can still be saving here. */
+  saveStatus: AutoSaveStatus;
+  /** Says which of them weren't saved. */
+  unsavedNotice: ReactNode;
 }

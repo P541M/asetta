@@ -1,10 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "../../contexts/AuthContext";
-import { useAssessmentAutoSave, type AutoSaveStatus } from "../../hooks/useAssessmentAutoSave";
 import { Assessment } from "../../types/assessment";
 import { parseLocalDateTime } from "../../utils/dateUtils";
 import {
   applyMarkInput,
+  changedFields,
   computeCurrentGrade,
   computeTotalWeight,
   calculateRequiredGrade,
@@ -24,38 +23,26 @@ import GradeSummary from "./grade-calculator/GradeSummary";
 import AssessmentBreakdown from "./grade-calculator/AssessmentBreakdown";
 
 interface GradeCalculatorProps {
-  semesterId: string;
   courseName: string;
   /** The semester's assessments, live from the dashboard's listener. */
   assessments: Assessment[];
   /** The course's target, live from its preferences (`resolveTargetGrade`). */
   savedTarget: number;
   saveTarget: (courseName: string, target: number) => Promise<void>;
-  onAutoSaveStatusChange?: (status: AutoSaveStatus) => void;
+  queueSave: (assessmentId: string, edit: Partial<GradeEdit>) => void;
+  refusedEdits: Record<string, Partial<GradeEdit>>;
 }
 
 const GradeCalculator: React.FC<GradeCalculatorProps> = ({
-  semesterId,
   courseName,
   assessments: semesterAssessments,
   savedTarget,
   saveTarget,
-  onAutoSaveStatusChange,
+  queueSave,
+  refusedEdits,
 }) => {
-  const { user } = useAuth();
-
   // Typed edits the live data doesn't show yet (saves are debounced), by assessment ID
-  const [edits, setEdits] = useState<Record<string, GradeEdit>>({});
-
-  const {
-    queueSave,
-    status: saveStatus,
-    error: saveError,
-  } = useAssessmentAutoSave(user, semesterId);
-
-  useEffect(() => {
-    onAutoSaveStatusChange?.(saveStatus);
-  }, [saveStatus, onAutoSaveStatusChange]);
+  const [edits, setEdits] = useState<Record<string, Partial<GradeEdit>>>({});
 
   // Saved edits drop out once the live data shows them
   const [checkedAgainst, setCheckedAgainst] = useState(semesterAssessments);
@@ -75,15 +62,25 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
         ),
     [semesterAssessments, courseName],
   );
+  // Firestore shows a write at once and takes it back when it is refused, so the live data has
+  // dropped a refused edit from `edits` by then; `refusedEdits` holds its newest values
   const assessments = useMemo(
-    () => withEdits(courseAssessments, edits),
-    [courseAssessments, edits],
+    () => withEdits(withEdits(courseAssessments, edits), refusedEdits),
+    [courseAssessments, edits, refusedEdits],
   );
 
   const saveEdit = (assessmentId: string, edit: GradeEdit) => {
+    const shown = assessments.find((assessment) => assessment.id === assessmentId);
+    if (!shown) return;
+    const changed = changedFields(shown, edit);
     // An edit back to what the live data shows isn't kept: no save of it would bring news to drop it
-    setEdits((current) => pendingEdits({ ...current, [assessmentId]: edit }, semesterAssessments));
-    queueSave(assessmentId, edit);
+    setEdits((current) =>
+      pendingEdits(
+        { ...current, [assessmentId]: { ...current[assessmentId], ...changed } },
+        semesterAssessments,
+      ),
+    );
+    queueSave(assessmentId, changed);
   };
 
   // The row as it was when its mark or weight field was entered, for text that turns out not to be
@@ -186,12 +183,6 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
 
   return (
     <div className="@container/list space-y-6">
-      {saveStatus === "error" && saveError && (
-        <Alert variant="destructive">
-          <CircleAlert aria-hidden />
-          <AlertDescription>{saveError}</AlertDescription>
-        </Alert>
-      )}
       {targetFailed && (
         <Alert variant="destructive">
           <CircleAlert aria-hidden />

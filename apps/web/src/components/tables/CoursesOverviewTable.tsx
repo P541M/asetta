@@ -17,6 +17,7 @@ import CourseColorDot from "../ui/CourseColorDot";
 import CourseColorPicker from "../ui/CourseColorPicker";
 import EmptyState from "../ui/EmptyState";
 import PanelHeader from "../ui/PanelHeader";
+import SaveStatus from "../ui/SaveStatus";
 import CourseMenu from "./CourseMenu";
 
 const CoursesOverviewTable = ({
@@ -25,6 +26,8 @@ const CoursesOverviewTable = ({
   semesterId,
   courseColors,
   setCourseColor,
+  saveStatus,
+  unsavedNotice,
 }: CoursesOverviewTableProps) => {
   const { setActiveTab } = useTab();
   const now = useNow();
@@ -106,8 +109,17 @@ const CoursesOverviewTable = ({
     <div className="panel-body">
       <PanelHeader
         title="Courses"
-        summary={`${countOf(courses.length, "course")}, ${sumOf("completedAssessments")} of ${countOf(sumOf("totalAssessments"), "assessment")} done`}
+        summary={
+          <div className="flex flex-wrap items-center gap-x-3">
+            <span>
+              {`${countOf(courses.length, "course")}, ${sumOf("completedAssessments")} of ${countOf(sumOf("totalAssessments"), "assessment")} done`}
+            </span>
+            <SaveStatus status={saveStatus} />
+          </div>
+        }
       />
+
+      {unsavedNotice}
 
       {(renameError ?? colorError) && (
         <Alert variant="destructive" className="mb-4">

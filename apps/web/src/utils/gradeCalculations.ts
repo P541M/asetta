@@ -112,12 +112,26 @@ export function revertedMark(assessment: Assessment, before: Assessment): GradeE
 }
 
 /**
+ * The fields of `edit` that `assessment` doesn't have yet. Only these are saved, so an edit of the
+ * mark never writes back a weight or status that has changed elsewhere since.
+ */
+export function changedFields(
+  assessment: Assessment,
+  edit: Partial<GradeEdit>,
+): Partial<GradeEdit> {
+  const shown: Partial<GradeEdit> = { ...assessment, mark: assessment.mark ?? null };
+  return Object.fromEntries(
+    Object.entries(edit).filter(([field, value]) => shown[field as keyof GradeEdit] !== value),
+  );
+}
+
+/**
  * The live assessments with the grade calculator's unsaved edits over them. Its saves are
  * debounced, so for a moment an edit exists only here; the live data catches up once it saves.
  */
 export function withEdits(
   assessments: Assessment[],
-  edits: Record<string, GradeEdit>,
+  edits: Record<string, Partial<GradeEdit>>,
 ): Assessment[] {
   return assessments.map((assessment) => {
     const edit = assessment.id ? edits[assessment.id] : undefined;
@@ -131,18 +145,13 @@ export function withEdits(
  * Returns `edits` itself when nothing drops.
  */
 export function pendingEdits(
-  edits: Record<string, GradeEdit>,
+  edits: Record<string, Partial<GradeEdit>>,
   assessments: Assessment[],
-): Record<string, GradeEdit> {
+): Record<string, Partial<GradeEdit>> {
   const live = new Map(assessments.map((assessment) => [assessment.id, assessment]));
   const pending = Object.entries(edits).filter(([id, edit]) => {
     const assessment = live.get(id);
-    return (
-      assessment !== undefined &&
-      ((assessment.mark ?? null) !== edit.mark ||
-        assessment.weight !== edit.weight ||
-        assessment.status !== edit.status)
-    );
+    return assessment !== undefined && Object.keys(changedFields(assessment, edit)).length > 0;
   });
   return pending.length === Object.keys(edits).length ? edits : Object.fromEntries(pending);
 }

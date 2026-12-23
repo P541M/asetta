@@ -854,7 +854,10 @@ key of the account's own (`utils/lastSemester.ts`).
   app's color with the target marked on it, the target's field at its end. A figure that needs a
   word says it on a third line under its label ("10.5% over 100%", "5% not listed yet"), never in a
   loose line elsewhere. Then each assessment with its status, weight, mark and points; the list has
-  no total row. The save status sits on the panel header's line, where showing it moves nothing.
+  no total row. The save status sits on the panel header's line, where showing it moves nothing. A
+  mark or weight that wasn't saved stays on screen, and a notice names its assessment with "Try
+  again" until it is saved, on every course's page and on the list of courses
+  (`useAssessmentAutoSave`, held by `CoursesTab`). A save writes only the fields that changed.
 - **A course's page opens at once.** The open course is state in `TabContext` beside the tab, set
   with it before the shallow route lands, so a course opened from another tab never shows the list
   of courses first. Its target comes from the course-preferences listener (`useCourseColors`, which

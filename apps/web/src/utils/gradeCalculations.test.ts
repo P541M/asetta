@@ -5,6 +5,7 @@ import {
   applyMarkInput,
   breakdownStatus,
   calculateRequiredGrade,
+  changedFields,
   computeCurrentGrade,
   computeTotalWeight,
   currentGradeView,
@@ -289,6 +290,26 @@ describe("revertedMark", () => {
   });
 });
 
+describe("changedFields", () => {
+  const row = makeAssessment({ id: "a1", mark: 80, weight: 20, status: "Submitted" });
+
+  it("returns only the fields that differ from the assessment", () => {
+    expect(changedFields(row, { mark: 85, weight: 20, status: "Submitted" })).toEqual({ mark: 85 });
+    expect(changedFields(row, { mark: 80, weight: 25, status: "Submitted" })).toEqual({
+      weight: 25,
+    });
+  });
+
+  it("treats a missing mark as null", () => {
+    const unmarked = makeAssessment({ id: "a1", mark: undefined, weight: 20, status: "Missed" });
+    expect(changedFields(unmarked, { mark: null, weight: 20, status: "Missed" })).toEqual({});
+  });
+
+  it("returns an empty object when nothing changed", () => {
+    expect(changedFields(row, { mark: 80, weight: 20, status: "Submitted" })).toEqual({});
+  });
+});
+
 describe("withEdits", () => {
   const live = [
     makeAssessment({ id: "a1", mark: null, weight: 20 }),
@@ -299,6 +320,11 @@ describe("withEdits", () => {
     const shown = withEdits(live, { a1: { mark: 85, weight: 25, status: "Submitted" } });
     expect(shown[0]).toMatchObject({ id: "a1", mark: 85, weight: 25, status: "Submitted" });
     expect(shown[1]).toBe(live[1]);
+  });
+
+  it("lays a partial edit over a row without changing its other fields", () => {
+    const shown = withEdits(live, { a2: { mark: 88 } });
+    expect(shown[1]).toMatchObject({ id: "a2", mark: 88, weight: 30, status: "Submitted" });
   });
 
   it("is the live list when nothing is unsaved", () => {
@@ -317,6 +343,11 @@ describe("pendingEdits", () => {
   it("drops an edit once the live data shows it (saved)", () => {
     const live = [makeAssessment({ id: "a1", mark: 85, weight: 20, status: "Submitted" })];
     expect(pendingEdits({ a1: edit }, live)).toEqual({});
+  });
+
+  it("drops a mark-only edit the live data shows even when the live weight differs", () => {
+    const live = [makeAssessment({ id: "a1", mark: 85, weight: 35, status: "Submitted" })];
+    expect(pendingEdits({ a1: { mark: 85 } }, live)).toEqual({});
   });
 
   it("matches a cleared mark to a doc without one", () => {

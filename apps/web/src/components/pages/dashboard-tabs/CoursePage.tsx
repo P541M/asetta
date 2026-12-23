@@ -1,12 +1,12 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTab } from "../../../contexts/TabContext";
-import type { AutoSaveStatus } from "../../../hooks/useAssessmentAutoSave";
+import type { AutoSaveStatus } from "../../../hooks/assessmentSaveQueue";
 import { useNow } from "../../../hooks/useNow";
 import { resolveCourseColor } from "../../../constants/courseColors";
 import type { DashboardData } from "../../../types/dashboard";
 import { getDaysUntil } from "../../../utils/dateUtils";
-import { resolveTargetGrade } from "../../../utils/gradeCalculations";
+import { type GradeEdit, resolveTargetGrade } from "../../../utils/gradeCalculations";
 import { countOf } from "../../../utils/text";
 import { daysUntilLabel } from "../../../utils/urgency";
 import GradeCalculator from "../../assessment/GradeCalculator";
@@ -18,16 +18,26 @@ import SaveStatus from "../../ui/SaveStatus";
 interface CoursePageProps {
   data: DashboardData;
   courseName: string;
+  saveStatus: AutoSaveStatus;
+  unsavedNotice: ReactNode;
+  queueSave: (assessmentId: string, edit: Partial<GradeEdit>) => void;
+  refusedEdits: Record<string, Partial<GradeEdit>>;
 }
 
 /**
  * One course: where it stands (its grade, against the target) and each assessment with its weight
  * and mark. The sidebar lists it under Courses, and its card opens it.
  */
-const CoursePage = ({ data, courseName }: CoursePageProps) => {
+const CoursePage = ({
+  data,
+  courseName,
+  saveStatus,
+  unsavedNotice,
+  queueSave,
+  refusedEdits,
+}: CoursePageProps) => {
   const { setActiveTab } = useTab();
   const now = useNow();
-  const [autoSaveStatus, setAutoSaveStatus] = useState<AutoSaveStatus>("idle");
   const {
     selectedSemesterId,
     assessments,
@@ -78,11 +88,13 @@ const CoursePage = ({ data, courseName }: CoursePageProps) => {
                 {course.completedAssessments} of {countOf(course.totalAssessments, "assessment")}{" "}
                 done{next}
               </span>
-              <SaveStatus status={autoSaveStatus} />
+              <SaveStatus status={saveStatus} />
             </div>
           )
         }
       />
+
+      {unsavedNotice}
 
       {error ? (
         <Alert variant="destructive">
@@ -93,12 +105,12 @@ const CoursePage = ({ data, courseName }: CoursePageProps) => {
         <GradeCalculator
           // A new semester starts without the last one's unsaved edits
           key={selectedSemesterId}
-          semesterId={selectedSemesterId}
           courseName={courseName}
           assessments={assessments}
           savedTarget={resolveTargetGrade(courseTargets[courseName])}
           saveTarget={setCourseTarget}
-          onAutoSaveStatusChange={setAutoSaveStatus}
+          queueSave={queueSave}
+          refusedEdits={refusedEdits}
         />
       )}
     </div>
