@@ -50,6 +50,21 @@ export async function renameSemester(
   return true;
 }
 
+/**
+ * Creates onboarding's semester, or renames it when the student comes back to it. Returns its ID,
+ * or null when another semester has the name. An unchanged name isn't written.
+ */
+export async function saveOnboardingSemester(
+  uid: string,
+  name: string,
+  createdId?: string,
+  savedName?: string,
+): Promise<string | null> {
+  if (!createdId) return createSemester(uid, name);
+  if (name.trim() === savedName) return createdId;
+  return (await renameSemester(uid, createdId, name)) ? createdId : null;
+}
+
 export function saveSemesterOrder(uid: string, semesterIds: string[]): Promise<void> {
   const batch = writeBatch(db);
   semesterIds.forEach((semesterId, index) => {

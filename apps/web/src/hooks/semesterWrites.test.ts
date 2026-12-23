@@ -12,6 +12,7 @@ import {
   createSemester,
   deleteSemester,
   renameSemester,
+  saveOnboardingSemester,
   saveSemesterOrder,
 } from "./semesterWrites";
 
@@ -140,6 +141,88 @@ describe("semesterWrites", () => {
 
       expect(ok).toBe(false);
       expect(updateDoc).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("saveOnboardingSemester", () => {
+    it("creates the semester with the trimmed name when there is no created ID", async () => {
+      vi.mocked(getDocs).mockResolvedValue(snapshotOf([]));
+
+      const id = await saveOnboardingSemester("u1", "  Fall 2026  ");
+
+      expect(id).toBe("sem-new");
+      expect(addDoc).toHaveBeenCalledWith(
+        { path: "users/u1/semesters" },
+        { name: "Fall 2026", createdAt: NOW, order: 0 },
+      );
+      expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    it("renames the semester and returns the same ID when the name changed", async () => {
+      vi.mocked(getDocs).mockResolvedValue(
+        snapshotOf([makeDoc("users/u1/semesters/fall", { name: "Fal 2026", order: 0 })]),
+      );
+
+      const id = await saveOnboardingSemester("u1", "  Fall 2026  ", "fall", "Fal 2026");
+
+      expect(id).toBe("fall");
+      expect(updateDoc).toHaveBeenCalledWith(
+        { path: "users/u1/semesters/fall" },
+        { name: "Fall 2026", updatedAt: NOW },
+      );
+      expect(addDoc).not.toHaveBeenCalled();
+    });
+
+    it("skips reads and writes when the trimmed name matches the saved name", async () => {
+      const id = await saveOnboardingSemester("u1", "  Fall 2026  ", "fall", "Fall 2026");
+
+      expect(id).toBe("fall");
+      expect(getDocs).not.toHaveBeenCalled();
+      expect(updateDoc).not.toHaveBeenCalled();
+      expect(addDoc).not.toHaveBeenCalled();
+    });
+
+    it("writes a case-only change", async () => {
+      vi.mocked(getDocs).mockResolvedValue(
+        snapshotOf([makeDoc("users/u1/semesters/fall", { name: "fall 2026", order: 0 })]),
+      );
+
+      const id = await saveOnboardingSemester("u1", "Fall 2026", "fall", "fall 2026");
+
+      expect(id).toBe("fall");
+      expect(updateDoc).toHaveBeenCalledWith(
+        { path: "users/u1/semesters/fall" },
+        { name: "Fall 2026", updatedAt: NOW },
+      );
+      expect(addDoc).not.toHaveBeenCalled();
+    });
+
+    it("returns null and writes nothing when another semester has the name", async () => {
+      vi.mocked(getDocs).mockResolvedValue(
+        snapshotOf([
+          makeDoc("users/u1/semesters/fall", { name: "Fall 2026", order: 0 }),
+          makeDoc("users/u1/semesters/winter", { name: "Winter 2027", order: 1 }),
+        ]),
+      );
+
+      const id = await saveOnboardingSemester("u1", "winter 2027", "fall", "Fall 2026");
+
+      expect(id).toBeNull();
+      expect(updateDoc).not.toHaveBeenCalled();
+      expect(addDoc).not.toHaveBeenCalled();
+    });
+
+    it("rejects with the same error and does not create a replacement when updateDoc rejects", async () => {
+      const writeError = new Error("not-found");
+      vi.mocked(getDocs).mockResolvedValue(
+        snapshotOf([makeDoc("users/u1/semesters/fall", { name: "Fal 2026", order: 0 })]),
+      );
+      vi.mocked(updateDoc).mockRejectedValueOnce(writeError);
+
+      await expect(saveOnboardingSemester("u1", "Fall 2026", "fall", "Fal 2026")).rejects.toBe(
+        writeError,
+      );
+      expect(addDoc).not.toHaveBeenCalled();
     });
   });
 
