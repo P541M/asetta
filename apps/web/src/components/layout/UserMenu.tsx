@@ -34,18 +34,30 @@ const UserMenu = ({ semesterId, onLogout, placement = "bar" }: UserMenuProps) =>
     <DropdownMenu>
       <DropdownMenuTrigger
         className={cn(
-          "group relative flex items-center gap-2 rounded-control p-1.5 text-left text-body font-medium text-foreground outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent",
-          placement === "sidebar" && "w-full",
-          placement === "rail" && "size-10 justify-center",
+          "group relative flex items-center rounded-control text-left text-body font-medium text-foreground outline-hidden transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent",
+          placement === "bar" ? "gap-2 p-1.5" : "h-10 w-full p-1",
         )}
         aria-label={`Account menu for ${name}`}
       >
-        <Avatar size="sm" name={name} />
-        {placement === "sidebar" && <span className="min-w-0 flex-1 truncate">{name}</span>}
-        {placement === "rail" ? (
-          <RailLabel>{name}</RailLabel>
-        ) : (
+        <Avatar size="sm" name={name} className="shrink-0" />
+        {placement === "bar" ? (
           <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+        ) : (
+          <>
+            <span
+              aria-hidden={placement === "rail"}
+              className={cn(
+                "min-w-0 flex-1 overflow-hidden whitespace-nowrap motion-safe:transition-opacity motion-safe:duration-150 motion-safe:ease-out",
+                placement === "rail" ? "opacity-0" : "opacity-100",
+              )}
+            >
+              <span className="flex items-center gap-2 pr-1.5 pl-2">
+                <span className="min-w-0 flex-1 truncate">{name}</span>
+                <ChevronDown className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+              </span>
+            </span>
+            {placement === "rail" && <RailLabel>{name}</RailLabel>}
+          </>
         )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
