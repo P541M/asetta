@@ -3,6 +3,7 @@ import { useRouter } from "next/router";
 import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { SemesterTabsProps } from "@/types/course";
+import { APP_SHELL_ID } from "../../constants/appShell";
 import { useAuth } from "../../contexts/AuthContext";
 import { getFromLocalStorage, setToLocalStorage } from "../../utils/localStorage";
 import SemesterTabs from "../assessment/SemesterTabs";
@@ -44,6 +45,7 @@ const AppShell = ({ activeTab, onSelectTab, semester, courses, children }: AppSh
 
   return (
     <div
+      id={APP_SHELL_ID}
       className={cn(
         "min-h-safe-screen bg-background lg:flex",
         // Its gutter, its padding, and a row of icons or of names

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CircleAlert, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { APP_SHELL_ID } from "../../constants/appShell";
 import { isOnlyWayBack, type DeleteNotice } from "../../hooks/deleteUndo";
 import { Button } from "./button";
 
@@ -54,7 +55,7 @@ const UndoNotice = ({ notice, onUndo, onDismiss }: UndoNoticeProps) => {
   if (!notice) return null;
 
   return createPortal(
-    <div className="pointer-events-none fixed right-[var(--scroll-lock-strip,0px)] bottom-[calc(3.5rem+max(1rem,env(safe-area-inset-bottom)))] left-0 z-40 flex justify-center px-4 pb-2 lg:bottom-0 lg:left-(--sidebar-width) lg:pb-safe">
+    <div className="pointer-events-none fixed right-[var(--scroll-lock-strip,0px)] bottom-[calc(3.5rem+max(1rem,env(safe-area-inset-bottom)))] left-0 z-40 flex justify-center px-4 pb-2 motion-safe:transition-[left] motion-safe:duration-200 motion-safe:ease-out lg:bottom-0 lg:left-(--sidebar-width) lg:pb-safe">
       <div
         role="status"
         onPointerEnter={() => setIsHeld(true)}
@@ -105,7 +106,8 @@ const UndoNotice = ({ notice, onUndo, onDismiss }: UndoNoticeProps) => {
         </Button>
       </div>
     </div>,
-    document.body,
+    // Not `body`, which doesn't have `--sidebar-width`
+    document.getElementById(APP_SHELL_ID) ?? document.body,
   );
 };
 
