@@ -2,7 +2,9 @@ import { useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/router";
 import { createPortal } from "react-dom";
 import { Semester } from "@/types/semester";
+import { getLastSemesterId } from "@/utils/lastSemester";
 import { newSemesterPath } from "@/utils/semesterList";
+import { semesterToOpen } from "@/utils/semesterOrder";
 import { useAuth } from "../../../contexts/AuthContext";
 import type { TabType } from "../../../contexts/TabContext";
 import {
@@ -86,7 +88,10 @@ const SemestersDialog = ({
         // Leave the semester before it goes: the list drops it as the write starts, and its page
         // would turn into the empty one behind the dialog
         if (semesterToDelete.id === activeSemester?.id) {
-          const next = semesters.find((sem) => sem.id !== semesterToDelete.id);
+          const next = semesterToOpen(
+            semesters.filter((sem) => sem.id !== semesterToDelete.id),
+            getLastSemesterId(user.uid),
+          );
           await router.push(next ? `/dashboard/${next.id}/${tab}` : "/dashboard/assessments");
         }
       });

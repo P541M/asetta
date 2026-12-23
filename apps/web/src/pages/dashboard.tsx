@@ -10,7 +10,7 @@ const Dashboard = () => {
   const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
-    const redirectToFirstSemester = async () => {
+    const redirectToSemester = async () => {
       // Wait for auth and the user doc (onboarding status) to load
       if (loading) {
         return;
@@ -31,8 +31,8 @@ const Dashboard = () => {
         try {
           // Loaded here, not with the page: the user doc's listener has loaded Firestore by now,
           // and a signed-out visitor never needs it
-          const { firstSemesterId } = await import("../hooks/firstSemester");
-          const semesterId = await firstSemesterId(user.uid);
+          const { semesterIdToOpen } = await import("../hooks/semesterToOpen");
+          const semesterId = await semesterIdToOpen(user.uid);
 
           if (semesterId) {
             router.push(`/dashboard/${semesterId}/overview`);
@@ -41,13 +41,13 @@ const Dashboard = () => {
             router.push("/dashboard/overview");
           }
         } catch (error) {
-          console.error("Error fetching first semester:", error);
+          console.error("Error finding the semester to open:", error);
           router.push("/dashboard/overview");
         }
       }
     };
 
-    redirectToFirstSemester();
+    redirectToSemester();
   }, [user, loading, onboardingStatus, router, redirecting]);
 
   return <LoadingScreen />;

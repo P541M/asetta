@@ -381,7 +381,8 @@ the captures when the platform's screens change. They come from the dev build on
 ("Testing on the emulators"), never production.
 
 - **Seed one sample student** with the admin SDK: a user doc named "Maya" (onboarded, reminders
-  on), a "Fall 2026" semester and an empty "Winter 2027", and five courses with their colors and
+  on), a "Fall 2026" semester and an empty "Winter 2027" created before it (the app opens the
+  newest), and five courses with their colors and
   targets (BIOL 1090, CIS 2750, ECON 1050, PSYC 1000, MATH 1160), about 30 assessments across
   September to December with marks on the ones before mid-October, one overdue, and a note on two
   midterms. Made-up data only; the site labels it a sample term.
@@ -497,13 +498,13 @@ the captures when the platform's screens change. They come from the dev build on
 
 The latest numbers to compare a change against. Update the ones a change moves.
 
-- **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-22): First Load JS shared by
+- **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-23): First Load JS shared by
   every page 156.5 kB; `/login` 181.2 kB, `/register` 181.4, `/reset-password` 180.0,
   `/confirm-email` 177.6, `/404` 171.9, `/dashboard` 160.3, `/dashboard/*` and
-  `/dashboard/[semester]/*` 390.0 (the Overview's route included), `/settings` 397.9,
-  `/onboarding` 384.1. A dashboard fetches the other tabs after first paint and the semester drag
+  `/dashboard/[semester]/*` 390.2 (the Overview's route included), `/settings` 398.1,
+  `/onboarding` 384.2. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-23): 64 suites, 1,566 tests in each of the two time zones (3,132 in all) in
+- **Tests** (2026-12-23): 65 suites, 1,583 tests in each of the two time zones (3,166 in all) in
   `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 48 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.

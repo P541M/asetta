@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { timestamp } from "@/test/firestore";
-import { nextSemesterOrder, sortSemesters } from "./semesterOrder";
+import { nextSemesterOrder, semesterToOpen, sortSemesters } from "./semesterOrder";
 
 const ids = (semesters: { id: string }[]) => semesters.map((semester) => semester.id);
 
@@ -107,5 +107,56 @@ describe("nextSemesterOrder", () => {
 
   it("returns 0 when no semester has a numeric order", () => {
     expect(nextSemesterOrder([{ id: "a" }, { id: "b", order: null }])).toBe(0);
+  });
+});
+
+describe("semesterToOpen", () => {
+  const fall = { id: "fall", order: 0, createdAt: new Date(2026, 8, 1) };
+  const winter = { id: "winter", order: 1, createdAt: new Date(2027, 0, 4) };
+
+  it("opens the last opened semester over the newest", () => {
+    expect(semesterToOpen([fall, winter], "fall")?.id).toBe("fall");
+  });
+
+  it("opens the newest semester when none is remembered", () => {
+    expect(semesterToOpen([fall, winter], null)?.id).toBe("winter");
+  });
+
+  it("opens the newest semester when the remembered one was deleted", () => {
+    expect(semesterToOpen([fall, winter], "gone")?.id).toBe("winter");
+  });
+
+  it("opens the newest semester even when it was dragged to the top", () => {
+    expect(semesterToOpen([winter, fall], null)?.id).toBe("winter");
+  });
+
+  it("compares Timestamp and Date creation times", () => {
+    const semesters = [
+      { id: "fall", order: 0, createdAt: timestamp(new Date(2026, 8, 1)) },
+      { id: "winter", order: 1, createdAt: new Date(2027, 0, 4) },
+    ];
+    expect(semesterToOpen(semesters, null)?.id).toBe("winter");
+  });
+
+  it("counts a missing creation date as oldest", () => {
+    const semesters = [fall, { id: "undated", order: 5 }];
+    expect(semesterToOpen(semesters, null)?.id).toBe("fall");
+  });
+
+  it("picks the later semester in switcher order when none has a creation date", () => {
+    expect(semesterToOpen([{ id: "a" }, { id: "b" }], null)?.id).toBe("b");
+  });
+
+  it("picks the later semester in switcher order on a creation date tie", () => {
+    const sameDate = new Date(2026, 8, 1);
+    const semesters = [
+      { id: "a", order: 0, createdAt: sameDate },
+      { id: "b", order: 1, createdAt: sameDate },
+    ];
+    expect(semesterToOpen(semesters, null)?.id).toBe("b");
+  });
+
+  it("returns null for an empty list", () => {
+    expect(semesterToOpen([], "fall")).toBeNull();
   });
 });

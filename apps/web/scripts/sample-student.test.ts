@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { semesterToOpen, sortSemesters } from "@/utils/semesterOrder";
 import { sampleDocs } from "./sample-student.mjs";
 
 const docsOn = (today: Date) => sampleDocs(today, "America/Toronto");
@@ -31,5 +32,12 @@ describe("sampleDocs", () => {
     expect(names(new Date(2026, 11, 21))).toEqual(["Fall 2026", "Winter 2027"]);
     expect(names(new Date(2027, 0, 5))).toEqual(["Winter 2027", "Summer 2027"]);
     expect(names(new Date(2027, 7, 31))).toEqual(["Summer 2027", "Fall 2027"]);
+  });
+
+  it("opens the current semester when none is remembered", () => {
+    const semesters = docsOn(new Date(2026, 9, 15))
+      .filter(({ path }) => /^semesters\/[^/]+$/.test(path))
+      .map(({ path, data }) => ({ id: path.split("/")[1], ...data }));
+    expect(semesterToOpen(sortSemesters(semesters), null)?.id).toBe("current");
   });
 });
