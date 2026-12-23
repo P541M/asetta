@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/router";
 import { Loader2, MailCheck } from "lucide-react";
 import AuthShell from "./AuthShell";
@@ -26,6 +26,8 @@ const COPY = {
   },
 };
 
+const noSubscription = () => () => {};
+
 /**
  * The page a notification address's confirm link opens. Confirming takes a button press,
  * not the page load: mail scanners fetch links in emails, and a fetch must not confirm.
@@ -38,8 +40,11 @@ const ConfirmEmail = () => {
   const inFlight = useRef(false);
   // The server renders the page without its query; on a URL without one, the router is ready
   // from the client's first render. Reading it only after mount keeps hydration matching.
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  const mounted = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
+  );
 
   const { uid, token } = router.query;
   const hasLink =

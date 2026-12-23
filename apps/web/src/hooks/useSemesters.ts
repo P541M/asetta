@@ -22,11 +22,10 @@ export function useSemesters(user: User | null, forceSemesterId?: string) {
   // A listener that stops later leaves the semesters it had, and those still show
   const failed = current?.failed === true && semesters.length === 0;
 
+  if (!user && semesters.length > 0) setSemesters([]);
+
   useEffect(() => {
-    if (!user) {
-      setSemesters([]);
-      return;
-    }
+    if (!user) return;
 
     const semColRef = collection(db, "users", user.uid, "semesters");
     let serverAnswered = false;
