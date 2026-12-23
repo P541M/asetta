@@ -35,13 +35,13 @@ export function notesToSave(html: string): string | null {
 
 /** The assessment as plain text, for the clipboard. */
 export function assessmentDetails(assessment: Assessment): string {
-  const { assignmentName, courseName, dueDate, dueTime, weight, status } = assessment;
+  const { assignmentName, courseName, dueDate, dueTime, weight, isBonus, status } = assessment;
   const notes = notesText(assessment.notes ?? "");
   return [
     `Assessment: ${assignmentName}`,
     `Course: ${courseName}`,
     `Due: ${formatLocalDateTime(dueDate, dueTime)}`,
-    ...(weight > 0 ? [`Weight: ${weight}%`] : []),
+    ...(weight > 0 || isBonus ? [`Weight: ${weight}%${isBonus ? " (bonus)" : ""}`] : []),
     `Status: ${status}`,
     ...(notes ? [`\nNotes:\n${notes}`] : []),
   ].join("\n");

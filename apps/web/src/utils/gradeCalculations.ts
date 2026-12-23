@@ -16,23 +16,46 @@ const countedMark = (a: Assessment): number | null => {
 };
 
 /**
- * Weighted average over the graded assessments, as a percentage.
- * Returns null ("no grade yet") until graded assessments carry some weight.
+ * Points earned from completed bonus work. Added after the regular average so a 5% bonus adds
+ * 5 points to the final grade instead of inflating the average over a small graded weight.
+ */
+const bonusPoints = (assessments: Assessment[]): number =>
+  assessments.reduce(
+    (sum, assessment) =>
+      assessment.isBonus ? sum + ((countedMark(assessment) ?? 0) * assessment.weight) / 100 : sum,
+    0,
+  );
+
+/**
+ * Weighted average over the graded regular assessments plus any earned bonus points, as a
+ * percentage. Returns null ("no grade yet") until graded regular assessments carry some weight.
  */
 export function computeCurrentGrade(assessments: Assessment[]): number | null {
   let weightedSum = 0;
   let gradedWeight = 0;
   for (const assessment of assessments) {
+    if (assessment.isBonus) continue;
     const mark = countedMark(assessment);
     if (mark === null) continue;
     weightedSum += (mark * assessment.weight) / 100;
     gradedWeight += assessment.weight;
   }
-  return gradedWeight > 0 ? (weightedSum / gradedWeight) * 100 : null;
+  return gradedWeight > 0 ? (weightedSum / gradedWeight) * 100 + bonusPoints(assessments) : null;
 }
 
 export function computeTotalWeight(assessments: Assessment[]): number {
-  const total = assessments.reduce((sum, assessment) => sum + assessment.weight, 0);
+  const total = assessments.reduce(
+    (sum, assessment) => (assessment.isBonus ? sum : sum + assessment.weight),
+    0,
+  );
+  return Number(total.toFixed(2));
+}
+
+export function computeBonusWeight(assessments: Assessment[]): number {
+  const total = assessments.reduce(
+    (sum, assessment) => (assessment.isBonus ? sum + assessment.weight : sum),
+    0,
+  );
   return Number(total.toFixed(2));
 }
 
@@ -46,8 +69,8 @@ export function earnedPoints(assessment: Assessment): number | null {
 }
 
 /**
- * Average mark needed on the remaining assessments to reach `targetGrade`.
- * Returns null when nothing weighted is left to grade.
+ * Average mark needed on the remaining regular assessments to reach `targetGrade`.
+ * Returns null when nothing weighted and regular is left to grade.
  */
 export function calculateRequiredGrade(
   assessments: Assessment[],
@@ -57,6 +80,7 @@ export function calculateRequiredGrade(
   let earnedWeightedSum = 0;
   let remainingWeight = 0;
   for (const assessment of assessments) {
+    if (assessment.isBonus) continue;
     const mark = countedMark(assessment);
     if (mark === null) remainingWeight += assessment.weight;
     else earnedWeightedSum += (mark * assessment.weight) / 100;
@@ -64,9 +88,15 @@ export function calculateRequiredGrade(
 
   if (remainingWeight <= 0) return null;
 
-  const targetWeightedSum = (targetGrade * totalWeight) / 100;
+  const targetWeightedSum = ((targetGrade - bonusPoints(assessments)) * totalWeight) / 100;
   return ((targetWeightedSum - earnedWeightedSum) / remainingWeight) * 100;
 }
+
+export const hasBonusLeft = (assessments: Assessment[]): boolean =>
+  assessments.some(
+    (assessment) =>
+      assessment.isBonus === true && assessment.weight > 0 && countedMark(assessment) === null,
+  );
 
 /**
  * The grades tab's mark edit: an empty field clears the mark, and a number is floored at 0 with
@@ -216,6 +246,16 @@ export function breakdownStatus(assessment: Assessment, now: Date): BreakdownSta
 
 /** A weight or a share of one: two decimals at most, and none it doesn't have. */
 export const formatPercent = (value: number): string => `${Number(value.toFixed(2))}%`;
+
+/** A weight in words: "5%", "5% bonus", "Bonus" with no weight to show, or null. */
+export const weightText = (
+  { weight, isBonus }: Pick<Assessment, "weight" | "isBonus">,
+  showWeight = true,
+): string | null => {
+  const shown = showWeight && weight > 0 ? formatPercent(weight) : null;
+  if (!isBonus) return shown;
+  return shown ? `${shown} bonus` : "Bonus";
+};
 
 /** A percentage rounded the way the summary prints it. */
 const shown = (percentage: number): number => Number(percentage.toFixed(1));

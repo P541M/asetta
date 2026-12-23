@@ -20,15 +20,17 @@ export function useAssessmentWrites(semesterId: string) {
       return uid;
     };
     return {
-      add: async (fields: EditFields): Promise<void> => {
+      add: async ({ isBonus, ...rest }: EditFields): Promise<void> => {
         await addDoc(getAssessmentsRef(signedIn(), semesterId), {
-          ...fields,
+          ...rest,
+          ...(isBonus ? { isBonus: true } : {}),
           createdAt: new Date(),
         });
       },
-      saveEdit: async (assessmentId: string, fields: EditFields): Promise<void> => {
+      saveEdit: async (assessmentId: string, { isBonus, ...rest }: EditFields): Promise<void> => {
         await updateDoc(getAssessmentDocRef(signedIn(), semesterId, assessmentId), {
-          ...fields,
+          ...rest,
+          isBonus: isBonus ? true : deleteField(),
           // Saving the form is the student's check of the date, so it clears the review flag
           needsReview: deleteField(),
           updatedAt: new Date(),

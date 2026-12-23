@@ -12,6 +12,7 @@ export interface ExtractedAssessment {
   dueDate: string;
   dueTime: string;
   weight: number;
+  isBonus?: true;
   status: string;
   /** Set when no usable due date was found: `dueDate` is then the upload day, a placeholder. */
   needsReview?: true;
@@ -283,6 +284,10 @@ export function cleanText(raw: unknown, maxLength: number): string {
     : characters.slice(0, maxLength).join("").trimEnd();
 }
 
+// How the prompt has extra credit named ("Course survey (bonus)"), or the outline itself ("Bonus
+// quiz"). "Midterm with bonus question" is regular work.
+const BONUS_NAME = /^bonus\b|\(bonus\)/i;
+
 /**
  * The single shape every extracted assessment is stored in. An assessment without a usable due
  * date is kept, dated `localDate` and flagged `needsReview`, so the student can fix it.
@@ -292,17 +297,19 @@ export function normalizeExtractedAssessment(
   options: NormalizeOptions,
 ): ExtractedAssessment {
   const dueDate = parseDueDate(raw.dueDate, options.dateOrder);
+  const assignmentName =
+    cleanText(raw.assignmentName, MAX_ASSESSMENT_NAME_LENGTH) ||
+    cleanText(options.fallbackAssignmentName, MAX_ASSESSMENT_NAME_LENGTH);
   return {
     courseName:
       cleanText(raw.courseName, MAX_COURSE_NAME_LENGTH) ||
       cleanText(options.fallbackCourseName, MAX_COURSE_NAME_LENGTH) ||
       UNKNOWN_COURSE,
-    assignmentName:
-      cleanText(raw.assignmentName, MAX_ASSESSMENT_NAME_LENGTH) ||
-      cleanText(options.fallbackAssignmentName, MAX_ASSESSMENT_NAME_LENGTH),
+    assignmentName,
     dueDate: dueDate ?? options.localDate,
     dueTime: parseDueTime(raw.dueTime) ?? DEFAULT_DUE_TIME,
     weight: parseWeight(raw.weight),
+    ...(BONUS_NAME.test(assignmentName) ? { isBonus: true } : {}),
     status: "Not started",
     ...(dueDate ? {} : { needsReview: true }),
   };

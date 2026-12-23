@@ -11,6 +11,7 @@ export interface EditValues {
   dueDate: string;
   dueTime: string;
   weight: string;
+  isBonus: boolean;
   status: AssessmentStatus;
 }
 
@@ -25,6 +26,7 @@ export const editValues = (assessment: Assessment): EditValues => ({
   dueDate: assessment.dueDate,
   dueTime: assessment.dueTime,
   weight: String(assessment.weight),
+  isBonus: assessment.isBonus ?? false,
   status: assessment.status,
 });
 
@@ -35,6 +37,7 @@ export const emptyValues = (dueDate: string): EditValues => ({
   dueDate,
   dueTime: "23:59",
   weight: "",
+  isBonus: false,
   status: "Not started",
 });
 

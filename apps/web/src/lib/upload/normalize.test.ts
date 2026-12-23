@@ -401,6 +401,28 @@ describe("normalizeExtractedAssessment", () => {
       }
     }
   });
+
+  it.each(["Course survey (bonus)", "Quiz 3 (Bonus)", "Bonus quiz"])(
+    "marks %j as a bonus",
+    (assignmentName) => {
+      const assessment = normalizeExtractedAssessment(
+        { assignmentName, dueDate: "2026-10-15", weight: 2 },
+        options,
+      );
+      expect(assessment.isBonus).toBe(true);
+    },
+  );
+
+  it.each(["Midterm with bonus question", "Essay (optional)", "Bonuses in finance"])(
+    "leaves %j as regular work",
+    (assignmentName) => {
+      const assessment = normalizeExtractedAssessment(
+        { assignmentName, dueDate: "2026-10-15", weight: 10 },
+        options,
+      );
+      expect(assessment).not.toHaveProperty("isBonus");
+    },
+  );
 });
 
 describe("parseLocalDate", () => {

@@ -16,6 +16,7 @@ const COURSES = {
       ["Lab 3: Enzymes", 1, "17:00", 5, "In progress"],
       ["Lab report", 15, "23:59", 15, "Not started"],
       ["Final exam", 45, "14:00", 35, "Not started"],
+      ["Course survey (bonus)", 20, "23:59", 2, "Not started", null, { isBonus: true }],
     ],
   },
   "CIS 2750": {

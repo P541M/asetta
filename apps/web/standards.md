@@ -89,8 +89,8 @@ All new code follows these.
 - **Every client write passes the Firestore rules' allow-list** (`firestore.rules`): each
   collection lists the keys a client may write, with a type and a size cap. A new field the
   client writes needs a rules change and a case in `src/rules/firestore.rules.test.ts`
-  (`npm run test:rules`), and the rules deploy after the app (`docs/ops.md`). Write only the
-  fields you mean to change, never a whole object read back from Firestore (it can
+  (`npm run test:rules`), and the rules deploy before the app when they accept more
+  (`docs/ops.md`). Write only the fields you mean to change, never a whole object read back from Firestore (it can
   carry keys that aren't fields, such as the doc's own `id`).
 - **A failed load shows an error state, never a spinner that waits forever.** A page that needs
   the user doc returns `ui/LoadErrorScreen` on `userDocError` (the dashboard layout, Settings,
@@ -140,7 +140,8 @@ All new code follows these.
   tab wake), so labels on a page left open overnight stay true.
 - **Extracted assessments are stored only through `normalizeExtractedAssessment`**
   (`lib/upload/normalize.ts`): a real calendar `dueDate`, a padded 24-hour `dueTime`, a weight from
-  0 to 100, trimmed and capped names. An assessment without a usable date (unreadable, impossible, a
+  0 to 100, trimmed and capped names, and `isBonus: true` when the name marks it as bonus. An
+  assessment without a usable date (unreadable, impossible, a
   whole week, a day and month that could swap, or a day that could be a label's number, as in "Lab 3
   Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
   sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
@@ -850,9 +851,10 @@ key of the account's own (`utils/lastSemester.ts`).
 - **A course's page is its grade and its assessments** (founder call; `CoursePage`, inside Courses as
   `?course=`, which old Grades links open too). First one card (`GradeSummary`): four figures side by
   side, each a `text-figure` over its `text-meta` label (the grade, what the target still takes, the
-  points earned, what the weights add up to), and under them a full-width meter of the grade in the
+  points earned, what the regular weights add up to), and under them a full-width meter of the grade in the
   app's color with the target marked on it, the target's field at its end. A figure that needs a
-  word says it on a third line under its label ("10.5% over 100%", "5% not listed yet"), never in a
+  word says it on a third line under its label ("10.5% over 100%", "5% not listed yet", "Plus 2%
+  bonus"), never in a
   loose line elsewhere. Then each assessment with its status, weight, mark and points; the list has
   no total row. The save status sits on the panel header's line, where showing it moves nothing. A
   mark or weight that wasn't saved stays on screen, and a notice names its assessment with "Try

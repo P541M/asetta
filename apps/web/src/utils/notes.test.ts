@@ -78,4 +78,13 @@ describe("assessmentDetails", () => {
     expect(text).not.toMatch(/notes/i);
     expect(text).not.toContain("0%");
   });
+
+  it("marks bonus work on the weight line", () => {
+    expect(assessmentDetails(makeAssessment({ weight: 5, isBonus: true }))).toContain(
+      "Weight: 5% (bonus)",
+    );
+    expect(assessmentDetails(makeAssessment({ weight: 0, isBonus: true }))).toContain(
+      "Weight: 0% (bonus)",
+    );
+  });
 });

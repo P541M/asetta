@@ -30,6 +30,7 @@ describe("the prompt's example", () => {
         dueDate: row.dueDate || LOCAL_DATE,
         dueTime: row.dueTime,
         weight: row.weight,
+        ...(row.assignmentName.includes("(bonus)") ? { isBonus: true } : {}),
         status: "Not started",
         ...(row.dueDate ? {} : { needsReview: true }),
       })),

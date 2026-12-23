@@ -1,6 +1,6 @@
 // The arithmetic behind the grade demo and the final grade calculator. It matches the platform's
-// own (apps/web/src/utils/gradeCalculations.ts): a weighted average of what is marked, and the
-// average still needed on what is not.
+// own (apps/web/src/utils/gradeCalculations.ts) for a course with no bonus work: a weighted
+// average of what is marked, and the average still needed on what is not.
 
 export interface DemoAssessment {
   name: string;

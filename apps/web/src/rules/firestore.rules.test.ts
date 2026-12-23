@@ -435,6 +435,49 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     });
   });
 
+  it("allows adding a bonus assessment and toggling isBonus on edit (useAssessmentWrites)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const created = await addDoc(
+      collection(db, "users", uid, "semesters", semesterId, "assessments"),
+      {
+        courseName: "CIS 3760",
+        assignmentName: "Course survey (bonus)",
+        dueDate: "2026-10-20",
+        dueTime: "23:59",
+        weight: 2,
+        isBonus: true,
+        status: "Not started",
+        createdAt: new Date(),
+      },
+    );
+    const createdSnap = await admin
+      .doc(`users/${uid}/semesters/${semesterId}/assessments/${created.id}`)
+      .get();
+    expect(createdSnap.get("isBonus")).toBe(true);
+
+    const regularId = await seedAssessment(uid, semesterId);
+    await updateDoc(assessmentRef(db, uid, semesterId, regularId), {
+      isBonus: true,
+      needsReview: deleteField(),
+      updatedAt: new Date(),
+    });
+    const turnedOn = await admin
+      .doc(`users/${uid}/semesters/${semesterId}/assessments/${regularId}`)
+      .get();
+    expect(turnedOn.get("isBonus")).toBe(true);
+
+    await updateDoc(assessmentRef(db, uid, semesterId, regularId), {
+      isBonus: deleteField(),
+      needsReview: deleteField(),
+      updatedAt: new Date(),
+    });
+    const turnedOff = await admin
+      .doc(`users/${uid}/semesters/${semesterId}/assessments/${regularId}`)
+      .get();
+    expect(turnedOff.get("isBonus")).toBeUndefined();
+  });
+
   it("allows reading the semester's assessments, as the live listener does", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
@@ -570,6 +613,7 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
       sourceFile: "outline.pdf",
       notes: "Chapters 1 to 4",
       mark: null,
+      isBonus: true,
     });
     const ref = assessmentRef(db, uid, semesterId, id);
     const deleted = (await getDoc(ref)).data();
@@ -583,6 +627,7 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
       .doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`)
       .get();
     expect(restored.get("needsReview")).toBe(true);
+    expect(restored.get("isBonus")).toBe(true);
     expect(restored.get("notes")).toBe("Chapters 1 to 4");
     expect(restored.get("sourceFile")).toBeUndefined();
   });
@@ -624,6 +669,20 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     await expectDenied(updateDoc(ref, { assignmentName: longText(501) }));
     await expectDenied(updateDoc(ref, { dueTime: longText(33) }));
     await expectDenied(updateDoc(ref, { grade: 90 }));
+    for (const bad of ["yes", 1, null]) {
+      await expectDenied(updateDoc(ref, { isBonus: bad }));
+      await expectDenied(
+        setDoc(assessmentRef(db, uid, semesterId, `bad-bonus-${String(bad)}`), {
+          courseName: "CIS 3760",
+          assignmentName: "Quiz",
+          dueDate: "2026-11-02",
+          dueTime: "23:59",
+          weight: 5,
+          isBonus: bad,
+          status: "Not started",
+        }),
+      );
+    }
   });
 
   it("denies another user's assessments", async () => {

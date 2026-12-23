@@ -7,6 +7,7 @@ const RESTORABLE = [
   "dueDate",
   "dueTime",
   "weight",
+  "isBonus",
   "status",
   "notes",
   "mark",
