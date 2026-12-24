@@ -1,5 +1,6 @@
 export interface UploadFormProps {
   semesterId: string;
+  courseColors: Record<string, string>;
 }
 
 export type UploadStatus =

@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { CalendarDays, CircleAlert, Info, ListChecks, Plus, X } from "lucide-react";
 import { ExtractionResult, UnreadFile } from "../../types/upload";
 import { alreadyThereText } from "../../lib/upload/alreadyThere";
-import { resolveCourseColor } from "../../constants/courseColors";
+import { withCourseColors } from "../../utils/uploadBreakdown";
 import { datesToCheckText } from "../../utils/urgency";
 import UnreadFilesNotice from "../forms/UnreadFilesNotice";
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert";
@@ -19,6 +19,7 @@ interface ExtractionSuccessModalProps {
   result: ExtractionResult;
   unreadFiles: UnreadFile[];
   semesterId: string;
+  courseColors: Record<string, string>;
 }
 
 const COURSE_DISPLAY_LIMIT = 3;
@@ -29,6 +30,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
   result,
   unreadFiles,
   semesterId,
+  courseColors,
 }) => {
   const router = useRouter();
 
@@ -122,19 +124,24 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
             <div className="mt-4">
               <p className="mb-2 text-meta text-muted-foreground">Courses detected</p>
               <div className="rounded-card card-p-1.5 bg-secondary/50">
-                {result.courseBreakdown.slice(0, COURSE_DISPLAY_LIMIT).map((course, index) => (
-                  <div key={index} className="flex items-center justify-between gap-2 px-2.5 py-2">
-                    <span className="flex min-w-0 items-center gap-1.5">
-                      <CourseColorDot color={resolveCourseColor(undefined, course.courseName)} />
-                      <span className="truncate text-body font-medium text-foreground">
-                        {course.courseName}
+                {withCourseColors(result.courseBreakdown, courseColors)
+                  .slice(0, COURSE_DISPLAY_LIMIT)
+                  .map((course, index) => (
+                    <div
+                      key={index}
+                      className="flex items-center justify-between gap-2 px-2.5 py-2"
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <CourseColorDot color={course.color} />
+                        <span className="truncate text-body font-medium text-foreground">
+                          {course.courseName}
+                        </span>
                       </span>
-                    </span>
-                    <span className="shrink-0 text-meta text-muted-foreground">
-                      {course.assessmentCount} assessment{course.assessmentCount !== 1 ? "s" : ""}
-                    </span>
-                  </div>
-                ))}
+                      <span className="shrink-0 text-meta text-muted-foreground">
+                        {course.assessmentCount} assessment{course.assessmentCount !== 1 ? "s" : ""}
+                      </span>
+                    </div>
+                  ))}
                 {hiddenCourseCount > 0 && (
                   <p className="px-2.5 py-2 text-center text-meta text-muted-foreground">
                     and {hiddenCourseCount} other{hiddenCourseCount !== 1 ? "s" : ""}

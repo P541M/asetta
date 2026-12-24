@@ -13,7 +13,7 @@ import OutlineNotice from "./OutlineNotice";
 import UnreadFilesNotice from "./UnreadFilesNotice";
 import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
 
-const UploadForm = ({ semesterId }: UploadFormProps) => {
+const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
   const {
     files: picked,
     status: uploadStatus,
@@ -225,6 +225,7 @@ const UploadForm = ({ semesterId }: UploadFormProps) => {
           result={result}
           unreadFiles={unreadFiles}
           semesterId={semesterId}
+          courseColors={courseColors}
         />
       )}
 
