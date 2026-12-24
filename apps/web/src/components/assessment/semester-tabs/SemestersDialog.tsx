@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from "react";
+import { useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/router";
 import { createPortal } from "react-dom";
 import { Semester } from "@/types/semester";
@@ -42,14 +42,18 @@ const SemestersDialog = ({
   const router = useRouter();
   const [newSemester, setNewSemester] = useState("");
   const [isAdding, setIsAdding] = useState(false);
+  // The state only arrives on the next render, so a second Enter in the same stretch would get past it
+  const addingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [semesterToDelete, setSemesterToDelete] = useState<Semester | null>(null);
 
   const handleAddSemester = async () => {
+    if (addingRef.current || isAdding) return;
     const semesterName = newSemester.trim();
     if (semesterName === "" || !user) return;
 
+    addingRef.current = true;
     setError(null);
     setIsAdding(true);
     try {
@@ -61,11 +65,13 @@ const SemestersDialog = ({
 
       router.push(newSemesterPath(id, tab));
       setNewSemester("");
+      setError(null);
       onClose();
     } catch (err) {
       console.error("Error adding semester:", err);
       setError("The semester wasn't added. Try again.");
     } finally {
+      addingRef.current = false;
       setIsAdding(false);
     }
   };
