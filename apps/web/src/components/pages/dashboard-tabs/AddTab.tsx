@@ -25,7 +25,7 @@ const AddTab = memo(function AddTab({ data, urlSemesterId }: TabComponentProps) 
               <p className="mt-1 mb-4 text-muted-foreground">
                 Upload the PDF and every assessment in it is added for you to check.
               </p>
-              <UploadForm semesterId={selectedSemesterId} />
+              <UploadForm semesterId={selectedSemesterId} courseColors={courseColors} />
             </section>
 
             <section
