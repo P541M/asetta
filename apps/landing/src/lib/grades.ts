@@ -8,6 +8,8 @@ export interface DemoAssessment {
   weight: number;
   /** Null until it is marked. */
   mark: number | null;
+  /** Set on the final exam, so the needed label can tell when only the final is left. */
+  kind?: "final";
 }
 
 /** The grade so far: marked work only, weighted. Null when nothing weighted is marked. */
@@ -34,6 +36,17 @@ export function neededOnRest(assessments: DemoAssessment[], target: number): num
     else earned += (assessment.mark * assessment.weight) / 100;
   }
   return remaining > 0 ? ((target - earned) / remaining) * 100 : null;
+}
+
+/**
+ * What the figure from `neededOnRest` is for: the final when it is the one assessment still
+ * unmarked, and otherwise the average over what is left, as the platform's grade summary says.
+ */
+export function neededLabel(assessments: DemoAssessment[]): string {
+  const unmarked = assessments.filter((assessment) => assessment.mark === null);
+  return unmarked.length === 1 && unmarked[0].kind === "final"
+    ? "Needed on the final"
+    : "Needed on what's left";
 }
 
 /**

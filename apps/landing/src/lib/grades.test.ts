@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { verdict } from "@/components/GradeDemo";
 import {
   currentGrade,
+  neededLabel,
   neededOnFinal,
   neededOnRest,
   parseFraction,
@@ -14,6 +16,15 @@ const item = (weight: number, mark: number | null): DemoAssessment => ({
   due: "Oct 1",
   weight,
   mark,
+});
+
+// The demo marks its final with `kind: "final"`, so the label never has to match the name.
+const final = (mark: number | null): DemoAssessment => ({
+  name: "Final exam",
+  due: "Dec 15",
+  weight: 40,
+  mark,
+  kind: "final",
 });
 
 const mixed = [item(20, 80), item(30, 90), item(50, null)];
@@ -65,6 +76,56 @@ describe("neededOnRest", () => {
 
   it("returns a negative number when the target is already secured", () => {
     expect(neededOnRest(mixed, 40)).toBeCloseTo(-6);
+  });
+});
+
+describe("neededLabel", () => {
+  it("is for the final when only the final is unmarked", () => {
+    expect(neededLabel([item(20, 80), item(40, 90), final(null)])).toBe("Needed on the final");
+  });
+
+  it("is for what is left when the final and another assessment are unmarked", () => {
+    expect(neededLabel([item(20, 80), item(40, null), final(null)])).toBe("Needed on what's left");
+  });
+
+  it("does not mention the final when the final is marked and another assessment is left", () => {
+    const label = neededLabel([item(20, 80), item(40, null), final(74)]);
+    expect(label).toBe("Needed on what's left");
+    expect(label).not.toMatch(/final/i);
+  });
+
+  it("tells the final by its kind, not by its name", () => {
+    const namedFinalWithoutKind = { ...final(null), kind: undefined };
+    expect(neededLabel([item(20, 80), namedFinalWithoutKind])).toBe("Needed on what's left");
+  });
+});
+
+describe("verdict", () => {
+  it("shows the needed label when the target is still reachable", () => {
+    expect(verdict(83, [item(20, 80), item(40, 90), final(null)])).toEqual({
+      figure: "83.0%",
+      label: "Needed on the final",
+      tone: "text-ink",
+    });
+    expect(verdict(50, [item(20, 80), item(40, null), final(null)])).toMatchObject({
+      figure: "50.0%",
+      label: "Needed on what's left",
+      tone: "text-ink",
+    });
+  });
+
+  it("keeps its own label when everything is marked, secured or out of reach", () => {
+    const allMarked = [item(20, 80), item(40, 90), final(88)];
+    expect(verdict(null, allMarked)).toEqual({
+      figure: "-",
+      label: "Everything is marked",
+      tone: "text-muted",
+    });
+    const finalOnly = [item(20, 80), item(40, 90), final(null)];
+    expect(verdict(0, finalOnly).label).toBe("Your target is already secured");
+    expect(verdict(-6, finalOnly).label).toBe("Your target is already secured");
+    expect(verdict(100.1, finalOnly).label).toBe("More than full marks: out of reach");
+    expect(verdict(120, finalOnly).label).toBe("More than full marks: out of reach");
   });
 });
 

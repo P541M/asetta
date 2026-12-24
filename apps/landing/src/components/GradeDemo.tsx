@@ -1,17 +1,23 @@
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
-import { currentGrade, neededOnRest, percent, type DemoAssessment } from "@/lib/grades";
+import {
+  currentGrade,
+  neededLabel,
+  neededOnRest,
+  percent,
+  type DemoAssessment,
+} from "@/lib/grades";
 import PercentField from "./PercentField";
 
 const START: DemoAssessment[] = [
   { name: "Problem sets", due: "Sep 22 to Nov 17", weight: 20, mark: 82 },
   { name: "Midterm exam", due: "Oct 20", weight: 30, mark: 74 },
   { name: "Essay", due: "Nov 24", weight: 10, mark: 88 },
-  { name: "Final exam", due: "Dec 15", weight: 40, mark: null },
+  { name: "Final exam", due: "Dec 15", weight: 40, mark: null, kind: "final" },
 ];
 
-/** What the target takes on the final, in words and in the color of what it means. */
-function verdict(needed: number | null) {
+/** What the target takes, in words and in the color of what it means. */
+export function verdict(needed: number | null, assessments: DemoAssessment[]) {
   if (needed === null) return { figure: "-", label: "Everything is marked", tone: "text-muted" };
   if (needed <= 0) {
     return { figure: "0%", label: "Your target is already secured", tone: "text-success-text" };
@@ -23,7 +29,7 @@ function verdict(needed: number | null) {
       tone: "text-destructive-text",
     };
   }
-  return { figure: `${percent(needed)}%`, label: "Needed on the final", tone: "text-ink" };
+  return { figure: `${percent(needed)}%`, label: neededLabel(assessments), tone: "text-ink" };
 }
 
 /**
@@ -41,7 +47,7 @@ export default function GradeDemo() {
   }));
   const target = typedTarget ?? 0;
   const grade = currentGrade(assessments);
-  const result = verdict(neededOnRest(assessments, target));
+  const result = verdict(neededOnRest(assessments, target), assessments);
 
   return (
     <div className="rounded-panel bg-page p-4 shadow-frame ring-1 ring-black/[0.06] sm:p-6">
