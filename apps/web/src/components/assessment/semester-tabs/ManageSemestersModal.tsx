@@ -108,7 +108,10 @@ const ManageSemestersModal = ({
               className="h-10"
               autoFocus={semesters.length === 0}
               onKeyDown={(e) => {
-                if (e.key === "Enter") onAdd();
+                if (e.key !== "Enter") return;
+                e.preventDefault();
+                if (isAdding || e.repeat) return;
+                onAdd();
               }}
             />
             <Button type="button" onClick={onAdd} disabled={isAdding || !addValue.trim()}>
