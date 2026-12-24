@@ -43,7 +43,7 @@ interface ManageSemestersModalProps {
   selectedSemester: string;
   onClose: () => void;
   onReorder: (reordered: Semester[]) => void;
-  onEdit: (id: string, name: string) => void;
+  onEdit: (id: string, name: string) => Promise<boolean>;
   onDelete: (id: string) => void;
   /** Add flow lives inside this modal: one surface owns all semester management */
   addValue: string;

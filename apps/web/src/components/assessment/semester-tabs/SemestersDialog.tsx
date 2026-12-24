@@ -110,8 +110,9 @@ const SemestersDialog = ({
     }
   };
 
-  const handleEditSave = async (id: string, newName: string) => {
-    if (!user) return;
+  /** True when the new name was saved, so the row knows to close its editor. */
+  const handleEditSave = async (id: string, newName: string): Promise<boolean> => {
+    if (!user) return false;
 
     setError(null);
     try {
@@ -119,26 +120,32 @@ const SemestersDialog = ({
       const renamed = await renameSemester(user.uid, id, updatedName);
       if (!renamed) {
         setError(`Semester "${updatedName}" already exists. Choose another name.`);
+        return false;
       }
+      return true;
     } catch (err) {
       console.error("Error updating semester:", err);
       setError("The semester wasn't renamed. Try again.");
+      return false;
     }
   };
 
   // Optimistic reorder: without the local set, rows snap back until the batch commits
   const handleReorder = async (newSemesters: Semester[]) => {
+    const previousSemesters = semesters;
     setSemesters(newSemesters);
+    setError(null);
 
-    if (user) {
-      try {
-        await saveSemesterOrder(
-          user.uid,
-          newSemesters.map((sem) => sem.id),
-        );
-      } catch (err) {
-        console.error("Error updating semester order:", err);
-      }
+    if (!user) return;
+    try {
+      await saveSemesterOrder(
+        user.uid,
+        newSemesters.map((sem) => sem.id),
+      );
+    } catch (err) {
+      console.error("Error updating semester order:", err);
+      setSemesters(previousSemesters);
+      setError("The new order wasn't saved. Try again.");
     }
   };
 
