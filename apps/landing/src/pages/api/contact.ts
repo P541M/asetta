@@ -16,6 +16,11 @@ function escapeHtml(value: string): string {
     .replaceAll("'", "&#39;");
 }
 
+/** Mail apps collapse line breaks in HTML, and some drop `white-space` styles, so breaks have to be `<br>`. */
+function messageHtml(message: string): string {
+  return escapeHtml(message).replace(/\r\n|\r|\n/g, "<br>");
+}
+
 // Every message lands in the founder's inbox, so one IP gets a few an hour. The count lives
 // in this instance only (see lib/rateLimit.ts): it slows a client resubmitting in a loop, it isn't
 // a hard cap.
@@ -103,6 +108,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     await getTransporter().sendMail({
       from: process.env.EMAIL_USER,
       to: CONTACT_EMAIL,
+      // An object, because nodemailer reads a string as an address list: a,b@c.de would become b@c.de
+      replyTo: { name: "", address: email },
       subject: `New Contact Form Submission from ${name}`,
       text: `
 New Contact Form Submission
@@ -119,7 +126,7 @@ IP Address: ${ipAddress}
 <p><strong>Name:</strong> ${escapeHtml(name)}</p>
 <p><strong>Email:</strong> ${escapeHtml(email)}</p>
 <p><strong>Message:</strong></p>
-<p style="background-color: #f5f5f5; padding: 10px; border-radius: 5px;">${escapeHtml(message)}</p>
+<p style="background-color: #f5f5f5; padding: 10px; border-radius: 5px; white-space: pre-wrap;">${messageHtml(message)}</p>
 <hr>
 <p style="font-size: 12px; color: #666;">
   <strong>Submission Details:</strong><br>
