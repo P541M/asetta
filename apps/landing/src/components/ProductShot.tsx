@@ -1,4 +1,5 @@
-import Image from "next/image";
+import Head from "next/head";
+import Image, { getImageProps } from "next/image";
 import { cn } from "@/lib/utils";
 
 /** The captures in `public/images/product/`, at their pixel sizes (2x desktop, 3x phone). */
@@ -23,7 +24,11 @@ interface ProductShotProps {
   alt: string;
   /** The `sizes` hint: how wide the frame is at each breakpoint. */
   sizes: string;
-  priority?: boolean;
+  /**
+   * Fetches the capture early, only on screens that match this media query. Give the condition the
+   * CSS shows the shot under.
+   */
+  preloadMedia?: string;
   className?: string;
   /** Shows only the top of a capture, cut to this aspect ratio ("16 / 9"). */
   crop?: string;
@@ -37,31 +42,47 @@ export default function ProductShot({
   shot,
   alt,
   sizes,
-  priority = false,
+  preloadMedia,
   className,
   crop,
 }: ProductShotProps) {
   const { src, width, height } = SHOTS[shot];
   const phone = shot.startsWith("phone");
+  const imageProps = { src, width, height, sizes };
+  const preload = preloadMedia ? getImageProps({ ...imageProps, alt }).props : null;
 
   return (
-    <div
-      className={cn(
-        "overflow-hidden bg-surface shadow-frame ring-1 ring-black/[0.06]",
-        phone ? "rounded-[calc(32px*var(--corner-scale))]" : "rounded-panel",
-        className,
+    <>
+      {preload && (
+        <Head>
+          {/* No href: a browser that can't read imageSrcSet would fetch the wrong size */}
+          <link
+            key={`preload-${shot}`}
+            rel="preload"
+            as="image"
+            media={preloadMedia}
+            imageSrcSet={preload.srcSet}
+            imageSizes={preload.sizes}
+            fetchPriority="high"
+          />
+        </Head>
       )}
-      style={crop ? { aspectRatio: crop } : undefined}
-    >
-      <Image
-        src={src}
-        alt={alt}
-        width={width}
-        height={height}
-        sizes={sizes}
-        priority={priority}
-        className={cn("block h-auto w-full", crop && "h-full object-cover object-top")}
-      />
-    </div>
+      <div
+        className={cn(
+          "overflow-hidden bg-surface shadow-frame ring-1 ring-black/[0.06]",
+          phone ? "rounded-[calc(32px*var(--corner-scale))]" : "rounded-panel",
+          className,
+        )}
+        style={crop ? { aspectRatio: crop } : undefined}
+      >
+        {/* Always lazy: React's server renderer adds a preload with no media condition for every
+            eager image, so a screen that hides this one would download it */}
+        <Image
+          {...imageProps}
+          alt={alt}
+          className={cn("block h-auto w-full", crop && "h-full object-cover object-top")}
+        />
+      </div>
+    </>
   );
 }
