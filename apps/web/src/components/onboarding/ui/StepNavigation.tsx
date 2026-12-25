@@ -60,8 +60,13 @@ export function StepNavigation({
   return (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
       <div>
-        {state.currentStep > 1 && canGoBack && (
-          <Button type="button" variant="secondary" onClick={handleBack} disabled={isLoading}>
+        {state.currentStep > 1 && (
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleBack}
+            disabled={!canGoBack || isLoading}
+          >
             <ArrowLeft aria-hidden />
             {backLabel}
           </Button>
