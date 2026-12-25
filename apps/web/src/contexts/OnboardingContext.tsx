@@ -4,108 +4,19 @@ import { useAuth } from "./AuthContext";
 import { finishOnboarding, skipOnboarding } from "../hooks/userDocWrites";
 import { formWithEdits } from "../utils/formEdits";
 import { notificationEmailStatus } from "../utils/notificationEmail";
+import { initialOnboardingState, onboardingReducer } from "../utils/onboardingReducer";
 import { requestConfirmLink } from "../lib/notificationEmailClient";
 import {
-  OnboardingState,
   OnboardingContextType,
   OnboardingUserData,
   OnboardingSemesterData,
 } from "../types/onboarding";
 import { ExtractionResult } from "../types/upload";
 
-const initialState: OnboardingState = {
-  currentStep: 1,
-  totalSteps: 3,
-  // Only what the student changes here; the provider lays it over the user doc's choices
-  userData: {},
-  semesterData: { name: "" },
-  isLoading: false,
-  error: null,
-  hasCompletedUpload: false,
-  extractionResults: null,
-  showExitModal: false,
-};
-
-type OnboardingAction =
-  | { type: "NEXT_STEP" }
-  | { type: "PREV_STEP" }
-  | { type: "SET_STEP"; payload: number }
-  | { type: "UPDATE_USER_DATA"; payload: Partial<OnboardingUserData> }
-  | { type: "UPDATE_SEMESTER_DATA"; payload: Partial<OnboardingSemesterData> }
-  | { type: "SET_CREATED_SEMESTER_ID"; payload: string }
-  | { type: "SET_LOADING"; payload: boolean }
-  | { type: "SET_ERROR"; payload: string | null }
-  | { type: "SET_UPLOAD_COMPLETE"; payload: ExtractionResult }
-  | { type: "SHOW_EXIT_MODAL" }
-  | { type: "HIDE_EXIT_MODAL" };
-
-function onboardingReducer(state: OnboardingState, action: OnboardingAction): OnboardingState {
-  switch (action.type) {
-    case "NEXT_STEP":
-      return {
-        ...state,
-        currentStep: Math.min(state.currentStep + 1, state.totalSteps),
-      };
-    case "PREV_STEP":
-      return {
-        ...state,
-        currentStep: Math.max(state.currentStep - 1, 1),
-      };
-    case "SET_STEP":
-      return {
-        ...state,
-        currentStep: Math.min(Math.max(action.payload, 1), state.totalSteps),
-      };
-    case "UPDATE_USER_DATA":
-      return {
-        ...state,
-        userData: { ...state.userData, ...action.payload },
-      };
-    case "UPDATE_SEMESTER_DATA":
-      return {
-        ...state,
-        semesterData: { ...state.semesterData, ...action.payload },
-      };
-    case "SET_CREATED_SEMESTER_ID":
-      return {
-        ...state,
-        createdSemesterId: action.payload,
-      };
-    case "SET_LOADING":
-      return {
-        ...state,
-        isLoading: action.payload,
-      };
-    case "SET_ERROR":
-      return {
-        ...state,
-        error: action.payload,
-      };
-    case "SET_UPLOAD_COMPLETE":
-      return {
-        ...state,
-        hasCompletedUpload: true,
-        extractionResults: action.payload,
-      };
-    case "SHOW_EXIT_MODAL":
-      return {
-        ...state,
-        showExitModal: true,
-      };
-    case "HIDE_EXIT_MODAL":
-      return {
-        ...state,
-        showExitModal: false,
-      };
-    default:
-      return state;
-  }
-}
-
 const OnboardingContext = createContext<OnboardingContextType | undefined>(undefined);
 
 export function OnboardingProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(onboardingReducer, initialState);
+  const [state, dispatch] = useReducer(onboardingReducer, initialOnboardingState);
   const { user, verifiedEmail, onboardingChoices } = useAuth();
   const router = useRouter();
 
@@ -165,6 +76,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
 
     try {
       setLoading(true);
+      dispatch({ type: "SET_EXIT_ERROR", payload: null });
 
       await skipOnboarding(user.uid);
 
@@ -172,11 +84,14 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
       router.replace("/dashboard");
     } catch (error) {
       console.error("Error skipping onboarding:", error);
-      setError("Failed to skip onboarding. Please try again.");
+      dispatch({
+        type: "SET_EXIT_ERROR",
+        payload: "Failed to skip onboarding. Please try again.",
+      });
     } finally {
       setLoading(false);
     }
-  }, [user, router, setLoading, setError]);
+  }, [user, router, setLoading]);
 
   const completeOnboarding = useCallback(async () => {
     if (!user) return;

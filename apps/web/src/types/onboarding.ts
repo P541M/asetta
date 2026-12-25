@@ -22,6 +22,8 @@ export interface OnboardingState {
   createdSemesterId?: string;
   isLoading: boolean;
   error: string | null;
+  /** Why the last skip failed. Shown in the exit dialog, never on the page behind it. */
+  exitError: string | null;
   hasCompletedUpload: boolean;
   extractionResults: ExtractionResult | null;
   showExitModal: boolean;
