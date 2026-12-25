@@ -331,45 +331,27 @@ describe("processCourseStats", () => {
 describe("computeStats", () => {
   const now = new Date(2026, 9, 11, 12, 0);
 
-  it("counts each status and the completion rate", () => {
+  it("counts the work not started and in progress", () => {
     const stats = computeStats(
       [
         makeAssessment({ id: "1", status: "Not started" }),
         makeAssessment({ id: "2", status: "Not started" }),
         makeAssessment({ id: "3", status: "In progress" }),
         makeAssessment({ id: "4", status: "Submitted" }),
+        makeAssessment({ id: "5", status: "Missed" }),
       ],
       now,
     );
-    expect(stats).toMatchObject({ total: 4, notStarted: 2, inProgress: 1, completionRate: 25 });
-  });
-
-  it("counts Missed toward the completion rate", () => {
-    const stats = computeStats(
-      [makeAssessment({ status: "Missed" }), makeAssessment({ status: "Not started" })],
-      now,
-    );
-    expect(stats.completionRate).toBe(50);
-  });
-
-  it("counts only Submitted assessments as submitted", () => {
-    const stats = computeStats(
-      [makeAssessment({ status: "Submitted" }), makeAssessment({ status: "Missed" })],
-      now,
-    );
-    expect(stats.submitted).toBe(1);
+    expect(stats).toMatchObject({ notStarted: 2, inProgress: 1 });
   });
 
   it("is all zeros for no assessments", () => {
     expect(computeStats([], now)).toEqual({
-      total: 0,
       notStarted: 0,
       inProgress: 0,
-      submitted: 0,
       upcomingDeadlines: 0,
       overdue: 0,
       needsReview: 0,
-      completionRate: 0,
     });
   });
 

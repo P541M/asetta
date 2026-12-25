@@ -22,7 +22,6 @@ export const initialOnboardingState: OnboardingState = {
 type OnboardingAction =
   | { type: "NEXT_STEP" }
   | { type: "PREV_STEP" }
-  | { type: "SET_STEP"; payload: number }
   | { type: "UPDATE_USER_DATA"; payload: Partial<OnboardingUserData> }
   | { type: "UPDATE_SEMESTER_DATA"; payload: Partial<OnboardingSemesterData> }
   | { type: "SET_CREATED_SEMESTER_ID"; payload: string }
@@ -47,11 +46,6 @@ export function onboardingReducer(
       return {
         ...state,
         currentStep: Math.max(state.currentStep - 1, 1),
-      };
-    case "SET_STEP":
-      return {
-        ...state,
-        currentStep: Math.min(Math.max(action.payload, 1), state.totalSteps),
       };
     case "UPDATE_USER_DATA":
       return {

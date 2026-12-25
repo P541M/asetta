@@ -33,7 +33,6 @@ export const parseForm = (
 ): Promise<{ fields: Fields; files: Files }> => {
   return new Promise((resolve, reject) => {
     const form = new IncomingForm({
-      multiples: true,
       // Must stay under Vercel's 4.5 MB request-body cap. Anything larger is
       // rejected at the edge with an HTML error page we never get to handle,
       // so the browser validates against the same constants before sending.

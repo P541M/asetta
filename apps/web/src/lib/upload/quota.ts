@@ -31,8 +31,9 @@ export type UploadClaim =
   { allowed: true; used: number } | { allowed: false; remaining: number };
 
 /**
- * All of a request's files, or none: a partial run would hide which files were skipped, because
- * the success modal doesn't list failures.
+ * All of a request's files, or none: when they don't all fit in the day's limit, the student picks
+ * which ones to send (`uploadLimitMessage` says how many still fit). A partial run would pick for
+ * them.
  */
 export const claimUploadFiles = (used: number, requested: number): UploadClaim => {
   const remaining = Math.max(0, MAX_FILES_PER_DAY - used);

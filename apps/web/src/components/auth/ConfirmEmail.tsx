@@ -17,7 +17,7 @@ const COPY = {
   },
   expired: {
     heading: "This link has expired",
-    subheading: "Send a new one from Settings, under Email notifications.",
+    subheading: "Send a new one from Settings, under Email reminders.",
   },
   invalid: {
     heading: "This link doesn't work",
