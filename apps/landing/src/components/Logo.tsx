@@ -17,7 +17,7 @@ export default function Logo({ href, className }: LogoProps) {
         width={28}
         height={28}
         className="filter-amber size-7 shrink-0"
-        priority
+        loading="eager"
       />
       <span className="text-[19px] font-semibold tracking-tight text-ink">Asetta</span>
     </span>

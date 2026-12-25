@@ -2,6 +2,11 @@ import { useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import ProductShot, { type ShotName } from "./ProductShot";
 
+// Tailwind's `sm` and `max-sm`, word for word, so a preload and the CSS that shows its shot never
+// disagree. In rem, because a media query's rem follows the browser's font size setting.
+const DESKTOP_SHOT_MEDIA = "(min-width: 40rem)";
+const PHONE_SHOT_MEDIA = "not all and (min-width: 40rem)";
+
 const VIEWS: { question: string; short: string; shot: ShotName; phone: ShotName; alt: string }[] = [
   {
     question: "What's due this week?",
@@ -109,6 +114,7 @@ export default function HeroShowcase() {
               <ProductShot
                 shot={view.phone}
                 alt={view.alt}
+                preloadMedia={index === 0 ? PHONE_SHOT_MEDIA : undefined}
                 sizes="80vw"
                 crop="390 / 560"
                 className="w-full max-w-[19rem] rounded-b-none"
@@ -117,7 +123,7 @@ export default function HeroShowcase() {
             <ProductShot
               shot={view.shot}
               alt={view.alt}
-              priority={index === 0}
+              preloadMedia={index === 0 ? DESKTOP_SHOT_MEDIA : undefined}
               sizes="(min-width: 1280px) 1200px, calc(100vw - 48px)"
               className="hidden sm:block"
             />
