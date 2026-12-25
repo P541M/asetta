@@ -469,7 +469,9 @@ variables in `globals.css`.
   fails on one, and on a surface whose padding leaves its contents under 6px. `cn()` knows the roles.
 
 **Type**: Manrope everywhere (`--font-sans`), headings in **sentence case** ("Welcome back", not
-"Welcome Back"). Sizes and weights: "Type roles".
+"Welcome Back"). `_app` serves it from the app's own site with `next/font` at weights 300 to 700
+and puts its variable on `:root` so menus and dialogs in `document.body` get it. Sizes and weights:
+"Type roles".
 
 ### Type roles
 
