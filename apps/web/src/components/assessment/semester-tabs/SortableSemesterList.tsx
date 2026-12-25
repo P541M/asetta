@@ -21,7 +21,7 @@ interface SortableSemesterListProps {
   selectedSemester: string;
   /** The semesters in their new order, after a drag that moved one. */
   onReorder: (reordered: Semester[]) => void;
-  onEdit: (id: string, name: string) => void;
+  onEdit: (id: string, name: string) => Promise<boolean>;
   onDelete: (id: string) => void;
 }
 

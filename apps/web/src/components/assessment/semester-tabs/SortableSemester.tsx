@@ -10,7 +10,7 @@ import { Button } from "../../ui/button";
 interface SortableSemesterProps {
   semester: Semester;
   isSelected: boolean;
-  onEdit: (id: string, name: string) => void;
+  onEdit: (id: string, name: string) => Promise<boolean>;
   onDelete: (id: string) => void;
 }
 
@@ -32,8 +32,8 @@ function SortableSemester({ semester, isSelected, onEdit, onDelete }: SortableSe
 
   const handleEditSave = async () => {
     if (editValue.trim() !== "") {
-      await onEdit(semester.id, editValue.trim());
-      setIsEditing(false);
+      const saved = await onEdit(semester.id, editValue.trim());
+      if (saved) setIsEditing(false);
     }
   };
 
@@ -45,7 +45,8 @@ function SortableSemester({ semester, isSelected, onEdit, onDelete }: SortableSe
   const handleKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === "Enter") {
-      handleEditSave();
+      // A refused name keeps the editor open, so a held key would send it again and again
+      if (!e.repeat) handleEditSave();
     } else if (e.key === "Escape") {
       handleEditCancel();
     }
