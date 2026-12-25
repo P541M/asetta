@@ -9,15 +9,19 @@ import { Label } from "../ui/label";
 import { RichTextEditorProps } from "../../types/editor";
 import { useScrollLock } from "../../hooks/useScrollLock";
 import { noteExtensions } from "./noteExtensions";
+import { changeNoteLink, noteLinkAt, removeNoteLink } from "./noteLink";
 
 interface LinkModalProps {
+  currentHref: string | null;
   hasSelection: boolean;
   onClose: () => void;
   onSubmit: (url: string, text: string) => void;
+  onRemove: () => void;
 }
 
-const LinkModal = ({ hasSelection, onClose, onSubmit }: LinkModalProps) => {
-  const [url, setUrl] = useState("");
+const LinkModal = ({ currentHref, hasSelection, onClose, onSubmit, onRemove }: LinkModalProps) => {
+  const isEditing = currentHref !== null;
+  const [url, setUrl] = useState(currentHref ?? "");
   const [text, setText] = useState("");
   useScrollLock();
 
@@ -31,6 +35,8 @@ const LinkModal = ({ hasSelection, onClose, onSubmit }: LinkModalProps) => {
     onClose();
   };
 
+  const title = isEditing ? "Edit link" : "Add link";
+
   return (
     <div
       className="fixed inset-0 z-150 flex items-center justify-center bg-black/60 p-4"
@@ -42,11 +48,11 @@ const LinkModal = ({ hasSelection, onClose, onSubmit }: LinkModalProps) => {
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
-        aria-label="Add link"
+        aria-label={title}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 pt-5 pb-1">
-          <h3 className="text-heading text-foreground">Add link</h3>
+          <h3 className="text-heading text-foreground">{title}</h3>
           <Button
             type="button"
             variant="ghost"
@@ -72,7 +78,7 @@ const LinkModal = ({ hasSelection, onClose, onSubmit }: LinkModalProps) => {
             />
           </div>
           {/* Linking selected text needs no display text; the selection is the text */}
-          {!hasSelection && (
+          {!hasSelection && !isEditing && (
             <div className="space-y-1.5">
               <Label htmlFor="link-text">Link text (optional)</Label>
               <Input
@@ -84,11 +90,24 @@ const LinkModal = ({ hasSelection, onClose, onSubmit }: LinkModalProps) => {
               />
             </div>
           )}
-          <div className="flex justify-end gap-2 pt-1">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+            {isEditing && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="mr-auto text-destructive hover:text-destructive"
+                onClick={() => {
+                  onRemove();
+                  onClose();
+                }}
+              >
+                Remove link
+              </Button>
+            )}
             <Button type="button" variant="ghost" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit">Add link</Button>
+            <Button type="submit">{isEditing ? "Save" : "Add link"}</Button>
           </div>
         </form>
       </div>
@@ -128,11 +147,11 @@ const ToolbarButton = ({ onClick, title, active, disabled, children }: ToolbarBu
 
 interface EditorToolbarProps {
   editor: Editor;
-  onAddLink: () => void;
+  onLink: () => void;
   toolbarEnd?: ReactNode;
 }
 
-const EditorToolbar = ({ editor, onAddLink, toolbarEnd }: EditorToolbarProps) => {
+const EditorToolbar = ({ editor, onLink, toolbarEnd }: EditorToolbarProps) => {
   const state = useEditorState({
     editor,
     selector: ({ editor }) => ({
@@ -140,7 +159,7 @@ const EditorToolbar = ({ editor, onAddLink, toolbarEnd }: EditorToolbarProps) =>
       isItalic: editor.isActive("italic"),
       isBulletList: editor.isActive("bulletList"),
       isOrderedList: editor.isActive("orderedList"),
-      isLink: editor.isActive("link"),
+      isLink: noteLinkAt(editor.state) !== null,
       canUndo: editor.can().undo(),
       canRedo: editor.can().redo(),
     }),
@@ -176,7 +195,11 @@ const EditorToolbar = ({ editor, onAddLink, toolbarEnd }: EditorToolbarProps) =>
       >
         <ListOrdered className="size-4" aria-hidden />
       </ToolbarButton>
-      <ToolbarButton onClick={onAddLink} title="Add link" active={state.isLink}>
+      <ToolbarButton
+        onClick={onLink}
+        title={state.isLink ? "Edit link" : "Add link"}
+        active={state.isLink}
+      >
         <Link2 className="size-4" aria-hidden />
       </ToolbarButton>
       <ToolbarButton
@@ -224,7 +247,13 @@ const RichTextEditor = ({
     return null;
   }
 
-  const handleAddLink = (url: string, text: string) => {
+  const handleSubmitLink = (url: string, text: string) => {
+    if (noteLinkAt(editor.state) !== null) {
+      changeNoteLink(editor, url);
+      editor.commands.focus();
+      return;
+    }
+
     if (editor.state.selection.empty) {
       editor
         .chain()
@@ -236,9 +265,13 @@ const RichTextEditor = ({
         })
         .run();
     } else {
-      // extendMarkRange lets a click inside an existing link retarget the whole link
-      editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+      editor.chain().focus().setLink({ href: url }).run();
     }
+  };
+
+  const handleRemoveLink = () => {
+    removeNoteLink(editor);
+    editor.commands.focus();
   };
 
   return (
@@ -247,15 +280,17 @@ const RichTextEditor = ({
     <div className="rich-text-editor">
       <EditorToolbar
         editor={editor}
-        onAddLink={() => setShowLinkModal(true)}
+        onLink={() => setShowLinkModal(true)}
         toolbarEnd={toolbarEnd}
       />
       <EditorContent editor={editor} className="px-4 py-3" />
       {showLinkModal && (
         <LinkModal
+          currentHref={noteLinkAt(editor.state)?.href ?? null}
           hasSelection={!editor.state.selection.empty}
           onClose={() => setShowLinkModal(false)}
-          onSubmit={handleAddLink}
+          onSubmit={handleSubmitLink}
+          onRemove={handleRemoveLink}
         />
       )}
     </div>
