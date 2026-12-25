@@ -45,7 +45,8 @@ function SortableSemester({ semester, isSelected, onEdit, onDelete }: SortableSe
   const handleKeyDown = (e: React.KeyboardEvent) => {
     e.stopPropagation();
     if (e.key === "Enter") {
-      handleEditSave();
+      // A refused name keeps the editor open, so a held key would send it again and again
+      if (!e.repeat) handleEditSave();
     } else if (e.key === "Escape") {
       handleEditCancel();
     }

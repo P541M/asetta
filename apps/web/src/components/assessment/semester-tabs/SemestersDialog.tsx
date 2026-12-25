@@ -44,6 +44,7 @@ const SemestersDialog = ({
   const [isAdding, setIsAdding] = useState(false);
   // The state only arrives on the next render, so a second Enter in the same stretch would get past it
   const addingRef = useRef(false);
+  const latestReorder = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [semesterToDelete, setSemesterToDelete] = useState<Semester | null>(null);
@@ -132,6 +133,7 @@ const SemestersDialog = ({
 
   // Optimistic reorder: without the local set, rows snap back until the batch commits
   const handleReorder = async (newSemesters: Semester[]) => {
+    const reorder = ++latestReorder.current;
     const previousSemesters = semesters;
     setSemesters(newSemesters);
     setError(null);
@@ -144,6 +146,8 @@ const SemestersDialog = ({
       );
     } catch (err) {
       console.error("Error updating semester order:", err);
+      // A newer drag has replaced this order, and its own save decides what shows
+      if (reorder !== latestReorder.current) return;
       setSemesters(previousSemesters);
       setError("The new order wasn't saved. Try again.");
     }
