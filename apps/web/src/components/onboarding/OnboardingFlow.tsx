@@ -68,6 +68,11 @@ export function OnboardingFlow() {
         message={
           <>
             <p>You can add a semester, upload outlines and turn on reminders later.</p>
+            {state.exitError && (
+              <p role="alert" className="mt-3 text-destructive">
+                {state.exitError}
+              </p>
+            )}
           </>
         }
         confirmText="Skip"

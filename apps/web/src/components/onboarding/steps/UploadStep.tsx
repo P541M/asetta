@@ -15,7 +15,7 @@ export function UploadStep() {
   const { user } = useAuth();
   const { state, setUploadComplete } = useOnboarding();
   const [colorError, setColorError] = useState<string | null>(null);
-  // Moving on mid-upload would leave the step while the server still saves the assessments
+  // Leaving mid-upload would lose its result while the server still saves the assessments
   const [isUploading, setIsUploading] = useState(false);
 
   const { courseColors, setCourseColor } = useCourseColors(user, state.createdSemesterId ?? "");
@@ -106,6 +106,7 @@ export function UploadStep() {
       )}
 
       <StepNavigation
+        canGoBack={!isUploading}
         canGoNext={!isUploading}
         nextLabel={state.hasCompletedUpload ? "Continue" : "Skip for now"}
         nextVariant={state.hasCompletedUpload ? "default" : "secondary"}
