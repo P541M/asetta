@@ -1,11 +1,19 @@
 import type { AppProps } from "next/app";
 import Head from "next/head";
+import { Manrope } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "../styles/globals.css";
 import "../styles/rich-text-editor.css";
 import "../styles/color-picker.css";
 import { AuthProvider } from "../contexts/AuthContext";
 import type { PageWithLayout } from "../types/page";
+
+// No 800: the wordmark asks for it and is drawn at 700, as in the emails
+const manrope = Manrope({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700"],
+  display: "swap",
+});
 
 function MyApp({ Component, pageProps }: AppProps & { Component: PageWithLayout }) {
   const page = <Component {...pageProps} />;
@@ -14,6 +22,12 @@ function MyApp({ Component, pageProps }: AppProps & { Component: PageWithLayout 
       {/* defaultTheme stays "light": System is an explicit opt-in, so nobody's appearance changes without their action (zero drift - see standards.md) */}
       <ThemeProvider attribute="class" defaultTheme="light" enableSystem disableTransitionOnChange>
         <Head>
+          {/* On :root, not a wrapper, because menus and dialogs are drawn in document.body */}
+          <style
+            dangerouslySetInnerHTML={{
+              __html: `:root{--font-manrope:${manrope.style.fontFamily}}`,
+            }}
+          />
           <title>{"Asetta | Know what's due. Know what you need."}</title>
           <meta
             name="description"

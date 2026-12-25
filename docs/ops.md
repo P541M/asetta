@@ -501,11 +501,11 @@ the captures when the platform's screens change. They come from the dev build on
 
 The latest numbers to compare a change against. Update the ones a change moves.
 
-- **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-23): First Load JS shared by
-  every page 156.5 kB; `/login` 181.2 kB, `/register` 181.5, `/reset-password` 180.0,
-  `/confirm-email` 177.6, `/404` 172.0, `/dashboard` 160.3, `/dashboard/*` and
-  `/dashboard/[semester]/*` 391.5 (the Overview's route included), `/settings` 399.5,
-  `/onboarding` 384.4. A dashboard fetches the other tabs after first paint and the semester drag
+- **Page sizes** (`npm run page-sizes -w apps/web`, Next 16.5.3, 2026-12-25): First Load JS shared by
+  every page 156.6 kB; `/login` 181.3 kB, `/register` 181.6, `/reset-password` 180.2,
+  `/confirm-email` 177.7, `/404` 172.1, `/dashboard` 160.5, `/dashboard/*` and
+  `/dashboard/[semester]/*` 393.1 (the Overview's route included), `/settings` 401.5,
+  `/onboarding` 384.5. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
 - **Tests** (2026-12-23): 69 suites, 1,698 tests in each of the two time zones (3,396 in all) in
   `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 52 cases.
