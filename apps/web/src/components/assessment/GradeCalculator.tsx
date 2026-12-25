@@ -215,6 +215,6 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   );
 };
 
-/* Memoized: the course page re-renders on every shallow route change (it reads router.query),
-   and this subtree is the heaviest on the dashboard */
+/* Memoized: the course page re-renders on every clock tick (`useNow`) and whenever `TabContext`
+   changes, and this subtree is the heaviest on the dashboard */
 export default memo(GradeCalculator);

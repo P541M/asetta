@@ -7,15 +7,12 @@ import { isBestOfCount } from "./bestOf";
 import { computeCurrentGrade } from "./gradeCalculations";
 
 export interface DashboardStats {
-  total: number;
   notStarted: number;
   inProgress: number;
-  submitted: number;
   upcomingDeadlines: number;
   overdue: number;
   /** Assessments whose due date is a placeholder, whatever their status. */
   needsReview: number;
-  completionRate: number;
 }
 
 const dueAt = (assessment: Assessment): number =>
@@ -152,25 +149,17 @@ export function processCourseStats(assessmentsList: Assessment[], now: Date): Co
   return courseStatsList.sort((a, b) => a.courseName.localeCompare(b.courseName));
 }
 
-/** The dashboard's stats bar. */
+/** The counts the Overview and Assessments tabs show, and whether "Dates to check" is offered. */
 export function computeStats(assessmentsList: Assessment[], now: Date): DashboardStats {
-  const totalCount = assessmentsList.length;
   const notStartedCount = assessmentsList.filter((a) => a.status === "Not started").length;
   const inProgressCount = assessmentsList.filter((a) => a.status === "In progress").length;
-  // Missed counts as done for the completion rate, but it isn't Submitted
-  const completedCount = assessmentsList.filter((a) => isCompletedStatus(a.status)).length;
-  const submittedCount = assessmentsList.filter((a) => a.status === "Submitted").length;
   const upcomingCount = assessmentsList.filter((a) => isDueThisWeek(a, now)).length;
-  const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
   return {
-    total: totalCount,
     notStarted: notStartedCount,
     inProgress: inProgressCount,
-    submitted: submittedCount,
     upcomingDeadlines: upcomingCount,
     overdue: assessmentsList.filter((a) => isOverdue(a, now)).length,
     needsReview: assessmentsList.filter((a) => a.needsReview).length,
-    completionRate: completionRate,
   };
 }
 

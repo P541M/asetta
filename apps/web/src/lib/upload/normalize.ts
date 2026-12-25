@@ -1,7 +1,7 @@
 /**
- * One normalizer for every extracted assessment, whichever path read it (Gemini or the regex
- * fallback): a real calendar date or a review flag, a padded 24-hour time, a weight from 0 to 100,
- * and trimmed, length-capped names. Nothing here reads the clock.
+ * One normalizer for every assessment Gemini finds in an outline: a real calendar date or a review
+ * flag, a padded 24-hour time, a weight from 0 to 100, and trimmed, length-capped names. Nothing
+ * here reads the clock.
  */
 
 import { isBestOfCount } from "../../utils/bestOf";

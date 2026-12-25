@@ -33,7 +33,6 @@ export interface OnboardingContextType {
   state: OnboardingState;
   nextStep: () => void;
   prevStep: () => void;
-  setStep: (step: number) => void;
   updateUserData: (data: Partial<OnboardingUserData>) => void;
   updateSemesterData: (data: Partial<OnboardingSemesterData>) => void;
   setCreatedSemesterId: (id: string) => void;

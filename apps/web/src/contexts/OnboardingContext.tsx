@@ -35,10 +35,6 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     dispatch({ type: "PREV_STEP" });
   }, []);
 
-  const setStep = useCallback((step: number) => {
-    dispatch({ type: "SET_STEP", payload: step });
-  }, []);
-
   const updateUserData = useCallback((data: Partial<OnboardingUserData>) => {
     dispatch({ type: "UPDATE_USER_DATA", payload: data });
   }, []);
@@ -124,7 +120,6 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     state: { ...state, userData },
     nextStep,
     prevStep,
-    setStep,
     updateUserData,
     updateSemesterData,
     setCreatedSemesterId,
