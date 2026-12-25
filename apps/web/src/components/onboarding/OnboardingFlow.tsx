@@ -40,7 +40,11 @@ export function OnboardingFlow() {
 
   return (
     <>
-      <OnboardingLayout onSkip={requestExit} showSkip={state.currentStep < state.totalSteps}>
+      <OnboardingLayout
+        onSkip={requestExit}
+        showSkip={state.currentStep < state.totalSteps}
+        skipDisabled={state.isUploading}
+      >
         <div className="w-full max-w-2xl mx-auto">
           <div className="mb-8">
             <ProgressBar currentStep={state.currentStep} totalSteps={state.totalSteps} />

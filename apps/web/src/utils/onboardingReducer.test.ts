@@ -63,3 +63,45 @@ describe("onboardingReducer exit dialog", () => {
     expect(closed.error).toBe("Failed to save semester.");
   });
 });
+
+describe("onboardingReducer upload in progress", () => {
+  it("starts with no upload running", () => {
+    expect(initialOnboardingState.isUploading).toBe(false);
+  });
+
+  it("tracks an upload starting and ending", () => {
+    const uploading = onboardingReducer(initialOnboardingState, {
+      type: "SET_UPLOADING",
+      payload: true,
+    });
+    const done = onboardingReducer(uploading, { type: "SET_UPLOADING", payload: false });
+
+    expect(uploading.isUploading).toBe(true);
+    expect(done.isUploading).toBe(false);
+  });
+
+  it("does not open the exit dialog while an upload is running", () => {
+    const uploading = onboardingReducer(initialOnboardingState, {
+      type: "SET_UPLOADING",
+      payload: true,
+    });
+    const asked = onboardingReducer(uploading, { type: "SHOW_EXIT_MODAL" });
+
+    expect(asked.showExitModal).toBe(false);
+    expect(asked.exitError).toBeNull();
+    expect(asked.isUploading).toBe(true);
+  });
+
+  it("opens the exit dialog once the upload ends", () => {
+    const uploading = onboardingReducer(initialOnboardingState, {
+      type: "SET_UPLOADING",
+      payload: true,
+    });
+    const blocked = onboardingReducer(uploading, { type: "SHOW_EXIT_MODAL" });
+    const ended = onboardingReducer(blocked, { type: "SET_UPLOADING", payload: false });
+    const opened = onboardingReducer(ended, { type: "SHOW_EXIT_MODAL" });
+
+    expect(opened.showExitModal).toBe(true);
+    expect(opened.exitError).toBeNull();
+  });
+});

@@ -5,9 +5,15 @@ interface OnboardingLayoutProps {
   children: React.ReactNode;
   onSkip?: () => void;
   showSkip?: boolean;
+  skipDisabled?: boolean;
 }
 
-export function OnboardingLayout({ children, onSkip, showSkip = true }: OnboardingLayoutProps) {
+export function OnboardingLayout({
+  children,
+  onSkip,
+  showSkip = true,
+  skipDisabled = false,
+}: OnboardingLayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       {showSkip && onSkip && (
@@ -18,6 +24,7 @@ export function OnboardingLayout({ children, onSkip, showSkip = true }: Onboardi
                 type="button"
                 variant="ghost"
                 onClick={onSkip}
+                disabled={skipDisabled}
                 className="text-muted-foreground"
               >
                 Skip setup

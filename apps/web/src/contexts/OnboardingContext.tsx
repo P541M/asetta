@@ -59,6 +59,10 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     dispatch({ type: "SET_UPLOAD_COMPLETE", payload: results });
   }, []);
 
+  const setUploading = useCallback((uploading: boolean) => {
+    dispatch({ type: "SET_UPLOADING", payload: uploading });
+  }, []);
+
   const requestExit = useCallback(() => {
     dispatch({ type: "SHOW_EXIT_MODAL" });
   }, []);
@@ -126,6 +130,7 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
     setLoading,
     setError,
     setUploadComplete,
+    setUploading,
     completeOnboarding,
     requestExit,
     cancelExit,

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { CircleAlert, CircleCheck } from "lucide-react";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
@@ -13,10 +13,11 @@ import { countOf } from "../../../utils/text";
 
 export function UploadStep() {
   const { user } = useAuth();
-  const { state, setUploadComplete } = useOnboarding();
+  const { state, setUploadComplete, setUploading } = useOnboarding();
   const [colorError, setColorError] = useState<string | null>(null);
-  // Leaving mid-upload would lose its result while the server still saves the assessments
-  const [isUploading, setIsUploading] = useState(false);
+
+  // The upload runs in this step, so leaving it ends the upload and its status has to clear
+  useEffect(() => () => setUploading(false), [setUploading]);
 
   const { courseColors, setCourseColor } = useCourseColors(user, state.createdSemesterId ?? "");
 
@@ -48,7 +49,7 @@ export function UploadStep() {
           <OnboardingUploadForm
             semesterId={state.createdSemesterId}
             onUploadSuccess={setUploadComplete}
-            onBusyChange={setIsUploading}
+            onBusyChange={setUploading}
           />
         </div>
       )}
@@ -105,9 +106,10 @@ export function UploadStep() {
         </div>
       )}
 
+      {/* Leaving mid-upload would lose its result while the server still saves the assessments */}
       <StepNavigation
-        canGoBack={!isUploading}
-        canGoNext={!isUploading}
+        canGoBack={!state.isUploading}
+        canGoNext={!state.isUploading}
         nextLabel={state.hasCompletedUpload ? "Continue" : "Skip for now"}
         nextVariant={state.hasCompletedUpload ? "default" : "secondary"}
       />
