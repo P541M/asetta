@@ -11,6 +11,7 @@ import {
   type BreakdownStatus,
 } from "../../../utils/gradeCalculations";
 import { isUnmarked } from "../../../utils/trialMarks";
+import { outlineDateText } from "../../../utils/urgency";
 import { statusIcons, statusTintClasses } from "../../tables/assessments/StatusSelect";
 import NumberField from "../../ui/NumberField";
 import StatusChip from "../StatusChip";
@@ -92,8 +93,10 @@ const AssessmentBreakdown = ({
         const name = (
           <div className="min-w-0">
             <h3 className="line-clamp-2 text-item text-foreground">{assessment.assignmentName}</h3>
-            <p className="text-meta text-muted-foreground">
-              Due {formatDue(assessment.dueDate, null, now)}
+            <p className="text-meta break-words text-muted-foreground">
+              {assessment.needsReview
+                ? outlineDateText(assessment)
+                : `Due ${formatDue(assessment.dueDate, null, now)}`}
               {assessment.isBonus && " · Bonus"}
               {!assessment.isBonus && assessment.bestOf && ` · ${bestOfText(assessment.bestOf)}`}
               {isDropped && " · Not counted"}

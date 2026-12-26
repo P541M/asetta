@@ -90,7 +90,15 @@ const COURSES = {
       ["Reflection 2", -14, "23:59", 10, "Submitted", null],
       ["Midterm", 11, "11:30", 30, "Not started"],
       // What an upload saves when the outline has no usable date: today, flagged
-      ["Research participation", 0, "23:59", 5, "Not started", null, { needsReview: true }],
+      [
+        "Research participation",
+        0,
+        "23:59",
+        5,
+        "Not started",
+        null,
+        { needsReview: true, dateAsWritten: "TBA (sign up in class)" },
+      ],
       ["Final exam", 46, "19:00", 45, "Not started"],
     ],
   },

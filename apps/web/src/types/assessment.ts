@@ -27,6 +27,11 @@ export interface Assessment {
   mark?: number | null;
   /** The date is a placeholder: the upload found no usable one, or the doc has none. */
   needsReview?: boolean;
+  /**
+   * The outline's own words for a due date that needs checking: non-empty when it wrote something,
+   * "" when it gave no date, and missing on assessments uploaded before it was kept.
+   */
+  dateAsWritten?: string;
   createdAt?: Date | Timestamp;
   updatedAt?: Date | Timestamp;
 }

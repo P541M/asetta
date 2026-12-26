@@ -52,10 +52,7 @@ const findJsonArray = (aiContent: string): unknown[] => {
  * read it against the document's order. Anything else ("Oct 3", "Week 5", "TBA") keeps Gemini's
  * date, which can apply the year and the outline's schedule.
  */
-const dueDateFor = (
-  { dateAsWritten, dueDate }: { dueDate?: unknown; dateAsWritten?: unknown },
-  order?: DateOrder,
-) => {
+const dueDateFor = ({ dateAsWritten, dueDate }: RawExtractedAssessment, order?: DateOrder) => {
   if (namesWeekOnly(dateAsWritten)) return "";
   const written = parseDueDate(dateAsWritten, order);
   if (written) return written;
@@ -75,9 +72,7 @@ export function parseAiAssessments(
   localDate: string,
 ): ExtractedAssessment[] {
   const fallbackCourseName = extractCourseName(extractedText) ?? UNKNOWN_COURSE;
-  const rows = findJsonArray(aiContent) as (
-    (RawExtractedAssessment & { dateAsWritten?: unknown }) | null
-  )[];
+  const rows = findJsonArray(aiContent) as (RawExtractedAssessment | null)[];
   const dateOrder =
     detectDateOrder(extractedText) ?? detectShortDateOrder(rows.map((row) => row?.dateAsWritten));
   const assessments: ExtractedAssessment[] = [];

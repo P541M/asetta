@@ -7,6 +7,7 @@ import type { Assessment } from "../../../types/assessment";
 import { bestOfText, parseBestOfCount, sameSeries, sumOfLargest } from "../../../utils/bestOf";
 import { formatDue, parseLocalDateTime } from "../../../utils/dateUtils";
 import { formatPercent } from "../../../utils/gradeCalculations";
+import { outlineDateText } from "../../../utils/urgency";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
 import { Input } from "../../ui/input";
@@ -238,7 +239,11 @@ const BestOfDialog = ({
                         {item.assignmentName}
                       </span>
                       <span className="flex flex-wrap items-center gap-x-1.5 text-meta text-muted-foreground">
-                        <span>{formatDue(item.dueDate, null, now)}</span>
+                        <span className="min-w-0 break-words">
+                          {item.needsReview
+                            ? outlineDateText(item)
+                            : formatDue(item.dueDate, null, now)}
+                        </span>
                         {showWeight && item.weight > 0 && (
                           <span>· {formatPercent(item.weight)}</span>
                         )}

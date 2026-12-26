@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeAssessment } from "@/test/assessments";
 import {
   checkEdit,
+  editChanges,
   editValues,
   emptyValues,
   withoutErrors,
@@ -90,6 +91,103 @@ describe("checkEdit", () => {
       });
     },
   );
+
+  describe("a flagged assessment", () => {
+    const flagged = makeAssessment({
+      assignmentName: "Final",
+      courseName: "CIS 3760",
+      needsReview: true,
+      dateAsWritten: "TBA (exam period)",
+    });
+
+    it("opens with an empty due date", () => {
+      expect(editValues(flagged).dueDate).toBe("");
+    });
+
+    it("omits dueDate when another field is saved with the date still empty", () => {
+      const result = check({ weight: "35" }, flagged);
+      expect(result).toEqual({
+        fields: {
+          assignmentName: "Final",
+          courseName: "CIS 3760",
+          dueTime: "23:59",
+          weight: 35,
+          isBonus: false,
+          status: "Not started",
+        },
+      });
+      if ("fields" in result) expect(result.fields).not.toHaveProperty("dueDate");
+    });
+
+    it("returns dueDate when the student chooses one", () => {
+      expect(check({ dueDate: "2026-12-12" }, flagged)).toMatchObject({
+        fields: { dueDate: "2026-12-12" },
+      });
+    });
+
+    it("refuses a half-typed date rather than dropping it silently", () => {
+      const result = checkEdit(editValues(flagged), flagged, [], true);
+      expect(result).toEqual({ errors: { dueDate: "Finish the date, or clear it" } });
+      expect(checkEdit({ ...editValues(assessment), dueDate: "" }, assessment, [], true)).toEqual({
+        errors: { dueDate: "Pick a date" },
+      });
+    });
+  });
+});
+
+describe("editChanges", () => {
+  const base = {
+    assignmentName: "Final",
+    courseName: "CIS 3760",
+    dueTime: "23:59",
+    weight: 35,
+    isBonus: false,
+    status: "Not started" as const,
+  };
+
+  it("removes needsReview and dateAsWritten when a due date is chosen", () => {
+    expect(editChanges({ ...base, dueDate: "2026-12-12" })).toEqual({
+      set: {
+        assignmentName: "Final",
+        courseName: "CIS 3760",
+        dueDate: "2026-12-12",
+        dueTime: "23:59",
+        weight: 35,
+        status: "Not started",
+      },
+      remove: ["isBonus", "needsReview", "dateAsWritten"],
+    });
+  });
+
+  it("leaves needsReview, dateAsWritten and dueDate untouched when no date is set", () => {
+    const changes = editChanges(base);
+    expect(changes).toEqual({
+      set: {
+        assignmentName: "Final",
+        courseName: "CIS 3760",
+        dueTime: "23:59",
+        weight: 35,
+        status: "Not started",
+      },
+      remove: ["isBonus"],
+    });
+    expect(changes.set).not.toHaveProperty("dueDate");
+  });
+
+  it("sets isBonus and removes bestOf when bonus is on", () => {
+    expect(editChanges({ ...base, isBonus: true, dueDate: "2026-12-12" })).toEqual({
+      set: {
+        assignmentName: "Final",
+        courseName: "CIS 3760",
+        dueDate: "2026-12-12",
+        dueTime: "23:59",
+        weight: 35,
+        isBonus: true,
+        status: "Not started",
+      },
+      remove: ["bestOf", "needsReview", "dateAsWritten"],
+    });
+  });
 });
 
 describe("a new assessment", () => {

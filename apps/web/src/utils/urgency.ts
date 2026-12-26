@@ -1,3 +1,4 @@
+import type { Assessment } from "../types/assessment";
 import { countOf } from "./text";
 
 /**
@@ -16,6 +17,16 @@ export const daysUntilLabel = (days: number): string =>
 
 /** Shown instead of the urgency label while an assessment's date is a placeholder. */
 export const NEEDS_REVIEW_LABEL = "Check the due date";
+
+/**
+ * What to show in place of a placeholder due date. Docs uploaded before `dateAsWritten` was kept
+ * have no field at all, so the third line avoids claiming the outline gave no date.
+ */
+export const outlineDateText = (assessment: Pick<Assessment, "dateAsWritten">): string => {
+  if (assessment.dateAsWritten === undefined) return "No due date set yet";
+  if (assessment.dateAsWritten === "") return "The outline gives no date";
+  return `Outline says: ${assessment.dateAsWritten}`;
+};
 
 /** How many placeholder dates there are, worded the same after an upload and on the Overview. */
 export const datesToCheckText = (count: number): string =>

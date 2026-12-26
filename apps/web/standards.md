@@ -148,9 +148,13 @@ All new code follows these.
   assessment without a usable date (unreadable, impossible, a
   whole week, a day and month that could swap, or a day that could be a label's number, as in "Lab 3
   Dec 2026") is kept with `needsReview: true`, dated the uploader's local today (the upload form
-  sends it; the server never uses its own UTC day). A flagged row shows "Check the due date"
-  (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) in place of the urgency label, is never a course's
-  next deadline and gets no reminder; saving the row's edit clears the flag. The upload dialog and
+  sends it; the server never uses its own UTC day), and with the outline's own wording in
+  `dateAsWritten` (plain text capped at 120 characters, `""` when the outline gives none). A flagged
+  row shows "Check the due date" (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) over
+  `outlineDateText` (which also has a line for a doc with no wording field) in place of the urgency
+  label and date, is never a course's next deadline and gets no reminder. In the edit form its due
+  date opens empty; only choosing a date clears the flag and the wording, while saving without one
+  keeps both and the placeholder date. The upload dialog and
   the Overview say how many there are (`datesToCheckText`). A stored doc with no `dueDate` reads
   the same way (`assessmentFromDoc`), so the listener's query never sorts by it: `orderBy` leaves
   out docs without the field. On read, `useSemesterAssessments` passes docs through `settleBestOf`

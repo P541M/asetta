@@ -11,7 +11,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { db } from "../lib/firestore";
 import { getAssessmentDocRef, getAssessmentsRef } from "../lib/firebaseUtils";
 import type { AssessmentStatus } from "../types/assessment";
-import type { EditFields } from "../utils/assessmentEdit";
+import { editChanges, type EditFields } from "../utils/assessmentEdit";
 
 export interface BestOfEdit {
   group: string | null;
@@ -41,14 +41,11 @@ export function useAssessmentWrites(semesterId: string) {
           createdAt: new Date(),
         });
       },
-      saveEdit: async (assessmentId: string, { isBonus, ...rest }: EditFields): Promise<void> => {
+      saveEdit: async (assessmentId: string, fields: EditFields): Promise<void> => {
+        const { set, remove } = editChanges(fields);
         await updateDoc(getAssessmentDocRef(signedIn(), semesterId, assessmentId), {
-          ...rest,
-          isBonus: isBonus ? true : deleteField(),
-          // Bonus work cannot belong to a best-of group
-          ...(isBonus ? { bestOf: deleteField() } : {}),
-          // Saving the form is the student's check of the date, so it clears the review flag
-          needsReview: deleteField(),
+          ...set,
+          ...Object.fromEntries(remove.map((key) => [key, deleteField()])),
           updatedAt: new Date(),
         });
       },
