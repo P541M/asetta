@@ -1,6 +1,6 @@
 /**
- * Pure date math for the reminder cron (lib/notifications.ts): which reminders a run sends, and
- * when to look at a user again. Reminders go out at 9:30 in each user's own time zone.
+ * Pure date math on a user's stored time zone: the reminder cron (lib/notifications.ts) and the
+ * calendar link (lib/calendarFeed.ts). Reminders go out at 9:30 in each user's own time zone.
  *
  * A reminder belongs to a target day, N calendar days before the due date. From 9:30 that day, in
  * the user's zone, every run sends it until it has gone out (lib/reminderCron.ts keeps the record),
@@ -79,6 +79,17 @@ function localDay(now: Date, timeZone: string): string {
 function zonedInstant(day: string, hours: number, minutes: number, timeZone: string): Date {
   const [year, month, date] = day.split("-").map(Number);
   return new Date(new TZDateMini(year, month - 1, date, hours, minutes, timeZone).getTime());
+}
+
+/**
+ * The exact instant a stored due date and time fall on in `timeZone`, or null when the date isn't
+ * a real stored YYYY-MM-DD day. Missing or unreadable times default to 23:59.
+ */
+export function dueInstant(dueDate: unknown, dueTime: unknown, timeZone: string): Date | null {
+  const day = storedDate(dueDate);
+  if (!day) return null;
+  const [hours, minutes] = (parseDueTime(dueTime) ?? DEFAULT_DUE_TIME).split(":").map(Number);
+  return zonedInstant(day, hours, minutes, timeZone);
 }
 
 const reminderSlot = (day: string, timeZone: string): Date =>

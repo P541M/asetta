@@ -82,7 +82,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Can I see my deadlines in Google Calendar or Outlook?",
         answer:
-          "Yes. Export the semester's calendar file and add it to Google Calendar, Outlook or Apple Calendar.",
+          "Yes. You can create a private calendar link that covers every semester and subscribe to it in Google Calendar, Outlook or Apple Calendar. Changes you make in Asetta show up there on their own, though it can take a day or more. Anyone with the link can see your deadlines, so keep it private; you can replace it or turn it off at any time. You can also export one semester as a file.",
       },
       {
         question: "Can I keep more than one semester?",

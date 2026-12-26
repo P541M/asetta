@@ -1,6 +1,23 @@
 import { Assessment } from "../types/assessment";
 import { weightNote } from "./gradeCalculations";
 
+const HOUR_MS = 60 * 60 * 1000;
+
+const FEED_HEADER = [
+  "BEGIN:VCALENDAR",
+  "VERSION:2.0",
+  "PRODID:-//Asetta//Calendar//EN",
+  "CALSCALE:GREGORIAN",
+  "X-WR-CALNAME:Asetta",
+  "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+  "X-PUBLISHED-TTL:PT6H",
+];
+
+export interface FeedEvent {
+  assessment: Assessment;
+  dueAt: Date;
+}
+
 export function generateICSFile(
   assessments: Assessment[],
   semesterName: string,
@@ -22,26 +39,18 @@ export function generateICSFile(
       const startDateTime = formatFloatingDateTime(assessment.dueDate, assessment.dueTime);
       // One hour long; a late due time ends on the next day
       const endDateTime = formatFloatingDateTime(assessment.dueDate, assessment.dueTime, 1);
-      // Calendars match re-imported events by UID: changing the domain duplicates them
-      const uid = `${assessment.id}@asetta.app`;
       const summary = `${assessment.courseName}: ${assessment.assignmentName}`;
       const description = `Weight: ${assessment.weight}%${weightNote(assessment)}\nStatus: ${assessment.status}`;
 
       icsContent.push(
-        "BEGIN:VEVENT",
-        `UID:${uid}`,
-        `DTSTAMP:${stamp}`,
-        `DTSTART:${startDateTime}`,
-        `DTEND:${endDateTime}`,
-        `SUMMARY:${escapeText(summary)}`,
-        `DESCRIPTION:${escapeText(description)}`,
-        "STATUS:CONFIRMED",
-        "BEGIN:VALARM",
-        "TRIGGER:-PT1H", // Reminder 1 hour before
-        "ACTION:DISPLAY",
-        "DESCRIPTION:Reminder",
-        "END:VALARM",
-        "END:VEVENT",
+        ...eventLines({
+          id: assessment.id,
+          stamp,
+          start: startDateTime,
+          end: endDateTime,
+          summary,
+          description,
+        }),
       );
     });
 
@@ -50,6 +59,84 @@ export function generateICSFile(
   // Join with CRLF (required by ICS spec), ending the last line too
   return `${icsContent.map(foldLine).join("\r\n")}\r\n`;
 }
+
+/**
+ * Generates the subscribed calendar feed across every semester, using exact UTC instants.
+ * Drops the earliest due events when needed so the finished UTF-8 file stays within `maxBytes`.
+ */
+export function generateCalendarFeed(events: FeedEvent[], now: Date, maxBytes: number): string {
+  const stamp = formatUTCStamp(now);
+  const header = `${FEED_HEADER.map(foldLine).join("\r\n")}\r\n`;
+  const footer = "END:VCALENDAR\r\n";
+
+  const sorted = events
+    .filter(({ assessment }) => !assessment.needsReview)
+    .sort((a, b) => a.dueAt.getTime() - b.dueAt.getTime());
+
+  let usedBytes = encoder.encode(header).length + encoder.encode(footer).length;
+  const keptReversed: string[] = [];
+
+  // Walk from latest to earliest so old deadlines are dropped first when the size cap is hit
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const { assessment, dueAt } = sorted[i];
+    const summary = `${stripControlChars(assessment.courseName)}: ${stripControlChars(assessment.assignmentName)}`;
+    const description = `Weight: ${assessment.weight}%${weightNote(assessment)}`;
+    const lines = eventLines({
+      id: assessment.id,
+      stamp,
+      start: formatUTCStamp(dueAt),
+      end: formatUTCStamp(new Date(dueAt.getTime() + HOUR_MS)),
+      summary,
+      description,
+    });
+    const block = `${lines.map(foldLine).join("\r\n")}\r\n`;
+    const blockBytes = encoder.encode(block).length;
+    if (usedBytes + blockBytes > maxBytes) break;
+    usedBytes += blockBytes;
+    keptReversed.push(block);
+  }
+
+  keptReversed.reverse();
+  return `${header}${keptReversed.join("")}${footer}`;
+}
+
+function eventLines({
+  id,
+  stamp,
+  start,
+  end,
+  summary,
+  description,
+}: {
+  id: string | undefined;
+  stamp: string;
+  start: string;
+  end: string;
+  summary: string;
+  description: string;
+}): string[] {
+  // Calendars match re-imported or refreshed events by UID: changing the domain duplicates them
+  const uid = `${id}@asetta.app`;
+  return [
+    "BEGIN:VEVENT",
+    `UID:${uid}`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART:${start}`,
+    `DTEND:${end}`,
+    `SUMMARY:${escapeText(summary)}`,
+    `DESCRIPTION:${escapeText(description)}`,
+    "STATUS:CONFIRMED",
+    "BEGIN:VALARM",
+    "TRIGGER:-PT1H", // Reminder 1 hour before
+    "ACTION:DISPLAY",
+    "DESCRIPTION:Reminder",
+    "END:VALARM",
+    "END:VEVENT",
+  ];
+}
+
+// One stray control character from an uploaded PDF can make a strict calendar app reject the feed
+const stripControlChars = (value: string) => value.replace(/(?![\t\n\r])\p{Cc}/gu, "");
 
 const pad = (value: number, width = 2) => String(value).padStart(width, "0");
 

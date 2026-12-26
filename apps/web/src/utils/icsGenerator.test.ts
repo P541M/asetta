@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { makeAssessment } from "@/test/assessments";
-import { generateICSFile } from "./icsGenerator";
+import { generateCalendarFeed, generateICSFile } from "./icsGenerator";
 
 /** Each VEVENT's own lines, stopping at its alarm (which has a DESCRIPTION of its own). */
 const eventLines = (ics: string): string[][] =>
@@ -204,5 +204,165 @@ describe("generateICSFile", () => {
 
   it("keeps the UID on asetta.app, so a re-import updates events instead of duplicating them", () => {
     expect(field(onlyEvent({ id: "abc123" }), "UID")).toBe("abc123@asetta.app");
+  });
+});
+
+describe("generateCalendarFeed", () => {
+  const DUE = new Date(Date.UTC(2026, 9, 16, 3, 59, 0));
+  const MAX = 1_000_000;
+
+  const onlyFeedEvent = (overrides: Parameters<typeof makeAssessment>[0] = {}, dueAt: Date = DUE) =>
+    eventLines(
+      generateCalendarFeed([{ assessment: makeAssessment(overrides), dueAt }], NOW, MAX),
+    )[0];
+
+  it("writes the subscription calendar header with refresh hints", () => {
+    const ics = generateCalendarFeed([], NOW, MAX);
+    expect(ics).toBe(
+      [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Asetta//Calendar//EN",
+        "CALSCALE:GREGORIAN",
+        "X-WR-CALNAME:Asetta",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+        "X-PUBLISHED-TTL:PT6H",
+        "END:VCALENDAR",
+      ].join("\r\n") + "\r\n",
+    );
+  });
+
+  it("writes DTSTART, DTEND and DTSTAMP as exact UTC instants with Z", () => {
+    const lines = onlyFeedEvent({}, new Date(Date.UTC(2026, 9, 16, 3, 59, 0)));
+    expect(field(lines, "DTSTAMP")).toBe("20261011T160509Z");
+    expect(field(lines, "DTSTART")).toBe("20261016T035900Z");
+    expect(field(lines, "DTEND")).toBe("20261016T045900Z");
+  });
+
+  it("keeps the same UID when an assessment's due date changes", () => {
+    const before = onlyFeedEvent({ id: "exam-1" }, new Date(Date.UTC(2026, 9, 16, 3, 59, 0)));
+    const after = onlyFeedEvent({ id: "exam-1" }, new Date(Date.UTC(2026, 9, 20, 14, 0, 0)));
+    expect(field(before, "UID")).toBe("exam-1@asetta.app");
+    expect(field(after, "UID")).toBe("exam-1@asetta.app");
+  });
+
+  it("writes weight only in DESCRIPTION, with bonus and best-of notes, and never status, mark or notes", () => {
+    const regular = onlyFeedEvent({
+      weight: 20,
+      status: "Submitted",
+      mark: 92,
+      notes: "Secret study note",
+    });
+    expect(field(regular, "DESCRIPTION")).toBe("Weight: 20%");
+
+    const fullFeed = generateCalendarFeed(
+      [
+        {
+          assessment: makeAssessment({
+            weight: 20,
+            status: "In progress",
+            mark: 88,
+            notes: "Private note text",
+          }),
+          dueAt: DUE,
+        },
+      ],
+      NOW,
+      MAX,
+    );
+    expect(fullFeed).not.toContain("Status:");
+    expect(fullFeed).not.toContain("In progress");
+    expect(fullFeed).not.toContain("88");
+    expect(fullFeed).not.toContain("Private note text");
+
+    const bonus = onlyFeedEvent({ weight: 5, isBonus: true });
+    expect(field(bonus, "DESCRIPTION")).toBe("Weight: 5% (bonus)");
+
+    const bestOf = onlyFeedEvent({ weight: 2.5, bestOf: { group: "q", count: 8, of: 10 } });
+    expect(field(bestOf, "DESCRIPTION")).toBe("Weight: 2.5% (best 8 of 10)");
+  });
+
+  it("leaves out assessments whose due date still needs review", () => {
+    const ics = generateCalendarFeed(
+      [
+        { assessment: makeAssessment({ id: "ok" }), dueAt: DUE },
+        { assessment: makeAssessment({ id: "flag", needsReview: true }), dueAt: DUE },
+      ],
+      NOW,
+      MAX,
+    );
+    const events = eventLines(ics);
+    expect(events).toHaveLength(1);
+    expect(field(events[0], "UID")).toBe("ok@asetta.app");
+  });
+
+  it("escapes special characters and strips control characters other than tab and line breaks", () => {
+    const lines = onlyFeedEvent({
+      courseName: "Math, Stats\x00; Intro\\1",
+      assignmentName: "Lab\x07 1\tPart\x1f A\nB\x7f",
+    });
+    expect(field(lines, "SUMMARY")).toBe(String.raw`Math\, Stats\; Intro\\1: Lab 1	Part A\nB`);
+  });
+
+  it("folds lines at 75 octets without splitting multi-byte characters", () => {
+    const name = `${"é".repeat(40)}${"漢".repeat(15)}`;
+    const ics = generateCalendarFeed(
+      [{ assessment: makeAssessment({ assignmentName: name }), dueAt: DUE }],
+      NOW,
+      MAX,
+    );
+    const encoder = new TextEncoder();
+    const decoder = new TextDecoder();
+    for (const line of ics.split("\r\n")) {
+      expect(encoder.encode(line).length).toBeLessThanOrEqual(75);
+      expect(decoder.decode(encoder.encode(line))).toBe(line);
+    }
+    expect(field(eventLines(unfold(ics))[0], "SUMMARY")).toBe(`CIS 3760: ${name}`);
+  });
+
+  it("orders events chronologically regardless of input order", () => {
+    const ics = generateCalendarFeed(
+      [
+        { assessment: makeAssessment({ id: "late" }), dueAt: new Date(Date.UTC(2026, 10, 1, 0)) },
+        { assessment: makeAssessment({ id: "early" }), dueAt: new Date(Date.UTC(2026, 8, 15, 0)) },
+        { assessment: makeAssessment({ id: "mid" }), dueAt: new Date(Date.UTC(2026, 9, 10, 0)) },
+      ],
+      NOW,
+      MAX,
+    );
+    expect(eventLines(ics).map((lines) => field(lines, "UID"))).toEqual([
+      "early@asetta.app",
+      "mid@asetta.app",
+      "late@asetta.app",
+    ]);
+  });
+
+  it("drops the earliest events to stay within maxBytes while keeping the latest ones", () => {
+    const items = [
+      {
+        assessment: makeAssessment({ id: "e1", assignmentName: "First" }),
+        dueAt: new Date(Date.UTC(2026, 8, 1)),
+      },
+      {
+        assessment: makeAssessment({ id: "e2", assignmentName: "Second" }),
+        dueAt: new Date(Date.UTC(2026, 9, 1)),
+      },
+      {
+        assessment: makeAssessment({ id: "e3", assignmentName: "Third" }),
+        dueAt: new Date(Date.UTC(2026, 10, 1)),
+      },
+    ];
+    const full = generateCalendarFeed(items, NOW, MAX);
+    const twoOnly = generateCalendarFeed(items.slice(1), NOW, MAX);
+    const encoder = new TextEncoder();
+    const limit = encoder.encode(twoOnly).length;
+
+    expect(encoder.encode(full).length).toBeGreaterThan(limit);
+    const capped = generateCalendarFeed(items, NOW, limit);
+    expect(encoder.encode(capped).length).toBeLessThanOrEqual(limit);
+    expect(eventLines(capped).map((lines) => field(lines, "UID"))).toEqual([
+      "e2@asetta.app",
+      "e3@asetta.app",
+    ]);
   });
 });

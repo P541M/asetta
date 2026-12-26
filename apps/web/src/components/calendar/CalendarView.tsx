@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download } from "lucide-react";
+import { CalendarSync, Download } from "lucide-react";
 import { isCompletedStatus } from "../../constants/assessment";
 import { useNow } from "../../hooks/useNow";
 import type { Assessment } from "../../types/assessment";
@@ -15,6 +15,7 @@ import ViewMenu from "../tables/assessments/ViewMenu";
 import { Button } from "../ui/button";
 import PanelHeader from "../ui/PanelHeader";
 import CalendarGrid from "./CalendarGrid";
+import CalendarLinkDialog from "./CalendarLinkDialog";
 import DayDialog from "./DayDialog";
 import MonthAgenda from "./MonthAgenda";
 import MonthStepper from "./MonthStepper";
@@ -48,6 +49,7 @@ const CalendarView = ({
   // The day the keyboard is on, whose month is the one on screen
   const [cursor, setCursor] = useState(() => new Date());
   const [openDay, setOpenDay] = useState<Date | null>(null);
+  const [linkOpen, setLinkOpen] = useState(false);
   const [filter, setFilter] = useState("all");
   const unconfirmedCount = useMemo(
     () => assessments.filter((a) => a.needsReview).length,
@@ -115,6 +117,11 @@ const CalendarView = ({
                 </Button>
               </>
             )}
+            {/* Always shown even in an empty semester: the link covers every semester */}
+            <Button type="button" variant="secondary" onClick={() => setLinkOpen(true)}>
+              <CalendarSync aria-hidden />
+              <span className="sr-only sm:not-sr-only">Calendar link</span>
+            </Button>
           </>
         }
       />
@@ -152,6 +159,8 @@ const CalendarView = ({
           onClose={() => setOpenDay(null)}
         />
       )}
+
+      {linkOpen && <CalendarLinkDialog onClose={() => setLinkOpen(false)} />}
     </div>
   );
 };
