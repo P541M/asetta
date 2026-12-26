@@ -1,5 +1,4 @@
 import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
 import { Button } from "../../ui/button";
 
@@ -8,11 +7,8 @@ interface StepNavigationProps {
   canGoBack?: boolean;
   nextLabel?: string;
   backLabel?: string;
-  showSkip?: boolean;
-  skipLabel?: string;
   onNext?: () => void;
   onBack?: () => void;
-  onSkip?: () => void;
   isLoading?: boolean;
   /** Secondary when moving on skips the step's point, as on the upload step before an upload. */
   nextVariant?: "default" | "secondary";
@@ -23,11 +19,8 @@ export function StepNavigation({
   canGoBack = true,
   nextLabel = "Continue",
   backLabel = "Back",
-  showSkip = false,
-  skipLabel = "Skip",
   onNext,
   onBack,
-  onSkip,
   isLoading = false,
   nextVariant = "default",
 }: StepNavigationProps) {
@@ -49,14 +42,6 @@ export function StepNavigation({
     }
   };
 
-  const handleSkip = () => {
-    if (onSkip) {
-      onSkip();
-    } else {
-      nextStep();
-    }
-  };
-
   return (
     <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
       <div>
@@ -69,21 +54,6 @@ export function StepNavigation({
           >
             <ArrowLeft aria-hidden />
             {backLabel}
-          </Button>
-        )}
-      </div>
-
-      {/* Its own line on phones, where three buttons don't fit on one */}
-      <div className={cn("order-last text-center sm:order-none", showSkip && "w-full sm:w-auto")}>
-        {showSkip && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleSkip}
-            disabled={isLoading}
-            className="text-muted-foreground"
-          >
-            {skipLabel}
           </Button>
         )}
       </div>
