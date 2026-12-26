@@ -19,7 +19,7 @@ The Overview page, with a sample term.
 - **Shows what's next.** The Overview has what's overdue, the week ahead, where each course stands, and how much is due each week of the term.
 - **Works out what you need.** Enter your marks and set a target, and each course shows your current grade and the average you need on what's left.
 - **Keeps every assessment in one list,** with its status, weight and your notes. Past semesters stay there when a new one starts.
-- **Puts deadlines on a calendar,** which you can export to Google Calendar, Outlook or Apple Calendar.
+- **Puts deadlines on a calendar,** which you can subscribe to with a private link or export to Google Calendar, Outlook or Apple Calendar.
 - **Reminds you by email** if you turn it on, from 1 to 30 days before something is due.
 - **Works on your laptop and your phone.** Changes show up on every device you're signed in on. Pick a light or dark theme and one of eight colors.
 

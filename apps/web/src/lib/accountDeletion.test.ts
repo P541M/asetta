@@ -39,7 +39,11 @@ describe("isRecentSignIn", () => {
 
 describe("singleAccountDocPaths", () => {
   it("lists the server-only docs keyed by the uid alone", () => {
-    expect(singleAccountDocPaths("u1")).toEqual(["welcomeEmails/u1", "emailVerifications/u1"]);
+    expect(singleAccountDocPaths("u1")).toEqual([
+      "welcomeEmails/u1",
+      "emailVerifications/u1",
+      "calendarLinks/u1",
+    ]);
   });
 });
 

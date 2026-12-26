@@ -194,6 +194,16 @@ The repo is public (`P541M/asetta`). What its settings do:
   allow only 20 free requests a day. Google's terms allow only the paid plan for users in the EEA,
   Switzerland and the UK, so the marketing site's terms and FAQ say outline upload isn't offered
   there; change both if the plan changes. Logged failure: `Upload: Gemini gave no answer` (model, failure).
+- **Calendar links:** each account's private subscription link (`calendarLinks/{uid}`) stores
+  its built ICS file and reuses it for 6 hours (`REUSE_MS` in `apps/web/src/lib/calendarFeed.ts`),
+  so repeated fetches from calendar apps don't each read the assessments; a changed date can take
+  up to that long, plus the app's own refresh, to reach a subscribed calendar. The file is capped at
+  1,000,000 UTF-8 bytes (under Firestore's 1 MiB document limit), dropping the earliest due
+  deadlines first when needed so the latest ones fit. Logged failures: `Calendar feed: could not
+  answer` (error code only) and `Calendar link: request failed` (uid, method, code). Vercel's own
+  request logs show the full request path, token included, for the 1 hour they are kept, so never
+  share those log lines. To stop a student's link by hand, delete `calendarLinks/{uid}` in the
+  Firestore console.
 - **Contact form:** a hidden honeypot field, then 5 sends per IP per hour, held in the
   function instance's memory (`apps/landing/src/lib/rateLimit.ts`). A cold start or another
   instance starts from zero, so it slows one client in a loop; it is not a hard cap. The IP
@@ -227,7 +237,7 @@ secret out of Preview too.
 | `EMAIL_USER`                               | `lib/email.ts`                              | The Gmail account that sends reminders and welcome emails.                                  |
 | `EMAIL_APP_PASSWORD`                       | `lib/email.ts`                              | A Gmail app password, not the account password.                                             |
 | `CRON_SECRET`                              | `pages/api/cron/notifications.ts`           | See "Reminder cron". The repo's Actions secret `CRON_SECRET` holds the same value.          |
-| `NEXT_PUBLIC_APP_URL`                      | `lib/emailTemplates.ts`, `pages/api/notification-email/verify.ts` | Links and the logo in emails, the confirm link included. Defaults to `https://app.asetta.me`. Built into the deployment, so a change needs a redeploy. |
+| `NEXT_PUBLIC_APP_URL`                      | `lib/emailTemplates.ts`, `pages/api/notification-email/verify.ts`, `pages/api/calendar/link.ts` | Links and the logo in emails (the confirm link included) and private calendar links. Defaults to `https://app.asetta.me`. Built into the deployment, so a change needs a redeploy. |
 
 **`apps/landing`** (Vercel project `asetta-landing`):
 
@@ -279,7 +289,8 @@ secret out of Preview too.
   app version left in a doc never blocks an edit; removing a key is always allowed. A new field
   the client writes needs a rules change and a case in the rules suite.
 - `welcomeEmails/{uid}`, `cronRuns/{date}`, `notifications/{id}` (the reminder records),
-  `emailVerifications/{uid}` (the confirm link for a notification address), `migrations/{id}`
+  `emailVerifications/{uid}` (the confirm link for a notification address), `calendarLinks/{uid}`
+  (the private calendar link and its built file), `migrations/{id}`
   (the markers of one-time steps) and `uploadUsage/{uid}_{day}` (the daily upload count) are
   server-only: no rule matches them, so clients are denied. So is `verifiedEmail` on the user doc: it isn't in the
   user doc's list (a client may only remove it, which sends its reminders to the account email).
@@ -507,8 +518,8 @@ The latest numbers to compare a change against. Update the ones a change moves.
   `/dashboard/[semester]/*` 393.1 (the Overview's route included), `/settings` 401.5,
   `/onboarding` 384.5. A dashboard fetches the other tabs after first paint and the semester drag
   list when its menu opens.
-- **Tests** (2026-12-23): 69 suites, 1,698 tests in each of the two time zones (3,396 in all) in
-  `apps/web`, and 4 suites, 58 tests in `apps/landing`. The rules suite has 52 cases.
+- **Tests** (2026-12-26): 78 suites, 1,834 tests in each of the two time zones (3,668 in all) in
+  `apps/web`, and 6 suites, 76 tests in `apps/landing`. The rules suite has 52 cases.
 - **`npm audit --omit=dev`** (2026-12-22): 0 vulnerabilities, and 0 with dev dependencies. Dependabot:
   no open alerts.
 - **An upload of 10 files** (the emulators, with a stand-in for Gemini that waits 6 seconds a file): 24.8

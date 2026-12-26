@@ -1,4 +1,5 @@
 import { FieldPath, type DocumentReference, type Firestore } from "firebase-admin/firestore";
+import { calendarLinkPath } from "./calendarLink";
 
 /**
  * Deleting an account: everything stored for a uid, then its sign-in. The route is
@@ -23,6 +24,7 @@ export function isRecentSignIn(authTimeSeconds: number, now: Date): boolean {
 export const singleAccountDocPaths = (uid: string): string[] => [
   `welcomeEmails/${uid}`,
   `emailVerifications/${uid}`,
+  calendarLinkPath(uid),
 ];
 
 /** Collections whose doc IDs start with `{uid}_`: the day's upload count, each reminder sent. */
@@ -40,6 +42,11 @@ export const idPrefixRange = (uid: string) => ({ start: `${uid}_`, end: `${uid}_
  * is already gone is skipped.
  */
 export async function deleteAccountData(db: Firestore, uid: string): Promise<void> {
+  // Delete the calendar link first: clearing a large account takes a while, and until this doc
+  // goes the old link would keep answering from its stored file. The pass below still covers one
+  // created by another session meanwhile.
+  await db.doc(calendarLinkPath(uid)).delete();
+
   await db.recursiveDelete(db.doc(`users/${uid}`));
 
   const { start, end } = idPrefixRange(uid);

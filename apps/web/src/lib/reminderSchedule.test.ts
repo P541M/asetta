@@ -4,6 +4,7 @@ import type { Assessment } from "@/types/assessment";
 import { claimDecision } from "./reminderCron";
 import {
   DEFAULT_TIME_ZONE,
+  dueInstant,
   dueReminders,
   nextReminderRun,
   reminderDueDates,
@@ -462,4 +463,39 @@ describe("nextReminderRun", () => {
       }
     }
   });
+});
+
+describe("dueInstant", () => {
+  it.each([
+    // Toronto before, on, and after Mar 8 2026 spring forward (EST UTC-5 -> EDT UTC-4)
+    ["Toronto Mar 7 EST", "2026-03-07", "23:59", "America/Toronto", utc(3, 8, 4, 59)],
+    // Skipped 02:30 on Mar 8 moves forward an hour to 03:30 EDT (07:30 UTC)
+    ["Toronto Mar 8 skipped 02:30", "2026-03-08", "02:30", "America/Toronto", utc(3, 8, 7, 30)],
+    ["Toronto Mar 8 EDT", "2026-03-08", "23:59", "America/Toronto", utc(3, 9, 3, 59)],
+    ["Toronto Mar 9 EDT", "2026-03-09", "14:00", "America/Toronto", utc(3, 9, 18, 0)],
+    // Toronto before, on, and after Nov 1 2026 fall back (EDT UTC-4 -> EST UTC-5)
+    ["Toronto Oct 31 EDT", "2026-10-31", "23:59", "America/Toronto", utc(11, 1, 3, 59)],
+    // Repeated 01:30 on Nov 1 resolves to the first occurrence (01:30 EDT = 05:30 UTC)
+    ["Toronto Nov 1 repeated 01:30", "2026-11-01", "01:30", "America/Toronto", utc(11, 1, 5, 30)],
+    ["Toronto Nov 1 EST", "2026-11-01", "23:59", "America/Toronto", utc(11, 2, 4, 59)],
+    ["Toronto Nov 2 EST", "2026-11-02", "09:00", "America/Toronto", utc(11, 2, 14, 0)],
+    // Other zones
+    ["Auckland NZDT (UTC+13)", "2026-10-15", "09:00", "Pacific/Auckland", utc(10, 14, 20, 0)],
+    ["Kolkata IST (UTC+5:30)", "2026-10-15", "23:59", "Asia/Kolkata", utc(10, 15, 18, 29)],
+    ["UTC", "2026-10-15", "12:30", "UTC", utc(10, 15, 12, 30)],
+  ])("%s", (_label, date, time, zone, expected) => {
+    expect(dueInstant(date, time, zone)).toEqual(expected);
+  });
+
+  it("defaults a missing or empty time to 23:59 in the user's zone", () => {
+    expect(dueInstant("2026-10-15", "", "America/Toronto")).toEqual(utc(10, 16, 3, 59));
+    expect(dueInstant("2026-10-15", undefined, "UTC")).toEqual(utc(10, 15, 23, 59));
+  });
+
+  it.each([["2026-02-30"], ["2026-13-01"], ["TBA"], [""], [null], [undefined]])(
+    "returns null for an impossible or missing date: %j",
+    (dueDate) => {
+      expect(dueInstant(dueDate, "12:00", "America/Toronto")).toBeNull();
+    },
+  );
 });

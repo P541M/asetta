@@ -135,7 +135,8 @@ All new code follows these.
   it does its date math in UTC, where no DST gap can shift it. On the server, which has no
   viewer, a stored date and time become an instant only in `lib/reminderSchedule.ts`, in the
   user's stored `timeZone`; it is the only module that imports the time zone library
-  (`@date-fns/tz`). Anything
+  (`@date-fns/tz`). The calendar link (`lib/calendarFeed.ts`) writes exact UTC instants from
+  `dueInstant` in that same module. Anything
   that renders time-relative text reads the clock from `hooks/useNow` (ticks each minute and on
   tab wake), so labels on a page left open overnight stay true.
 - **Extracted assessments are stored only through `normalizeExtractedAssessment`**
@@ -181,7 +182,7 @@ All new code follows these.
   anything used in a Firestore path (no `/`). Reject with a 4xx and a short message.
 - **Server-only state is written with the admin SDK** into collections no client rule matches
   (e.g. `welcomeEmails/{uid}`, `cronRuns/{date}`, `emailVerifications/{uid}`,
-  `uploadUsage/{uid}_{day}`), or into a user-doc
+  `calendarLinks/{uid}`, `uploadUsage/{uid}_{day}`), or into a user-doc
   field the rules leave out of the client's list (`verifiedEmail`). Client-writable fields on the
   user doc are never trusted as a server guard.
 - **Everything stored for a uid is deleted with the account** (`lib/accountDeletion.ts`): the user
@@ -197,6 +198,11 @@ All new code follows these.
   the cron). A link in an email that changes state opens a page whose button POSTs; the GET
   changes nothing, because mail scanners fetch links. Its token is random, stored only as a hash,
   expires, works once, and its sends are capped (`lib/emailVerification.ts`).
+- **A calendar link's token is stored as it is** (`calendarLinks/{uid}`), unlike the email link's,
+  because the student can see it again. Saving a rebuilt file checks in a transaction that the
+  token still matches (and uses `update`, never `set`), and the feed includes names, courses, due
+  dates and weights only, never marks, notes or statuses (`lib/calendarLink.ts`,
+  `lib/calendarFeed.ts`).
 - **A costly shared resource gets a per-account cap** (20 uploads a day, for the shared Gemini
   quota): claim the request's whole share in a transaction before the costly call, so
   overlapping requests can't both pass; refund what the call never ran on; answer 429 with
@@ -234,6 +240,8 @@ All new code follows these.
 - **What gets tests:** pure logic in `utils/`, `constants/` and the pure parts of `lib/`. Logic
   that lives in a component or next to Firestore calls is extracted into a pure function first,
   then tested. The local setup's `scripts/` have tests too. There are no component or network tests yet.
+  A route's handler is called from a test in `lib/`, over an in-memory Firestore
+  (`lib/calendarRoutes.test.ts`).
 - **The Firestore rules have an emulator suite**, `src/rules/firestore.rules.test.ts`, run by
   `npm run test:rules` (its own `vitest.rules.config.ts`; `npm test` leaves it out because it
   needs the emulator). Each case copies a write the app makes, with a comment naming where it
@@ -919,8 +927,8 @@ key of the account's own (`utils/lastSemester.ts`).
   the Add tab with no semesters: its one action is "Add a semester", which opens the Semesters
   dialog. A control with nothing to act on yet isn't shown: on a semester with no assessments the
   header has no search, filter or export, and no "Add" (`PanelHeader`'s `withAdd`), since the empty
-  state already leads there. The calendar keeps its month and "Add": an empty month is still a
-  place to add to.
+  state already leads there. The calendar keeps its month, "Calendar link" (it covers every
+  semester) and "Add": an empty month is still a place to add to.
 - **Empty-state copy formula**: "No {things} yet" for true-empty (or a state description like
   "Semester not found"); "No {things} found" ONLY when items exist but a filter matched
   nothing; sentence case, one supporting sentence, at most one action.

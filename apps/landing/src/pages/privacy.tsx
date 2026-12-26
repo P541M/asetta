@@ -30,7 +30,8 @@ const SECTIONS: LegalSectionData[] = [
             "Your name and email address, from sign-up or from your Google account",
             "The course outlines you upload: Google's Gemini AI reads their text, and we then delete the files",
             "What your account holds: semesters, courses and their colors, assessments with their due dates, weights, statuses and marks, target grades, and notes",
-            "Your reminder settings, the address reminders go to, and your time zone, so reminders arrive at about 9:30 AM where you are",
+            "Your reminder settings, the address reminders go to, and your time zone, so reminders arrive at about 9:30 AM where you are and your calendar link uses your local times",
+            "Your private calendar link and the calendar file made for it, if you turn it on",
             "When you signed up and when you last signed in",
             "On this website: analytics through Google Analytics, and what you send through the contact form",
           ]}
@@ -53,6 +54,28 @@ const SECTIONS: LegalSectionData[] = [
             "Provide customer support when needed",
           ]}
         />
+      </>
+    ),
+  },
+  {
+    title: "Your calendar link",
+    body: (
+      <>
+        <p>
+          The private calendar link is off unless you turn it on. When it is on, anyone who has the
+          link can see your assessment names, courses, due dates and weights across every semester.
+          Your marks, notes and statuses are never in it.
+        </p>
+        <p>
+          When you add the link to a calendar service (Google, Microsoft or Apple, for example),
+          that service fetches the calendar file and keeps its own copy under its own terms and
+          privacy policy.
+        </p>
+        <p>
+          Replacing the link, turning it off or deleting your account stops the link at once, though
+          copies already fetched by a calendar app stay there until you remove the calendar in that
+          app.
+        </p>
       </>
     ),
   },
@@ -230,6 +253,7 @@ const SECTIONS: LegalSectionData[] = [
       <BulletList
         items={[
           "Academic data: kept while your account is active",
+          "Calendar link and its file: kept until you replace the link, turn it off or delete your account",
           "Uploaded files: deleted as soon as they are read, and never kept longer than 24 hours",
           "Outline text sent to Google's Gemini AI: Google may keep it under its own terms, even after you delete your account",
           "Account deletion: everything is deleted at once, from Settings (by email request, within 30 days)",
@@ -303,7 +327,7 @@ export default function PrivacyPage() {
       metaDescription="How Asetta collects, uses and protects your information, where it is stored, and the rights you have under Canadian privacy law (PIPEDA)."
       title="Privacy Policy"
       subtitle="How we collect, use, and protect your personal information."
-      lastUpdated="December 22, 2026"
+      lastUpdated="December 26, 2026"
       sections={SECTIONS}
     >
       <QuickSummary
