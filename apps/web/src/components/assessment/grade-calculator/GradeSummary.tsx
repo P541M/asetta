@@ -4,8 +4,8 @@ import {
   currentGradeView,
   formatPercent,
   parsePercentInput,
-  requiredGradeView,
 } from "../../../utils/gradeCalculations";
+import { neededStat } from "../../../utils/gradeFigures";
 import { Label } from "../../ui/label";
 import NumberField from "../../ui/NumberField";
 
@@ -28,6 +28,8 @@ interface GradeSummaryProps {
   bonusLeft: boolean;
   /** The points the marks so far put toward the final grade. */
   totalPoints: number;
+  /** While trying marks, the target is read-only so nothing in this mode saves. */
+  isTrying: boolean;
 }
 
 /** One figure of the summary: the number, what it is, and a word on it when it needs one. */
@@ -68,32 +70,6 @@ const Stat = ({
   </div>
 );
 
-/** What the target still takes, as a figure. */
-const neededStat = (requiredGrade: number | null, hasGrade: boolean, bonusLeft: boolean) => {
-  const label = "Needed on what's left";
-  if (requiredGrade === null) {
-    return hasGrade
-      ? {
-          value: "-",
-          label: bonusLeft ? "Only bonus work is left" : "Everything is marked",
-          tone: "muted" as const,
-        }
-      : { value: "-", label, tone: "muted" as const };
-  }
-  const required = requiredGradeView(requiredGrade);
-  if (required.kind === "secured") {
-    return { value: "Nothing", label, note: "Your target is secured", tone: "success" as const };
-  }
-  return required.reachable
-    ? { value: `${required.text}%`, label }
-    : {
-        value: `${required.text}%`,
-        label,
-        note: "More than full marks",
-        tone: "destructive" as const,
-      };
-};
-
 /** The weights' total, and how far it is from 100%. */
 const weightStat = (totalWeight: number, bonusWeight: number) => {
   const label = "Total weight";
@@ -132,6 +108,7 @@ const GradeSummary = ({
   bonusWeight,
   bonusLeft,
   totalPoints,
+  isTrying,
 }: GradeSummaryProps) => {
   const targetId = useId();
   const current = currentGrade !== null ? currentGradeView(currentGrade) : null;
@@ -174,17 +151,28 @@ const GradeSummary = ({
           />
         </div>
         <div className="flex items-center gap-2 max-sm:w-full">
-          <Label htmlFor={targetId} className="max-sm:mr-auto">
-            Target
-          </Label>
-          <NumberField
-            id={targetId}
-            value={targetGrade}
-            onRawChange={(raw) => onTargetInput(parsePercentInput(raw))}
-            onCommit={onTargetCommit}
-            className="h-10 w-18 px-3 tabular-nums"
-          />
-          <span className="text-muted-foreground">%</span>
+          {isTrying ? (
+            <>
+              <span className="text-body font-semibold text-foreground max-sm:mr-auto">Target</span>
+              <span className="flex h-10 items-center tabular-nums text-foreground">
+                {formatPercent(targetGrade)}
+              </span>
+            </>
+          ) : (
+            <>
+              <Label htmlFor={targetId} className="max-sm:mr-auto">
+                Target
+              </Label>
+              <NumberField
+                id={targetId}
+                value={targetGrade}
+                onRawChange={(raw) => onTargetInput(parsePercentInput(raw))}
+                onCommit={onTargetCommit}
+                className="h-10 w-18 px-3 tabular-nums"
+              />
+              <span className="text-muted-foreground">%</span>
+            </>
+          )}
         </div>
       </div>
     </div>

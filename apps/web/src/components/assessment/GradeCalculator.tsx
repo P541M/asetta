@@ -1,8 +1,8 @@
 import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useTrialAnnouncement } from "../../hooks/useTrialAnnouncement";
 import { Assessment } from "../../types/assessment";
 import { parseLocalDateTime } from "../../utils/dateUtils";
 import {
-  applyMarkInput,
   changedFields,
   computeBonusWeight,
   computeCurrentGrade,
@@ -12,12 +12,19 @@ import {
   GradeEdit,
   hasBonusLeft,
   pendingEdits,
-  revertedMark,
   targetToSave,
   weightEdit,
   withEdits,
 } from "../../utils/gradeCalculations";
+import { figuresText } from "../../utils/gradeFigures";
 import { parseFractionInput } from "../../utils/numberInput";
+import {
+  markInput,
+  NO_TRIALS,
+  openTrials,
+  type TrialMarks,
+  withTrialMarks,
+} from "../../utils/trialMarks";
 import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription } from "../ui/alert";
 import EmptyState from "../ui/EmptyState";
@@ -33,6 +40,8 @@ interface GradeCalculatorProps {
   saveTarget: (courseName: string, target: number) => Promise<void>;
   queueSave: (assessmentId: string, edit: Partial<GradeEdit>) => void;
   refusedEdits: Record<string, Partial<GradeEdit>>;
+  /** Whether the student is trying marks on unmarked assessments without saving them. */
+  isTrying: boolean;
 }
 
 const GradeCalculator: React.FC<GradeCalculatorProps> = ({
@@ -42,6 +51,7 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   saveTarget,
   queueSave,
   refusedEdits,
+  isTrying,
 }) => {
   // Typed edits the live data doesn't show yet (saves are debounced), by assessment ID
   const [edits, setEdits] = useState<Record<string, Partial<GradeEdit>>>({});
@@ -71,10 +81,17 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
     [courseAssessments, edits, refusedEdits],
   );
 
+  const [trials, setTrials] = useState<TrialMarks>(NO_TRIALS);
+  // Judged with the unsaved edits laid over, so a mark still saving counts as a mark. A trial that
+  // meets a real mark leaves the state for good, or clearing that mark would bring it back.
+  const liveTrials = isTrying ? openTrials(trials, assessments) : NO_TRIALS;
+  if (liveTrials !== trials) setTrials(liveTrials);
+  const shown = useMemo(() => withTrialMarks(assessments, liveTrials), [assessments, liveTrials]);
+
   const saveEdit = (assessmentId: string, edit: GradeEdit) => {
-    const shown = assessments.find((assessment) => assessment.id === assessmentId);
-    if (!shown) return;
-    const changed = changedFields(shown, edit);
+    const row = assessments.find((assessment) => assessment.id === assessmentId);
+    if (!row) return;
+    const changed = changedFields(row, edit);
     // An edit back to what the live data shows isn't kept: no save of it would bring news to drop it
     setEdits((current) =>
       pendingEdits(
@@ -89,25 +106,20 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
   // a number: the live data can't say, since a pause while typing saves what is there so far
   const rowBefore = useRef<Assessment | null>(null);
   const handleFieldEnter = (assessmentId: string) => {
-    rowBefore.current = assessments.find((assessment) => assessment.id === assessmentId) ?? null;
+    rowBefore.current = shown.find((assessment) => assessment.id === assessmentId) ?? null;
   };
 
   const handleMarkChange = (assessmentId: string, value: string) => {
-    const marked = applyMarkInput(assessments, assessmentId, value);
-    if (marked === assessments) {
-      const shown = assessments.find((assessment) => assessment.id === assessmentId);
-      const edit = shown && rowBefore.current ? revertedMark(shown, rowBefore.current) : null;
-      if (edit) saveEdit(assessmentId, edit);
-      return;
-    }
-    const edited = marked.find((assessment) => assessment.id === assessmentId);
-    if (edited?.id) {
-      saveEdit(edited.id, {
-        mark: edited.mark ?? null,
-        weight: edited.weight,
-        status: edited.status,
-      });
-    }
+    const input = markInput(
+      shown,
+      assessmentId,
+      value,
+      rowBefore.current,
+      isTrying ? liveTrials : null,
+    );
+    if (!input) return;
+    if ("save" in input) saveEdit(assessmentId, input.save);
+    else setTrials(input.trials);
   };
 
   const handleMarkCommit = (assessmentId: string, value: string) => {
@@ -167,6 +179,19 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
     };
   }, [courseName, saveTarget]);
 
+  // Derived on every render, never kept in state, so an edit can't leave a stale value on screen
+  const currentGrade = computeCurrentGrade(shown);
+  const totalWeight = computeTotalWeight(shown);
+  const bonusWeight = computeBonusWeight(shown);
+  const bonusLeft = hasBonusLeft(shown);
+  const totalPoints = computePoints(shown);
+  const targetGrade = typedTarget ?? sentTarget ?? savedTarget;
+  const requiredGrade = calculateRequiredGrade(shown, targetGrade, totalWeight);
+  const announcement = useTrialAnnouncement(
+    isTrying,
+    figuresText(currentGrade, requiredGrade, bonusLeft),
+  );
+
   if (assessments.length === 0) {
     return (
       <EmptyState
@@ -176,20 +201,26 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
     );
   }
 
-  // Derived on every render, never kept in state, so an edit can't leave a stale value on screen
-  const currentGrade = computeCurrentGrade(assessments);
-  const totalWeight = computeTotalWeight(assessments);
-  const totalPoints = computePoints(assessments);
-  const targetGrade = typedTarget ?? sentTarget ?? savedTarget;
-  const requiredGrade = calculateRequiredGrade(assessments, targetGrade, totalWeight);
-
   return (
     <div className="@container/list space-y-6">
+      <p role="status" className="sr-only">
+        {announcement}
+      </p>
+
       {targetFailed && (
         <Alert variant="destructive">
           <CircleAlert aria-hidden />
           <AlertDescription>The target wasn&apos;t saved. Try again.</AlertDescription>
         </Alert>
+      )}
+
+      {isTrying && (
+        <div className="rounded-card card-p-4 bg-secondary/50">
+          <p className="font-semibold text-foreground">Trying marks</p>
+          <p className="text-muted-foreground">
+            These figures include your trial marks. Nothing you try is saved.
+          </p>
+        </div>
       )}
 
       <GradeSummary
@@ -199,13 +230,18 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
         onTargetCommit={commitTarget}
         requiredGrade={requiredGrade}
         totalWeight={totalWeight}
-        bonusWeight={computeBonusWeight(assessments)}
-        bonusLeft={hasBonusLeft(assessments)}
+        bonusWeight={bonusWeight}
+        bonusLeft={bonusLeft}
         totalPoints={totalPoints}
+        isTrying={isTrying}
       />
 
       <AssessmentBreakdown
-        assessments={assessments}
+        // Remount on mode change so no field carries typed text from one mode into the other
+        key={isTrying ? "trial" : "saved"}
+        assessments={shown}
+        savedAssessments={assessments}
+        isTrying={isTrying}
         onFieldEnter={handleFieldEnter}
         onWeightChange={handleWeightChange}
         onMarkChange={handleMarkChange}

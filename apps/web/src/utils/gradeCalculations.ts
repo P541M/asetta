@@ -219,6 +219,18 @@ export const hasBonusLeft = (assessments: Assessment[]): boolean =>
   );
 
 /**
+ * The assessment with `mark`: a non-null mark makes a not-completed assessment Submitted, and any
+ * other status stays, so clearing a mark or marking a Missed row never changes its status.
+ */
+export function withMark(assessment: Assessment, mark: number | null): Assessment {
+  const status =
+    mark !== null && !isCompletedStatus(assessment.status)
+      ? ("Submitted" as const)
+      : assessment.status;
+  return { ...assessment, mark, status };
+}
+
+/**
  * The grades tab's mark edit: an empty field clears the mark, and a number is floored at 0 with
  * no cap (bonus marks). Text that isn't a number ("-", the "." of ".5", "17/2") changes nothing and
  * returns `assessments` itself; `revertedMark` then takes back what was typed before it. Entering a mark makes a Not started or
@@ -233,14 +245,9 @@ export function applyMarkInput(
   const typed = parseNumberInput(raw);
   if (raw !== "" && typed === null) return assessments;
   const mark = typed === null ? null : Math.max(0, typed);
-  return assessments.map((assessment) => {
-    if (assessment.id !== assessmentId) return assessment;
-    const status =
-      mark !== null && !isCompletedStatus(assessment.status)
-        ? ("Submitted" as const)
-        : assessment.status;
-    return { ...assessment, mark, status };
-  });
+  return assessments.map((assessment) =>
+    assessment.id === assessmentId ? withMark(assessment, mark) : assessment,
+  );
 }
 
 /** A grade calculator edit: the fields its auto-save writes. */

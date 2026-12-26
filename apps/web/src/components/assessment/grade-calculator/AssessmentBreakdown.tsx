@@ -10,12 +10,18 @@ import {
   earnedPoints,
   type BreakdownStatus,
 } from "../../../utils/gradeCalculations";
+import { isUnmarked } from "../../../utils/trialMarks";
 import { statusIcons, statusTintClasses } from "../../tables/assessments/StatusSelect";
 import NumberField from "../../ui/NumberField";
 import StatusChip from "../StatusChip";
+import RowValue from "./RowValue";
 
 interface AssessmentBreakdownProps {
   assessments: Assessment[];
+  /** The same rows without trial marks, in the same order, for real statuses and mark locks. */
+  savedAssessments: Assessment[];
+  /** While trying marks, weights and saved marks are plain text and unmarked rows take trials. */
+  isTrying: boolean;
   /** A row's weight or mark field was entered. */
   onFieldEnter: (assessmentId: string) => void;
   onWeightChange: (assessmentId: string, value: string) => void;
@@ -55,6 +61,8 @@ const pointsText = (points: number | null) => (points === null ? "-" : points.to
 /** Editable weight/mark list for all assessments in the course; the summary above adds them up. */
 const AssessmentBreakdown = ({
   assessments,
+  savedAssessments,
+  isTrying,
   onFieldEnter,
   onWeightChange,
   onMarkChange,
@@ -74,8 +82,10 @@ const AssessmentBreakdown = ({
         <span>Points</span>
       </div>
 
-      {assessments.map((assessment) => {
-        const status = statusMarkers[breakdownStatus(assessment, now)];
+      {assessments.map((assessment, index) => {
+        const saved = savedAssessments[index] ?? assessment;
+        const status = statusMarkers[breakdownStatus(saved, now)];
+        const markEditable = !isTrying || isUnmarked(saved);
         const points = earnedPoints(assessment);
         const isDropped = points !== null && !counted.has(assessment);
         const displayedPoints = isDropped ? 0 : points;
@@ -102,44 +112,52 @@ const AssessmentBreakdown = ({
                 <StatusChip {...status} className="shrink-0" />
               </div>
               <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor={`weight-${assessment.id}`}
-                    className="text-body font-semibold text-foreground"
-                  >
-                    Weight
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <NumberField
-                      id={`weight-${assessment.id}`}
-                      value={assessment.weight}
-                      onEnter={() => assessment.id && onFieldEnter(assessment.id)}
-                      onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
-                      className="tabular-nums"
-                    />
-                    <span className="shrink-0 text-muted-foreground">%</span>
+                {isTrying ? (
+                  <RowValue layout="phone" label="Weight" value={assessment.weight} />
+                ) : (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor={`weight-${assessment.id}`}
+                      className="text-body font-semibold text-foreground"
+                    >
+                      Weight
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <NumberField
+                        id={`weight-${assessment.id}`}
+                        value={assessment.weight}
+                        onEnter={() => assessment.id && onFieldEnter(assessment.id)}
+                        onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
+                        className="tabular-nums"
+                      />
+                      <span className="shrink-0 text-muted-foreground">%</span>
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor={`mark-${assessment.id}`}
-                    className="text-body font-semibold text-foreground"
-                  >
-                    Mark
-                  </label>
-                  <div className="flex items-center gap-2">
-                    <NumberField
-                      id={`mark-${assessment.id}`}
-                      value={assessment.mark ?? null}
-                      onEnter={() => assessment.id && onFieldEnter(assessment.id)}
-                      onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
-                      onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
-                      placeholder="--"
-                      className="tabular-nums"
-                    />
-                    <span className="shrink-0 text-muted-foreground">%</span>
+                )}
+                {markEditable ? (
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor={`mark-${assessment.id}`}
+                      className="text-body font-semibold text-foreground"
+                    >
+                      {isTrying ? "Trial mark" : "Mark"}
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <NumberField
+                        id={`mark-${assessment.id}`}
+                        value={assessment.mark ?? null}
+                        onEnter={() => assessment.id && onFieldEnter(assessment.id)}
+                        onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
+                        onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
+                        placeholder="--"
+                        className="tabular-nums"
+                      />
+                      <span className="shrink-0 text-muted-foreground">%</span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <RowValue layout="phone" label="Mark" value={assessment.mark ?? 0} />
+                )}
               </div>
               <p className="flex items-center justify-between text-muted-foreground">
                 Points toward the grade
@@ -159,28 +177,40 @@ const AssessmentBreakdown = ({
               {name}
               {/* Hugs its word: a chip has no menu's chevron to fill the column for */}
               <StatusChip {...status} className="justify-self-start" />
-              <div className="flex items-center gap-2">
-                <NumberField
-                  value={assessment.weight}
-                  onEnter={() => assessment.id && onFieldEnter(assessment.id)}
-                  onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
-                  aria-label={`Weight of ${assessment.assignmentName}`}
-                  className="h-9 w-18 px-2.5 tabular-nums"
-                />
-                <span className="text-muted-foreground">%</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <NumberField
-                  value={assessment.mark ?? null}
-                  onEnter={() => assessment.id && onFieldEnter(assessment.id)}
-                  onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
-                  onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
-                  placeholder="--"
-                  aria-label={`Mark for ${assessment.assignmentName}`}
-                  className="h-9 w-18 px-2.5 tabular-nums"
-                />
-                <span className="text-muted-foreground">%</span>
-              </div>
+              {isTrying ? (
+                <RowValue layout="column" label="Weight" value={assessment.weight} />
+              ) : (
+                <div className="flex items-center gap-2">
+                  <NumberField
+                    value={assessment.weight}
+                    onEnter={() => assessment.id && onFieldEnter(assessment.id)}
+                    onRawChange={(raw) => assessment.id && onWeightChange(assessment.id, raw)}
+                    aria-label={`Weight of ${assessment.assignmentName}`}
+                    className="h-9 w-18 px-2.5 tabular-nums"
+                  />
+                  <span className="text-muted-foreground">%</span>
+                </div>
+              )}
+              {markEditable ? (
+                <div className="flex items-center gap-2">
+                  <NumberField
+                    value={assessment.mark ?? null}
+                    onEnter={() => assessment.id && onFieldEnter(assessment.id)}
+                    onRawChange={(raw) => assessment.id && onMarkChange(assessment.id, raw)}
+                    onCommit={(raw) => assessment.id && onMarkCommit(assessment.id, raw)}
+                    placeholder="--"
+                    aria-label={
+                      isTrying
+                        ? `Trial mark for ${assessment.assignmentName}`
+                        : `Mark for ${assessment.assignmentName}`
+                    }
+                    className="h-9 w-18 px-2.5 tabular-nums"
+                  />
+                  <span className="text-muted-foreground">%</span>
+                </div>
+              ) : (
+                <RowValue layout="column" label="Mark" value={assessment.mark ?? 0} />
+              )}
               <p
                 className={cn(
                   "font-semibold tabular-nums",
