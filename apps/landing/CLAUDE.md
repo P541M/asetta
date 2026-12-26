@@ -57,7 +57,7 @@ The site wears the platform's light theme (`apps/web/standards.md`, "Theme token
 - **Footer**: the logo and tagline, three groups (Product with Log in, Company with the source code, Legal), then one line over a hairline: the copyright and LinkedIn.
 - **Buttons**: one `primary` action per block, at most beside a `ghost` text link with an arrow. The primary label is "Try Asetta" everywhere, with "Free for students." under it where it closes a block (analytics `trackLabel`s stay page-specific).
 - **Motion**: one authored moment, the hero tabs' cross-fade, plus color changes on hover and the arrow's nudge; the mobile menu fades in. Lenis smooths the scroll (off under `prefers-reduced-motion`, where the browser's instant scroll stays; anchors land below the header through `scroll-padding-top`, which Lenis reads, so never give it an offset of its own). Everything is visible by default, and movement sits behind `motion-safe:`. No scroll reveals.
-- **CSS utilities** (`globals.css`): `.pt-page` (fixed-header offset, notch included), `.pt-safe-only`, `.filter-amber` (tints the SVG logo). `html` has `scroll-padding-top`, so anchors and focused fields stop below the header.
+- **CSS utilities** (`globals.css`): `.pt-page` (fixed-header offset, notch included), `.pt-safe-only`. `html` has `scroll-padding-top`, so anchors and focused fields stop below the header.
 - **Scrollbars**: the platform's recipe ("Scrollbars" in `apps/web/standards.md`) in the `muted` color. The fixed header uses `right-[var(--scroll-lock-strip,0px)]` instead of `inset-x-0`, so it keeps its width while an overlay locks the page.
 
 ## SEO

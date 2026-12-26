@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { AsettaMark } from "@/components/icons";
 import { cn } from "@/lib/utils";
 
 interface LogoProps {
@@ -11,14 +11,7 @@ interface LogoProps {
 export default function Logo({ href, className }: LogoProps) {
   const logo = (
     <span className={cn("flex items-center gap-2", className)}>
-      <Image
-        src="/images/Asetta_Logo.svg"
-        alt=""
-        width={28}
-        height={28}
-        className="filter-amber size-7 shrink-0"
-        loading="eager"
-      />
+      <AsettaMark className="size-7 shrink-0 text-amber" />
       <span className="text-[19px] font-semibold tracking-tight text-ink">Asetta</span>
     </span>
   );

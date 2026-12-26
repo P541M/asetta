@@ -172,12 +172,6 @@
   padding-top: env(safe-area-inset-top, 0px);
 }
 
-/* Tints the monochrome SVG logo amber */
-@utility filter-amber {
-  filter: brightness(0) saturate(100%) invert(60%) sepia(95%) saturate(1342%) hue-rotate(0deg)
-    brightness(97%) contrast(95%);
-}
-
 /* ---------------------------------------------------------------------------
  * Scrollbars: the browser's own scrolling with one look on every desktop OS,
  * matching the platform. The page keeps its scrollbar strip even when nothing

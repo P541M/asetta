@@ -591,9 +591,3 @@
     }
   }
 }
-
-/* Tints the monochrome SVG logo amber */
-.filter-primary-main {
-  filter: brightness(0) saturate(100%) invert(60%) sepia(95%) saturate(1342%) hue-rotate(0deg)
-    brightness(97%) contrast(95%);
-}
