@@ -13,15 +13,21 @@ type TextField = Exclude<keyof EditValues, "status" | "isBonus">;
 interface FieldProps {
   label: string;
   htmlFor?: string;
+  hint?: string;
   error?: string;
   className?: string;
   children: ReactNode;
 }
 
-const Field = ({ label, htmlFor, error, className, children }: FieldProps) => (
+const Field = ({ label, htmlFor, hint, error, className, children }: FieldProps) => (
   <div className={cn("min-w-0 space-y-1.5", className)}>
     <Label htmlFor={htmlFor}>{label}</Label>
     {children}
+    {hint && (
+      <p id={`${htmlFor}-hint`} className="text-meta break-words text-muted-foreground">
+        {hint}
+      </p>
+    )}
     {error && (
       <p id={`${htmlFor}-error`} role="alert" className="text-body text-destructive">
         {error}
@@ -42,6 +48,8 @@ interface AssessmentFieldsProps {
   courseColors: Record<string, string>;
   /** The fields left out, because the form's place already says them or the student hides them. */
   hidden?: ("dueDate" | "weight" | "status")[];
+  /** What the outline said about a due date that needs checking. */
+  dateHint?: string;
   /** Shows an example in each empty field of a new assessment. */
   isNew?: boolean;
   autoFocus?: boolean;
@@ -60,19 +68,29 @@ const AssessmentFields = ({
   courses,
   courseColors,
   hidden = [],
+  dateHint,
   isNew = false,
   autoFocus = false,
 }: AssessmentFieldsProps) => {
   const showWeight = !hidden.includes("weight");
   const bonusId = fieldId(idPrefix, "isBonus");
 
-  const field = (name: TextField) => ({
-    id: fieldId(idPrefix, name),
-    name,
-    value: values[name],
-    "aria-invalid": errors[name] !== undefined,
-    "aria-describedby": errors[name] ? `${fieldId(idPrefix, name)}-error` : undefined,
-  });
+  const field = (name: TextField) => {
+    const id = fieldId(idPrefix, name);
+    const describedBy = [
+      name === "dueDate" && dateHint ? `${id}-hint` : null,
+      errors[name] ? `${id}-error` : null,
+    ]
+      .filter(Boolean)
+      .join(" ");
+    return {
+      id,
+      name,
+      value: values[name],
+      "aria-invalid": errors[name] !== undefined,
+      "aria-describedby": describedBy || undefined,
+    };
+  };
   const input = (name: TextField) => ({
     ...field(name),
     onChange: (e: { target: { value: string } }) => onChange({ [name]: e.target.value }),
@@ -114,6 +132,7 @@ const AssessmentFields = ({
           <Field
             label="Due date"
             htmlFor={fieldId(idPrefix, "dueDate")}
+            hint={dateHint}
             error={errors.dueDate}
             className={cn(
               "list-sm:col-span-2 list-xl:w-40",

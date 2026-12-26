@@ -53,6 +53,8 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
       ? { group: rawBestOf.group, count: rawBestOf.count, of: 1 }
       : undefined;
 
+  const needsReview = data.needsReview === true || !data.dueDate;
+
   return {
     id,
     dueDate: data.dueDate || getTodayDateString(),
@@ -64,7 +66,10 @@ export function assessmentFromDoc(id: string, data: DocumentData): Assessment {
     weight: data.weight || 0,
     ...(data.isBonus === true ? { isBonus: true } : {}),
     ...(bestOf ? { bestOf } : {}),
-    needsReview: data.needsReview === true || !data.dueDate,
+    needsReview,
+    ...(needsReview && typeof data.dateAsWritten === "string"
+      ? { dateAsWritten: data.dateAsWritten }
+      : {}),
     ...(typeof data.mark === "number" || data.mark === null ? { mark: data.mark } : {}),
     ...(data.createdAt ? { createdAt: data.createdAt } : {}),
     ...(data.updatedAt ? { updatedAt: data.updatedAt } : {}),

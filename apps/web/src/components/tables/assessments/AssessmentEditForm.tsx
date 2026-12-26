@@ -9,6 +9,7 @@ import {
   type EditFields,
   type EditValues,
 } from "../../../utils/assessmentEdit";
+import { outlineDateText } from "../../../utils/urgency";
 import AssessmentFields, { fieldId } from "../../forms/AssessmentFields";
 import { Alert, AlertDescription } from "../../ui/alert";
 import { Button } from "../../ui/button";
@@ -49,7 +50,10 @@ const AssessmentEditForm = ({
 
   const handleSubmit: ComponentProps<"form">["onSubmit"] = async (e) => {
     e.preventDefault();
-    const result = checkEdit(values, assessment, courses);
+    const dateInput = document.getElementById(fieldId(id, "dueDate"));
+    // A partly typed date reads as "", which would save a flagged assessment without it
+    const isDateHalfTyped = dateInput instanceof HTMLInputElement && dateInput.validity.badInput;
+    const result = checkEdit(values, assessment, courses, isDateHalfTyped);
     if ("errors" in result) {
       setErrors(result.errors);
       document.getElementById(fieldId(id, Object.keys(result.errors)[0]))?.focus();
@@ -87,6 +91,7 @@ const AssessmentEditForm = ({
         courses={courses}
         courseColors={courseColors}
         hidden={showWeight ? [] : ["weight"]}
+        dateHint={assessment.needsReview ? outlineDateText(assessment) : undefined}
         autoFocus
       />
 

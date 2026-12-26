@@ -77,6 +77,25 @@ describe("assessmentFromDoc", () => {
     expect(assessmentFromDoc("x", { ...stored, needsReview: "true" }).needsReview).toBe(false);
   });
 
+  it("reads dateAsWritten only on a flagged doc and only when it is a string", () => {
+    expect(
+      assessmentFromDoc("x", { ...stored, needsReview: true, dateAsWritten: "TBA (exam period)" })
+        .dateAsWritten,
+    ).toBe("TBA (exam period)");
+    expect(
+      assessmentFromDoc("x", { ...stored, needsReview: true, dateAsWritten: "" }),
+    ).toHaveProperty("dateAsWritten", "");
+    expect(assessmentFromDoc("x", { ...stored, needsReview: true })).not.toHaveProperty(
+      "dateAsWritten",
+    );
+    expect(
+      assessmentFromDoc("x", { ...stored, needsReview: true, dateAsWritten: 42 }),
+    ).not.toHaveProperty("dateAsWritten");
+    expect(assessmentFromDoc("x", { ...stored, dateAsWritten: "TBA" })).not.toHaveProperty(
+      "dateAsWritten",
+    );
+  });
+
   it("reads a valid bestOf map and drops malformed values or when isBonus is true", () => {
     expect(
       assessmentFromDoc("x", { ...stored, bestOf: { group: "quizzes", count: 8 } }).bestOf,

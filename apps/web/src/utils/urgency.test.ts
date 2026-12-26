@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { datesToCheckText, daysUntilLabel, urgencyTextClass } from "./urgency";
+import { datesToCheckText, daysUntilLabel, outlineDateText, urgencyTextClass } from "./urgency";
 
 describe("daysUntilLabel", () => {
   it.each([
@@ -31,5 +31,21 @@ describe("datesToCheckText", () => {
   it("uses singular and plural wording", () => {
     expect(datesToCheckText(1)).toContain("1 due date needs");
     expect(datesToCheckText(3)).toContain("3 due dates need");
+  });
+});
+
+describe("outlineDateText", () => {
+  it("shows the outline wording when present", () => {
+    const text = outlineDateText({ dateAsWritten: "TBA (exam period)" });
+    expect(text).toContain("Outline says");
+    expect(text).toContain("TBA (exam period)");
+  });
+
+  it("says when the outline gave no date", () => {
+    expect(outlineDateText({ dateAsWritten: "" })).toContain("no date");
+  });
+
+  it("falls back when the doc has no dateAsWritten field", () => {
+    expect(outlineDateText({})).toContain("No due date");
   });
 });

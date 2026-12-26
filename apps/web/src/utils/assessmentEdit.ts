@@ -15,15 +15,21 @@ export interface EditValues {
   status: AssessmentStatus;
 }
 
-/** What the form writes: never the rest of the row's data (its `id`), which the rules refuse. */
-export type EditFields = Omit<EditValues, "weight"> & { weight: number };
+/**
+ * What the form writes: never the rest of the row's data (its `id`), which the rules refuse.
+ * `dueDate` is omitted when the student leaves a flagged assessment's date unset.
+ */
+export type EditFields = Omit<EditValues, "weight" | "dueDate"> & {
+  dueDate?: string;
+  weight: number;
+};
 
 export type EditErrors = Partial<Record<keyof EditValues, string>>;
 
 export const editValues = (assessment: Assessment): EditValues => ({
   assignmentName: assessment.assignmentName,
   courseName: assessment.courseName,
-  dueDate: assessment.dueDate,
+  dueDate: assessment.needsReview ? "" : assessment.dueDate,
   dueTime: assessment.dueTime,
   weight: String(assessment.weight),
   isBonus: assessment.isBonus ?? false,
@@ -47,12 +53,14 @@ export const withoutErrors = (errors: EditErrors, edit: Partial<EditValues>): Ed
 
 /**
  * The fields to save, or why each wrong one can't be. `original` is null for a new assessment;
- * for an edit, `courses` come from `coursesForEdit`.
+ * for an edit, `courses` come from `coursesForEdit`. `isDateHalfTyped` catches a native date input
+ * whose value is "" because the student only filled in part of it.
  */
 export function checkEdit(
   values: EditValues,
   original: Assessment | null,
   courses: string[],
+  isDateHalfTyped = false,
 ): { fields: EditFields } | { errors: EditErrors } {
   const errors: EditErrors = {};
   const assignmentName = values.assignmentName.trim();
@@ -62,7 +70,11 @@ export function checkEdit(
   if (courseError) errors.courseName = courseError;
 
   if (!values.dueDate) {
-    errors.dueDate = "Pick a date";
+    if (original?.needsReview) {
+      if (isDateHalfTyped) errors.dueDate = "Finish the date, or clear it";
+    } else {
+      errors.dueDate = "Pick a date";
+    }
   } else {
     const year = Number(values.dueDate.split("-")[0]);
     if (!Number.isInteger(year) || year < MIN_YEAR || year > MAX_YEAR) {
@@ -79,9 +91,11 @@ export function checkEdit(
   }
 
   if (Object.keys(errors).length > 0) return { errors };
+  const { dueDate, ...rest } = values;
   return {
     fields: {
-      ...values,
+      ...rest,
+      ...(dueDate ? { dueDate } : {}),
       assignmentName,
       // An untouched name is saved as it is, even when another course is spelled almost the same
       courseName:
@@ -90,5 +104,29 @@ export function checkEdit(
           : (matchingCourse(courses, values.courseName) ?? values.courseName.trim()),
       weight,
     },
+  };
+}
+
+type RemovedEditField = "isBonus" | "bestOf" | "needsReview" | "dateAsWritten";
+
+/**
+ * What saving an edit writes and removes. Only a chosen date confirms a date, so fixing another
+ * field leaves the review flag, the outline wording and the placeholder date in place.
+ */
+export function editChanges(fields: EditFields): {
+  set: Omit<EditFields, "isBonus" | "dueDate"> & { isBonus?: true; dueDate?: string };
+  remove: RemovedEditField[];
+} {
+  const { isBonus, dueDate, ...rest } = fields;
+  // Bonus work cannot belong to a best-of group
+  const remove: RemovedEditField[] = [isBonus ? "bestOf" : "isBonus"];
+  if (dueDate) remove.push("needsReview", "dateAsWritten");
+  return {
+    set: {
+      ...rest,
+      ...(isBonus ? { isBonus: true } : {}),
+      ...(dueDate ? { dueDate } : {}),
+    },
+    remove,
   };
 }

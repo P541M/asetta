@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import { MAX_COURSE_NAME_LENGTH } from "@/utils/courseName";
 import {
   MAX_ASSESSMENT_NAME_LENGTH,
+  MAX_DATE_WORDING_LENGTH,
+  cleanDateWording,
   cleanText,
   detectDateOrder,
   detectShortDateOrder,
@@ -263,6 +265,33 @@ describe("cleanText", () => {
   });
 });
 
+describe("cleanDateWording", () => {
+  it("collapses whitespace and newlines and strips control and format characters", () => {
+    expect(cleanDateWording("  TBA\n\t(exam  period)  ")).toBe("TBA (exam period)");
+    expect(cleanDateWording("Week\u0007\u001F5\u202E\u200B\uFEFF Friday")).toBe("Week 5 Friday");
+    expect(cleanDateWording("TBA\uD83D end")).toBe("TBA end");
+  });
+
+  it("keeps text at the cap whole", () => {
+    const exact = "a".repeat(MAX_DATE_WORDING_LENGTH);
+    expect(cleanDateWording(exact)).toBe(exact);
+  });
+
+  it("cuts longer text to at most the cap, ending in ellipsis with no space before it", () => {
+    const cut = cleanDateWording(`${"word ".repeat(30)}end`);
+    expect(cut.length).toBeLessThanOrEqual(MAX_DATE_WORDING_LENGTH);
+    expect(cut.endsWith("...")).toBe(true);
+    expect(cut.endsWith(" ...")).toBe(false);
+  });
+
+  it("never splits a surrogate pair when cutting", () => {
+    const cut = cleanDateWording("\u{1F4C5}".repeat(80));
+    expect(cut.length).toBeLessThanOrEqual(MAX_DATE_WORDING_LENGTH);
+    expect(cut.endsWith("...")).toBe(true);
+    expect(/\p{Cs}/u.test(cut)).toBe(false);
+  });
+});
+
 describe("normalizeExtractedAssessment", () => {
   const options = {
     fallbackCourseName: "CIS3760",
@@ -367,6 +396,41 @@ describe("normalizeExtractedAssessment", () => {
       options,
     );
     expect(assessment).toMatchObject({ dueDate: LOCAL_DATE, dueTime: "09:00", needsReview: true });
+    expect(assessment).not.toHaveProperty("dateAsWritten");
+  });
+
+  it("keeps cleaned dateAsWritten on a flagged assessment, including an empty string", () => {
+    expect(
+      normalizeExtractedAssessment(
+        { assignmentName: "Final", dueDate: "", dateAsWritten: "  TBA\n(exam period) " },
+        options,
+      ),
+    ).toMatchObject({ needsReview: true, dateAsWritten: "TBA (exam period)" });
+
+    expect(
+      normalizeExtractedAssessment(
+        { assignmentName: "Participation", dueDate: "", dateAsWritten: "" },
+        options,
+      ),
+    ).toMatchObject({ needsReview: true, dateAsWritten: "" });
+  });
+
+  it("omits dateAsWritten when it isn't a string or the assessment has a usable date", () => {
+    for (const bad of [null, 123, { text: "TBA" }, undefined]) {
+      expect(
+        normalizeExtractedAssessment(
+          { assignmentName: "Quiz", dueDate: "", dateAsWritten: bad },
+          options,
+        ),
+      ).not.toHaveProperty("dateAsWritten");
+    }
+
+    expect(
+      normalizeExtractedAssessment(
+        { assignmentName: "Midterm", dueDate: "2026-10-15", dateAsWritten: "Oct 15, 2026" },
+        options,
+      ),
+    ).not.toHaveProperty("dateAsWritten");
   });
 
   it("reads a date whose day and month could swap in the document's order", () => {

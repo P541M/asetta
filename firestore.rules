@@ -93,14 +93,19 @@ service cloud.firestore {
         && bestOf.count is int && bestOf.count >= 1 && bestOf.count <= 100;
     }
 
-    // `needsReview` is set by the upload (the admin SDK). A client removes it, or writes it back
-    // while creating the doc again, which is how a delete is undone; it never flags an existing one
+    // `needsReview` and `dateAsWritten` are set by the upload (the admin SDK; normalize.ts cuts
+    // `dateAsWritten` to the same 120-character cap). A client removes them, or writes them back
+    // while creating the doc again, which is how a delete is undone; it never adds or changes
+    // either on an existing doc.
     function validAssessment(data, keys) {
       return keys.hasOnly([
           'courseName', 'assignmentName', 'dueDate', 'dueTime', 'weight', 'isBonus', 'bestOf',
-          'status', 'notes', 'mark', 'createdAt', 'updatedAt', 'needsReview'
+          'status', 'notes', 'mark', 'createdAt', 'updatedAt', 'needsReview', 'dateAsWritten'
         ])
         && (!('needsReview' in keys) || (request.method == 'create' && data.needsReview == true))
+        && (!('dateAsWritten' in keys)
+          || (request.method == 'create'
+            && data.dateAsWritten is string && data.dateAsWritten.size() <= 120))
         && text(data, keys, 'courseName', 500)
         && text(data, keys, 'assignmentName', 500)
         && text(data, keys, 'dueDate', 32)

@@ -18,6 +18,8 @@ export interface ExtractedAssessment {
   status: string;
   /** Set when no usable due date was found: `dueDate` is then the upload day, a placeholder. */
   needsReview?: true;
+  /** The outline's own words for the date, kept only on a flagged assessment; "" when it gives none. */
+  dateAsWritten?: string;
 }
 
 /** An assessment as an extractor found it: any field may be missing, mistyped or out of range. */
@@ -25,6 +27,7 @@ export interface RawExtractedAssessment {
   courseName?: unknown;
   assignmentName?: unknown;
   dueDate?: unknown;
+  dateAsWritten?: unknown;
   dueTime?: unknown;
   weight?: unknown;
   bestOfGroup?: unknown;
@@ -49,6 +52,8 @@ export const UNKNOWN_COURSE = "Unknown Course";
 export const DEFAULT_DUE_TIME = "23:59";
 export const MAX_ASSESSMENT_NAME_LENGTH = 200;
 export const MAX_BEST_OF_GROUP_LENGTH = 100;
+// firestore.rules caps `dateAsWritten` at the same length.
+export const MAX_DATE_WORDING_LENGTH = 120;
 
 // Years outside this range are misreads (page numbers, ISBNs), not due dates.
 export const MIN_YEAR = 2000;
@@ -289,6 +294,28 @@ export function cleanText(raw: unknown, maxLength: number): string {
     : characters.slice(0, maxLength).join("").trimEnd();
 }
 
+/**
+ * Untrusted date wording from a PDF, cleaned to plain single-line text within
+ * `MAX_DATE_WORDING_LENGTH` UTF-16 units. Format characters (bidi overrides, zero-width joins) and
+ * lone surrogates are dropped so outline text cannot reorder or hide surrounding text.
+ */
+export function cleanDateWording(raw: string): string {
+  const cleaned = raw
+    .replace(/\p{Cc}+/gu, " ")
+    .replace(/[\p{Cf}\p{Cs}]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (cleaned.length <= MAX_DATE_WORDING_LENGTH) return cleaned;
+  const ellipsis = "...";
+  const limit = MAX_DATE_WORDING_LENGTH - ellipsis.length;
+  let cut = "";
+  for (const char of cleaned) {
+    if (cut.length + char.length > limit) break;
+    cut += char;
+  }
+  return `${cut.trimEnd()}${ellipsis}`;
+}
+
 // How the prompt has extra credit named ("Course survey (bonus)"), or the outline itself ("Bonus
 // quiz"). "Midterm with bonus question" is regular work.
 const BONUS_NAME = /^bonus\b|\(bonus\)/i;
@@ -323,7 +350,14 @@ export function normalizeExtractedAssessment(
     ...(isBonus ? { isBonus: true } : {}),
     ...(bestOf ? { bestOf } : {}),
     status: "Not started",
-    ...(dueDate ? {} : { needsReview: true }),
+    ...(dueDate
+      ? {}
+      : {
+          needsReview: true,
+          ...(typeof raw.dateAsWritten === "string"
+            ? { dateAsWritten: cleanDateWording(raw.dateAsWritten) }
+            : {}),
+        }),
   };
 }
 

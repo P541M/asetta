@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { cleanDateWording } from "../lib/upload/normalize";
+import { editChanges } from "../utils/assessmentEdit";
 import { mergeCoursePreferences } from "../utils/coursePreferences";
 import { restorableAssessment } from "../utils/restoreAssessment";
 import { sampleDocs } from "../../scripts/sample-student.mjs";
@@ -533,22 +535,52 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     expect(secondSnap.get("status")).toBe("Not started");
   });
 
-  it("allows the edit row's save, which clears the review flag (useAssessmentWrites)", async () => {
+  it("allows saving an edit with a date, clearing needsReview and dateAsWritten (useAssessmentWrites)", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);
-    const id = await seedAssessment(uid, semesterId);
-    await updateDoc(assessmentRef(db, uid, semesterId, id), {
+    const id = await seedAssessment(uid, semesterId, { dateAsWritten: "TBA (exam period)" });
+    const { set, remove } = editChanges({
       courseName: "CIS 3760",
       assignmentName: "Assignment 1 (revised)",
       dueDate: "2026-11-02",
       dueTime: "17:00",
       weight: 25,
+      isBonus: false,
       status: "In progress",
-      needsReview: deleteField(),
+    });
+    await updateDoc(assessmentRef(db, uid, semesterId, id), {
+      ...set,
+      ...Object.fromEntries(remove.map((key) => [key, deleteField()])),
       updatedAt: new Date(),
     });
     const saved = await admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`).get();
+    expect(saved.get("dueDate")).toBe("2026-11-02");
     expect(saved.get("needsReview")).toBeUndefined();
+    expect(saved.get("dateAsWritten")).toBeUndefined();
+  });
+
+  it("allows saving another field on a flagged assessment without clearing the flag or wording (useAssessmentWrites)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const id = await seedAssessment(uid, semesterId, { dateAsWritten: "TBA (exam period)" });
+    const { set, remove } = editChanges({
+      courseName: "CIS 3760",
+      assignmentName: "Assignment 1",
+      dueTime: "23:59",
+      weight: 30,
+      isBonus: false,
+      status: "Not started",
+    });
+    await updateDoc(assessmentRef(db, uid, semesterId, id), {
+      ...set,
+      ...Object.fromEntries(remove.map((key) => [key, deleteField()])),
+      updatedAt: new Date(),
+    });
+    const saved = await admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`).get();
+    expect(saved.get("weight")).toBe(30);
+    expect(saved.get("dueDate")).toBe("2026-10-30");
+    expect(saved.get("needsReview")).toBe(true);
+    expect(saved.get("dateAsWritten")).toBe("TBA (exam period)");
   });
 
   it("allows the edit row on a doc that holds keys from older versions", async () => {
@@ -614,6 +646,7 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
       notes: "Chapters 1 to 4",
       mark: null,
       isBonus: true,
+      dateAsWritten: "TBA (exam period)",
     });
     const ref = assessmentRef(db, uid, semesterId, id);
     const deleted = (await getDoc(ref)).data();
@@ -627,9 +660,56 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
       .doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`)
       .get();
     expect(restored.get("needsReview")).toBe(true);
+    expect(restored.get("dateAsWritten")).toBe("TBA (exam period)");
     expect(restored.get("isBonus")).toBe(true);
     expect(restored.get("notes")).toBe("Chapters 1 to 4");
     expect(restored.get("sourceFile")).toBeUndefined();
+  });
+
+  it("allows creating with dateAsWritten up to the cap and denies over-cap, non-string or updated values", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const base = {
+      courseName: "CIS 3760",
+      assignmentName: "Final",
+      dueDate: "2026-11-02",
+      dueTime: "23:59",
+      weight: 25,
+      status: "Not started",
+      needsReview: true,
+    };
+
+    const allowedValues = [
+      "",
+      longText(120),
+      "\u00e9".repeat(120),
+      cleanDateWording("\u{1F4C5}".repeat(200)),
+    ];
+    for (let i = 0; i < allowedValues.length; i++) {
+      await setDoc(assessmentRef(db, uid, semesterId, `wording-ok-${i}`), {
+        ...base,
+        dateAsWritten: allowedValues[i],
+      });
+    }
+
+    const deniedValues: unknown[] = [longText(121), 42, null, { raw: "TBA" }];
+    for (let i = 0; i < deniedValues.length; i++) {
+      await expectDenied(
+        setDoc(assessmentRef(db, uid, semesterId, `wording-bad-${i}`), {
+          ...base,
+          dateAsWritten: deniedValues[i],
+        }),
+      );
+    }
+
+    const existingWithout = await seedAssessment(uid, semesterId);
+    await expectDenied(
+      updateDoc(assessmentRef(db, uid, semesterId, existingWithout), { dateAsWritten: "TBA" }),
+    );
+    const existingWith = await seedAssessment(uid, semesterId, { dateAsWritten: "TBA" });
+    await expectDenied(
+      updateDoc(assessmentRef(db, uid, semesterId, existingWith), { dateAsWritten: "Week 5" }),
+    );
   });
 
   it("denies a new doc with the review flag off, or with the upload's own fields", async () => {

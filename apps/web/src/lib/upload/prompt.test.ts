@@ -35,7 +35,7 @@ describe("the prompt's example", () => {
         ...(row.assignmentName.includes("(bonus)") ? { isBonus: true } : {}),
         ...(row.bestOfGroup ? { bestOf: { group: row.bestOfGroup, count: row.bestOfCount } } : {}),
         status: "Not started",
-        ...(row.dueDate ? {} : { needsReview: true }),
+        ...(row.dueDate ? {} : { needsReview: true, dateAsWritten: row.dateAsWritten }),
       })),
     );
   });

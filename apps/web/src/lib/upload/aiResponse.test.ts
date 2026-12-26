@@ -247,6 +247,34 @@ describe("parseAiAssessments", () => {
     it("keeps Gemini's date when the wording is missing", () => {
       expect(parseAiAssessments(reply([item]), TEXT, LOCAL_DATE)[0].dueDate).toBe("2026-10-15");
     });
+
+    it("keeps dateAsWritten on flagged rows and omits it on dated rows", () => {
+      const parsed = parseAiAssessments(
+        reply([
+          {
+            ...item,
+            assignmentName: "Final exam",
+            dateAsWritten: "TBA (exam period)",
+            dueDate: "",
+          },
+          { ...item, assignmentName: "Quiz 1", dateAsWritten: "02/10", dueDate: "" },
+          {
+            ...item,
+            assignmentName: "Midterm",
+            dateAsWritten: "Oct 15, 2026",
+            dueDate: "2026-10-15",
+          },
+        ]),
+        TEXT,
+        LOCAL_DATE,
+      );
+      expect(parsed[0]).toMatchObject({
+        needsReview: true,
+        dateAsWritten: "TBA (exam period)",
+      });
+      expect(parsed[1]).toMatchObject({ needsReview: true, dateAsWritten: "02/10" });
+      expect(parsed[2]).not.toHaveProperty("dateAsWritten");
+    });
   });
 
   describe("best-of groups", () => {

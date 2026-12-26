@@ -5,7 +5,12 @@ import { bestOfText } from "../../../utils/bestOf";
 import { formatDue } from "../../../utils/dateUtils";
 import { weightText } from "../../../utils/gradeCalculations";
 import { notesText } from "../../../utils/notes";
-import { NEEDS_REVIEW_LABEL, daysUntilLabel, urgencyTextClass } from "../../../utils/urgency";
+import {
+  NEEDS_REVIEW_LABEL,
+  daysUntilLabel,
+  outlineDateText,
+  urgencyTextClass,
+} from "../../../utils/urgency";
 import { Checkbox } from "../../ui/checkbox";
 import CourseColorDot from "../../ui/CourseColorDot";
 import RowMenu from "./RowMenu";
@@ -83,9 +88,16 @@ const AssessmentRow = ({
     </h4>
   );
   const due = urgency ? (
-    <div>
+    <div className={assessment.needsReview ? "min-w-0 flex-1 basis-40" : undefined}>
       <p className={cn("font-medium", urgency.className)}>{urgency.label}</p>
-      <p className="text-meta text-muted-foreground">{date}</p>
+      <p
+        className={cn(
+          "text-meta text-muted-foreground",
+          assessment.needsReview && "break-words list-md:line-clamp-3",
+        )}
+      >
+        {assessment.needsReview ? outlineDateText(assessment) : date}
+      </p>
     </div>
   ) : (
     <p className={isDone ? "text-muted-foreground" : "text-foreground"}>{date}</p>

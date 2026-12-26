@@ -27,10 +27,19 @@ describe("restorableAssessment", () => {
     expect(restored).not.toHaveProperty("id");
   });
 
-  it("keeps the review flag when it is set, and only then", () => {
-    expect(restorableAssessment({ ...uploaded, needsReview: true })).toMatchObject({
-      needsReview: true,
-    });
+  it("keeps the review flag and date wording together, and leaves wording out without the flag", () => {
+    expect(
+      restorableAssessment({ ...uploaded, needsReview: true, dateAsWritten: "TBA (exam period)" }),
+    ).toMatchObject({ needsReview: true, dateAsWritten: "TBA (exam period)" });
+    expect(
+      restorableAssessment({ ...uploaded, needsReview: true, dateAsWritten: "" }),
+    ).toMatchObject({ needsReview: true, dateAsWritten: "" });
+    expect(
+      restorableAssessment({ ...uploaded, needsReview: false, dateAsWritten: "TBA" }),
+    ).not.toHaveProperty("dateAsWritten");
+    expect(restorableAssessment({ ...uploaded, dateAsWritten: "TBA" })).not.toHaveProperty(
+      "dateAsWritten",
+    );
     expect(restorableAssessment({ ...uploaded, needsReview: false })).not.toHaveProperty(
       "needsReview",
     );

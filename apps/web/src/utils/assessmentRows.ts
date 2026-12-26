@@ -63,7 +63,7 @@ export function arrangeRows(
   const allGroups = arrangeAssessments(
     assessments.filter(
       (assessment) =>
-        // A save clears needsReview before the server answers, and the form must outlast that.
+        // Saving a date clears needsReview before the server answers, and the form must outlast that.
         (editingId !== null && assessment.id === editingId) ||
         (matchesAssessmentFilter(assessment, filter, now) && matchesSearch(assessment, search)),
     ),
