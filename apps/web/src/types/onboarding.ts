@@ -25,6 +25,8 @@ export interface OnboardingState {
   /** Why the last skip failed. Shown in the exit dialog, never on the page behind it. */
   exitError: string | null;
   hasCompletedUpload: boolean;
+  /** An upload is still being read, so leaving onboarding has to wait for it. */
+  isUploading: boolean;
   extractionResults: ExtractionResult | null;
   showExitModal: boolean;
 }
@@ -39,6 +41,7 @@ export interface OnboardingContextType {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   setUploadComplete: (results: ExtractionResult) => void;
+  setUploading: (uploading: boolean) => void;
   completeOnboarding: () => Promise<void>;
   requestExit: () => void;
   cancelExit: () => void;

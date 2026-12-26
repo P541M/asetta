@@ -15,6 +15,7 @@ export const initialOnboardingState: OnboardingState = {
   error: null,
   exitError: null,
   hasCompletedUpload: false,
+  isUploading: false,
   extractionResults: null,
   showExitModal: false,
 };
@@ -29,6 +30,7 @@ type OnboardingAction =
   | { type: "SET_ERROR"; payload: string | null }
   | { type: "SET_EXIT_ERROR"; payload: string | null }
   | { type: "SET_UPLOAD_COMPLETE"; payload: ExtractionResult }
+  | { type: "SET_UPLOADING"; payload: boolean }
   | { type: "SHOW_EXIT_MODAL" }
   | { type: "HIDE_EXIT_MODAL" };
 
@@ -83,7 +85,14 @@ export function onboardingReducer(
         hasCompletedUpload: true,
         extractionResults: action.payload,
       };
+    case "SET_UPLOADING":
+      return {
+        ...state,
+        isUploading: action.payload,
+      };
     case "SHOW_EXIT_MODAL":
+      // A running upload could land after the student has left, so the exit waits for it
+      if (state.isUploading) return state;
       return {
         ...state,
         showExitModal: true,
