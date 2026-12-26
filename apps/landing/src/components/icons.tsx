@@ -74,6 +74,15 @@ export function SpinnerIcon({ className }: IconProps) {
   );
 }
 
+/** The logo mark, the same path as `public/images/Asetta_Logo.svg`. Takes the text color. */
+export function AsettaMark({ className }: IconProps) {
+  return (
+    <svg className={className} viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">
+      <path d="M55.32 210.73A445.61 445.61 0 0 1 220.54 145.63L240.00 111.92A476.08 476.08 0 0 0 62.26 170.84L31.76 127.28L16.00 154.57ZM88.82 124.35A445.61 445.61 0 0 1 220.54 78.98L240.00 45.27A476.08 476.08 0 0 0 115.53 78.09Z" />
+    </svg>
+  );
+}
+
 export function LinkedInIcon({ className }: IconProps) {
   return (
     <svg

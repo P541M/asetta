@@ -570,8 +570,7 @@ and puts its variable on `:root` so menus and dialogs in `document.body` get it.
   `.form-*`/`.card*`/`.badge*`/`.modal-*` utilities no longer exist; reintroducing any of them is
   a regression. Reach for a semantic token or a `ui/` primitive. What `globals.css` holds is
   intentional: semantic tokens, the type and corner roles, the shadow/font/animation `@theme` scales,
-  safe-area utilities, scrollbar styling, the roles of bare headings (those typed in a note), and
-  the SVG logo filters.
+  safe-area utilities, scrollbar styling, and the roles of bare headings (those typed in a note).
 
 ### Dark/light mode rules
 
