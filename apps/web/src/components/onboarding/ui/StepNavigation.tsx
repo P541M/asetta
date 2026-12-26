@@ -60,6 +60,7 @@ export function StepNavigation({
       <div>
         {state.currentStep > 1 && (
           <Button
+  return (
             type="button"
             variant="secondary"
             onClick={handleBack}
