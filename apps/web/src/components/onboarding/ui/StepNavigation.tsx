@@ -2,7 +2,6 @@ import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import { useOnboarding } from "../../../contexts/OnboardingContext";
 import { Button } from "../../ui/button";
 
-
 interface StepNavigationProps {
   canGoNext?: boolean;
   canGoBack?: boolean;
@@ -17,7 +16,6 @@ interface StepNavigationProps {
   /** Secondary when moving on skips the step's point, as on the upload step before an upload. */
   nextVariant?: "default" | "secondary";
 }
-
 
 export function StepNavigation({
   canGoNext = true,
@@ -34,7 +32,6 @@ export function StepNavigation({
 }: StepNavigationProps) {
   const { state, nextStep, prevStep } = useOnboarding();
 
-
   const handleNext = () => {
     if (onNext) {
       onNext();
@@ -42,7 +39,6 @@ export function StepNavigation({
       nextStep();
     }
   };
-
 
   const handleBack = () => {
     if (onBack) {
@@ -52,7 +48,6 @@ export function StepNavigation({
     }
   };
 
-
   const handleSkip = () => {
     if (onSkip) {
       onSkip();
@@ -60,8 +55,3 @@ export function StepNavigation({
       nextStep();
     }
   };
-
-
-  return (
-    <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-6">
-      <div>
