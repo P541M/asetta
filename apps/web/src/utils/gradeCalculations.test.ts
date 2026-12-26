@@ -25,6 +25,7 @@ import {
   weightNote,
   weightText,
   withEdits,
+  withMark,
 } from "./gradeCalculations";
 
 const submitted = (mark: number | null, weight: number) =>
@@ -168,6 +169,29 @@ describe("requiredGradeView", () => {
   it.each([0, 0.04, -0.04])("treats %f (shown as 0.0) as secured", (required) => {
     expect(requiredGradeView(required)).toEqual({ kind: "secured" });
   });
+});
+
+describe("withMark", () => {
+  it.each(["Not started", "In progress"] as const)(
+    "sets the mark and makes %s Submitted",
+    (status) => {
+      const row = makeAssessment({ status, mark: null });
+      expect(withMark(row, 82)).toMatchObject({ mark: 82, status: "Submitted" });
+    },
+  );
+
+  it.each(["Submitted", "Missed"] as const)("keeps %s when setting a mark", (status) => {
+    const row = makeAssessment({ status, mark: null });
+    expect(withMark(row, 45)).toMatchObject({ mark: 45, status });
+  });
+
+  it.each(["Not started", "In progress", "Submitted", "Missed"] as const)(
+    "keeps %s when clearing the mark",
+    (status) => {
+      const row = makeAssessment({ status, mark: 70 });
+      expect(withMark(row, null)).toMatchObject({ mark: null, status });
+    },
+  );
 });
 
 describe("applyMarkInput", () => {

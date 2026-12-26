@@ -872,6 +872,11 @@ key of the account's own (`utils/lastSemester.ts`).
   mark or weight that wasn't saved stays on screen, and a notice names its assessment with "Try
   again" until it is saved, on every course's page and on the list of courses
   (`useAssessmentAutoSave`, held by `CoursesTab`). A save writes only the fields that changed.
+- **"Try marks" on a course's page is a mode**, so the page stays quiet: while it is on, only
+  unmarked assessments take a mark, everything that saves is plain text, a line above the figures
+  says so in words, and each row keeps its real status. Trial marks live in `GradeCalculator`'s
+  state (`utils/trialMarks.ts`), never reach the save queue, and go on Done or on leaving the
+  page; a real mark that arrives replaces the trial one.
 - **A course's page opens at once.** The open course is state in `TabContext` beside the tab, set
   with it before the shallow route lands, so a course opened from another tab never shows the list
   of courses first. Its target comes from the course-preferences listener (`useCourseColors`, which

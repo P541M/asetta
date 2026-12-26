@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CircleAlert } from "lucide-react";
 import { useTab } from "../../../contexts/TabContext";
 import type { AutoSaveStatus } from "../../../hooks/assessmentSaveQueue";
@@ -6,11 +6,13 @@ import { useNow } from "../../../hooks/useNow";
 import { resolveCourseColor } from "../../../constants/courseColors";
 import type { DashboardData } from "../../../types/dashboard";
 import { getDaysUntil } from "../../../utils/dateUtils";
-import { type GradeEdit, resolveTargetGrade } from "../../../utils/gradeCalculations";
+import { type GradeEdit, resolveTargetGrade, withEdits } from "../../../utils/gradeCalculations";
 import { countOf } from "../../../utils/text";
+import { isUnmarked } from "../../../utils/trialMarks";
 import { daysUntilLabel } from "../../../utils/urgency";
 import GradeCalculator from "../../assessment/GradeCalculator";
 import { Alert, AlertDescription } from "../../ui/alert";
+import { Button } from "../../ui/button";
 import CourseColorDot from "../../ui/CourseColorDot";
 import PanelHeader from "../../ui/PanelHeader";
 import SaveStatus from "../../ui/SaveStatus";
@@ -48,6 +50,18 @@ const CoursePage = ({
     error,
   } = data;
   const course = courses.find((stats) => stats.courseName === courseName);
+
+  // CoursePage stays mounted when the sidebar opens another course; clear try-marks mode so
+  // coming back to this course starts fresh
+  const [tryingCourse, setTryingCourse] = useState<string | null>(null);
+  if (tryingCourse !== null && tryingCourse !== courseName) {
+    setTryingCourse(null);
+  }
+  const isTrying = tryingCourse === courseName;
+  const hasUnmarked = withEdits(assessments, refusedEdits).some(
+    (assessment) => assessment.courseName === courseName && isUnmarked(assessment),
+  );
+  const showTryAction = !error && (isTrying || hasUnmarked);
 
   const next =
     course?.nextAssignment && course.nextDueDate
@@ -92,6 +106,29 @@ const CoursePage = ({
             </div>
           )
         }
+        actions={
+          showTryAction ? (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={(event) => {
+                // Safari leaves focus in an active field when a button is clicked; blur it first
+                // so a typed fraction or target saves before the mode replaces the field
+                event.currentTarget.focus();
+                setTryingCourse(isTrying ? null : courseName);
+              }}
+            >
+              {isTrying ? (
+                <>
+                  Done
+                  <span className="sr-only"> trying marks</span>
+                </>
+              ) : (
+                "Try marks"
+              )}
+            </Button>
+          ) : undefined
+        }
       />
 
       {unsavedNotice}
@@ -111,6 +148,7 @@ const CoursePage = ({
           saveTarget={setCourseTarget}
           queueSave={queueSave}
           refusedEdits={refusedEdits}
+          isTrying={isTrying}
         />
       )}
     </div>
