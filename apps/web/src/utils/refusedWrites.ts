@@ -7,7 +7,7 @@ function nonEmptyString(value: unknown): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function toMillis(value: unknown): number | null {
+export function toMillis(value: unknown): number | null {
   if (value instanceof Date) {
     const ms = value.getTime();
     return Number.isNaN(ms) ? null : ms;

@@ -4,6 +4,7 @@ import { CircleAlert } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
 import { useAssessmentWrites } from "../../hooks/useAssessmentWrites";
 import { useNow } from "../../hooks/useNow";
+import { useUnsavedNotes } from "../../hooks/useNoteSave";
 import { useUndoableDelete } from "../../hooks/useUndoableDelete";
 import { getDaysUntil } from "../../utils/dateUtils";
 import { Assessment, AssessmentStatus, AssessmentsTableProps } from "../../types/assessment";
@@ -56,9 +57,10 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
   const columns = { showCourse: activeSort !== "course", showWeight };
   const colorOf = (courseName: string) => resolveCourseColor(courseColors[courseName], courseName);
 
+  const unsavedNotes = useUnsavedNotes(semesterId, assessments);
   const current = useMemo(
-    () => withLocalChanges(assessments, deletingIds, closedNote),
-    [assessments, deletingIds, closedNote],
+    () => withLocalChanges(assessments, deletingIds, closedNote, unsavedNotes),
+    [assessments, deletingIds, closedNote, unsavedNotes],
   );
   const { groups, earlierCount, visibleIds } = useMemo(
     () => arrangeRows(current, { filter, search, sort: activeSort, editingId, showEarlier, now }),

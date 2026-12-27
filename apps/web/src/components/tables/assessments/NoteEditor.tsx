@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import dynamic from "next/dynamic";
 import { CircleAlert } from "lucide-react";
 import { Assessment } from "../../../types/assessment";
-import { useAuth } from "../../../contexts/AuthContext";
-import { useAssessmentAutoSave } from "../../../hooks/useAssessmentAutoSave";
+import { useTab } from "../../../contexts/TabContext";
+import { useNoteSave } from "../../../hooks/useNoteSave";
 import { MAX_NOTES_LENGTH, notesToSave } from "../../../utils/notes";
 import { Alert, AlertDescription } from "../../ui/alert";
 import { Button } from "../../ui/button";
@@ -26,8 +26,12 @@ interface NoteEditorProps {
 
 /** One assessment's note, open for writing on its row. It saves as the student types. */
 const NoteEditor = ({ assessment, semesterId, onClose }: NoteEditorProps) => {
-  const { user } = useAuth();
-  const { queueSave, flush, status } = useAssessmentAutoSave(user, semesterId);
+  const { activeTab } = useTab();
+  const {
+    status,
+    save: saveNote,
+    flush,
+  } = useNoteSave(assessment, semesterId, activeTab === "assessments");
   const [initialNotes] = useState(assessment.notes ?? "");
   // On a touch screen focus raises the keyboard, which would cover a note opened to be read
   const [autoFocus] = useState(
@@ -45,16 +49,11 @@ const NoteEditor = ({ assessment, semesterId, onClose }: NoteEditorProps) => {
     }
   }, []);
 
-  // Opening another note, or leaving the tab, must not lose the last words typed
-  useEffect(() => flush, [flush]);
-
   const save = () => {
     const notes = notesToSave(draft.current);
     const tooLong = (notes?.length ?? 0) > MAX_NOTES_LENGTH;
     setIsTooLong(tooLong);
-    if (!tooLong && assessment.id) {
-      queueSave(assessment.id, { notes, updatedAt: new Date() });
-    }
+    if (!tooLong) saveNote(notes);
   };
 
   const handleDone = () => {
