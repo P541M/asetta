@@ -40,7 +40,7 @@ const SemestersError = () => (
     <EmptyState
       icon={CircleAlert}
       title="Couldn't load your semesters"
-      description="Check your internet connection, then try again."
+      description="Check your connection and try again."
       action={
         <Button type="button" onClick={() => window.location.reload()}>
           Try again

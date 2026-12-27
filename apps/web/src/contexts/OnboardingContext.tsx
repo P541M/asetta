@@ -147,7 +147,7 @@ export function OnboardingProvider({
       router.replace("/dashboard");
     } catch (error) {
       console.error("Error completing onboarding:", error);
-      setError("Failed to complete onboarding. Please try again.");
+      setError("Couldn't finish setup. Try again.");
     } finally {
       setLoading(false);
     }

@@ -60,5 +60,5 @@ export const claimUploadFiles = (
 /** The 429's message, shown under the upload form (the limit modal says the same). */
 export const uploadLimitMessage = (remaining: number): string =>
   remaining === 0
-    ? `You've uploaded ${MAX_FILES_PER_DAY} files today, the daily limit. You can upload more after midnight UTC.`
-    : `You can upload ${remaining} more ${remaining === 1 ? "file" : "files"} today (the limit is ${MAX_FILES_PER_DAY} a day). Choose ${remaining} or fewer and try again.`;
+    ? `You've uploaded ${MAX_FILES_PER_DAY} files today, the daily limit. It resets at midnight UTC.`
+    : `You can upload ${remaining} more ${remaining === 1 ? "file" : "files"} today. Choose ${remaining} or fewer and try again.`;

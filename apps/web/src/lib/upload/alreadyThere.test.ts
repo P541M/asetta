@@ -122,8 +122,12 @@ describe("alreadyThereText", () => {
   });
 
   it("says how many were already there", () => {
-    expect(alreadyThereText({ totalAssessments: 4, alreadyThere: 3 })).toContain("3 of the");
-    expect(alreadyThereText({ totalAssessments: 4, alreadyThere: 1 })).toContain("1 of the");
+    expect(alreadyThereText({ totalAssessments: 4, alreadyThere: 3 })).toContain(
+      "3 assessments were",
+    );
+    expect(alreadyThereText({ totalAssessments: 4, alreadyThere: 1 })).toContain(
+      "1 assessment was",
+    );
   });
 
   it("says why nothing was added", () => {
@@ -141,7 +145,7 @@ describe("uploadSummary", () => {
     const text = uploadSummary({ processedFiles: 2, totalAssessments: 3, alreadyThere: 4 });
     expect(text).toContain("2 files");
     expect(text).toContain("3 assessments");
-    expect(text).toContain("4 of the assessments");
+    expect(text).toContain("4 assessments were");
   });
 
   it("leaves out the added count when nothing was new", () => {

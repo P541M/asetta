@@ -58,8 +58,8 @@ const ResetPassword = () => {
           </div>
           <p className="mt-5 text-body text-muted-foreground">
             We sent a password reset link to{" "}
-            <span className="font-medium text-foreground">{sentTo}</span>. It can take a minute to
-            arrive, and it&apos;s worth checking spam.
+            <span className="font-medium text-foreground">{sentTo}</span>. Check spam if it
+            doesn&apos;t arrive.
           </p>
           <Button size="lg" className="mt-8 w-full" onClick={() => router.push("/login")}>
             Back to login

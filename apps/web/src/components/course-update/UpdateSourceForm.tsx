@@ -79,8 +79,8 @@ const UpdateSourceForm = ({ update, stop }: UpdateSourceFormProps) => {
       }}
     >
       <p className="text-body text-muted-foreground">
-        Upload the new outline, or paste what your professor wrote. You&apos;ll see what&apos;s
-        different first. Nothing changes until you say so.
+        Upload the new outline, or paste your professor&apos;s message. Nothing changes until you
+        review it.
       </p>
 
       <CopyrightAgreement id={`${id}-agree`} checked={agreed} onChange={update.setAgreed} />
@@ -143,7 +143,7 @@ const UpdateSourceForm = ({ update, stop }: UpdateSourceFormProps) => {
               </p>
             )}
             <p id={hintId} className="mt-1 text-body text-muted-foreground">
-              One PDF, up to {formatBytes(MAX_FILE_BYTES)}. It&apos;s deleted once it&apos;s read.
+              One PDF, up to {formatBytes(MAX_FILE_BYTES)}. Deleted once it&apos;s read.
             </p>
           </div>
         ) : (
@@ -158,14 +158,14 @@ const UpdateSourceForm = ({ update, stop }: UpdateSourceFormProps) => {
               aria-describedby={`${hintId} ${noticeId}`}
             />
             <p id={hintId} className="text-body text-muted-foreground">
-              If you have the whole new outline, upload that instead: a message is only checked for
-              the work it names.
+              Only the work it names is checked. If you have the whole new outline, upload that
+              instead.
             </p>
           </div>
         )}
         <OutlineNotice id={noticeId} />
         <p className="mt-1 text-center text-meta text-muted-foreground">
-          This counts as one of your {MAX_FILES_PER_DAY} uploads a day.
+          Counts as 1 of your {MAX_FILES_PER_DAY} uploads a day.
         </p>
       </div>
 

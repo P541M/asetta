@@ -8,16 +8,16 @@ import { formatPercent } from "./gradeCalculations";
 import { countOf } from "./text";
 
 export const MESSAGE_ONLY_NAMED =
-  "Only changes to work the message names are listed. For a change to a whole group or course, or cancelled work, change your assessments by hand.";
+  "Only work the message names is listed. Change a whole group or course, or cancelled work, by hand.";
 
 export const MAY_MISS_SOME =
-  "Some of your assessments weren't found in this outline. It may not have been read in full, so check those yourself.";
+  "Some of your assessments weren't found in this outline, so check those yourself.";
 
 const listed = (names: readonly string[]): string =>
   names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 
 export const otherCourseText = (other: string, courseName: string): string =>
-  `This looks like the outline for ${other}, not ${courseName}. Nothing is ticked, so check before you change anything.`;
+  `This looks like the outline for ${other}, not ${courseName}, so nothing is ticked.`;
 
 /** For an outline of several courses; null when it covers only this one. */
 export const leftOutText = (leftOut: readonly string[], courseName: string): string | null =>
@@ -40,10 +40,7 @@ export function nothingToReview(
   if (answer.source === "message") {
     return {
       title: "No changes found",
-      text: [
-        "We couldn't find a new date or weight for any assessment in this message.",
-        MESSAGE_ONLY_NAMED,
-      ],
+      text: ["We couldn't find a new date or weight in this message.", MESSAGE_ONLY_NAMED],
     };
   }
   if (answer.found.length === 0) {

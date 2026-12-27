@@ -130,23 +130,23 @@ export interface ParsedUploadResponse<T = ExtractionResult> {
  */
 const describeNonJsonResponse = (status: number): string => {
   if (status === 413) {
-    return `That upload is too large. Please keep each file under ${formatBytes(
+    return `That upload is too large. Keep each file under ${formatBytes(
       MAX_FILE_BYTES,
     )} and try again.`;
   }
   if (status === 504 || status === 408) {
-    return "Processing took too long and timed out. Try uploading fewer files at once; one or two syllabi per upload works best.";
+    return "That took too long and timed out. Try fewer files at once.";
   }
   if (status === 502 || status === 503) {
-    return "The upload service is temporarily unavailable. Please wait a moment and try again.";
+    return "Uploads are temporarily unavailable. Try again in a moment.";
   }
   if (status === 401 || status === 403) {
-    return "Your session expired. Please sign in again and retry the upload.";
+    return "Your session expired. Sign in again, then retry the upload.";
   }
   if (status >= 500) {
-    return "Something went wrong while processing your files. Please try again, and if it keeps happening, contact support.";
+    return "Something went wrong on our side. Try again, or contact support if it keeps happening.";
   }
-  return "The upload failed and the server returned an unexpected response. Please try again.";
+  return "The upload failed with an unexpected response. Try again.";
 };
 
 /**

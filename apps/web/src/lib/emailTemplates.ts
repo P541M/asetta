@@ -251,8 +251,7 @@ export function welcomeEmail(name?: string, appUrl = DEFAULT_APP_URL): EmailCont
   const subject = cleanName ? `Welcome to Asetta, ${cleanName}` : heading;
   const greeting = `Hi ${cleanName || "there"},`;
   const paragraphs = [
-    "Your account is ready. Asetta keeps your assessments, due dates and grades in one place, for every course.",
-    "To get started, upload a course outline and Asetta will add its assessments and due dates for you.",
+    "Your account is ready. Upload a course outline, and Asetta adds its assessments and due dates for you.",
   ];
   const dashboardUrl = `${appUrl}/dashboard`;
   const footer = "You're getting this email because you created an Asetta account.";
@@ -289,8 +288,7 @@ export function confirmAddressEmail(confirmUrl: string, appUrl = DEFAULT_APP_URL
   const request =
     "Someone asked Asetta to send assessment reminders to this address. If that was you, confirm it below.";
   const expiry = "The link works for 24 hours.";
-  const footer =
-    "If you didn't ask for this, you can ignore this email. Asetta won't send reminders here unless the address is confirmed.";
+  const footer = "Didn't ask for this? You can ignore this email, and no reminders will come here.";
 
   const content = `<tr><td style="padding-bottom:16px;"><h1 class="fg" style="${HEADING}">${heading}</h1></td></tr>
 <tr><td>

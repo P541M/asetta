@@ -67,7 +67,7 @@ export function OnboardingFlow() {
         title="Skip onboarding?"
         message={
           <>
-            <p>You can add a semester, upload outlines and turn on reminders later.</p>
+            <p>You can set all of this up later.</p>
             <p role="status" className="sr-only">
               {isSkipping ? "Skipping setup..." : ""}
             </p>

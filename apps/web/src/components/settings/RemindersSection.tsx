@@ -158,7 +158,7 @@ const RemindersSection = ({
 
           <ToggleRow
             label="Include submitted work"
-            description="Keep reminding me about assessments I've marked as submitted"
+            description="Keep reminding me after I submit"
             checked={settings.notifySubmittedAssessments}
             onCheckedChange={(checked) => onApply({ notifySubmittedAssessments: checked })}
           />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { CircleAlert, CircleCheck, CircleX, CloudUpload, FileText, Loader2 } from "lucide-react";
 import { ExtractionResult } from "../../types/upload";
 import { cn } from "@/lib/utils";
+import { countOf } from "../../utils/text";
 import { useSyllabusUpload } from "../../hooks/useSyllabusUpload";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
@@ -78,7 +79,7 @@ export function OnboardingUploadForm({
   const message = progress
     ? progressText(progress)
     : processedFiles > 0
-      ? `Successfully processed ${processedFiles} file(s).`
+      ? `Processed ${countOf(processedFiles, "file")}.`
       : "";
   const isBusy = uploadStatus === "uploading";
 
@@ -213,7 +214,7 @@ export function OnboardingUploadForm({
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           {waitingForBox && (
             <p role="status" className="text-muted-foreground">
-              Tick the box above and they&apos;re read at once.
+              Tick the box above to start.
             </p>
           )}
           <Button
@@ -232,7 +233,7 @@ export function OnboardingUploadForm({
           {processedFiles > 0 && !files.some(({ name }) => unreadNames.has(name)) && (
             <p className="flex items-center gap-2 text-body font-medium text-success">
               <CircleCheck className="size-4" aria-hidden />
-              Files processed successfully
+              Files processed
             </p>
           )}
           <Button type="button" variant="link" size="sm" onClick={reset} className="ml-auto">

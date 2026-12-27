@@ -17,7 +17,7 @@ interface EmailConfirmationStatusProps {
 
 const LINK_FEEDBACK: Partial<Record<ConfirmLinkRequest, string>> = {
   sent: "Link sent. It can take a minute to arrive.",
-  wait: "Please wait a bit before sending another link.",
+  wait: "Wait a bit before sending another link.",
   failed: "Couldn't send the link. Please try again.",
 };
 
@@ -52,8 +52,7 @@ const EmailConfirmationStatus = ({
     return (
       <p className={captionClass}>
         <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-        When you save, we&apos;ll email this address a link to confirm it. Until it&apos;s
-        confirmed, {fallback}.
+        When you save, we&apos;ll email a link to confirm it. Until it&apos;s confirmed, {fallback}.
       </p>
     );
   }
@@ -63,7 +62,7 @@ const EmailConfirmationStatus = ({
     <div className="space-y-1">
       <p className={captionClass}>
         <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-        Not confirmed yet, so {fallback}. To confirm it, use the link we email to this address.
+        Not confirmed yet, so {fallback}.
       </p>
       <div className="flex flex-wrap items-center gap-x-2">
         <Button

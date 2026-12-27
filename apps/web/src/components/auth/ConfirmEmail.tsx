@@ -17,12 +17,11 @@ const COPY = {
   },
   expired: {
     heading: "This link has expired",
-    subheading: "Send a new one from Settings, under Email reminders.",
+    subheading: "Send a new one from Settings.",
   },
   invalid: {
     heading: "This link doesn't work",
-    subheading:
-      "It may have been used already, or a newer link replaced it. Send a new one from Settings.",
+    subheading: "It may have been used or replaced. Send a new one from Settings.",
   },
 };
 

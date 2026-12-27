@@ -53,16 +53,13 @@ const ApiLimitReachedModal: React.FC<ApiLimitReachedModalProps> = ({ isOpen, onC
         <div className="px-5 pb-5">
           {quota ? (
             <p className="text-body text-muted-foreground">
-              Each account can upload {MAX_FILES_PER_DAY} files a day, which keeps AI extraction
-              available for everyone.{" "}
               {quota.remaining > 0
-                ? `You have ${quota.remaining} left today, so choose ${quota.remaining} or fewer and try again.`
-                : `You've used all ${MAX_FILES_PER_DAY} for today.`}
+                ? `You have ${quota.remaining} left today. Choose ${quota.remaining} or fewer and try again.`
+                : `You've used all ${MAX_FILES_PER_DAY} uploads for today.`}
             </p>
           ) : (
             <p className="text-body text-muted-foreground">
-              Our AI document processing has reached its daily capacity. This helps us keep the
-              service reliable for everyone.
+              Asetta has read all the outlines it can today.
             </p>
           )}
 
@@ -76,23 +73,8 @@ const ApiLimitReachedModal: React.FC<ApiLimitReachedModalProps> = ({ isOpen, onC
               </span>
             </div>
             <p className="mt-1 text-body text-muted-foreground">
-              {quota
-                ? `Then you can upload ${MAX_FILES_PER_DAY} more files.`
-                : "Check back tomorrow to keep using AI extraction."}
+              You can still add assessments by hand.
             </p>
-          </div>
-
-          <div className="mt-4">
-            <p className="text-body font-medium text-foreground">What you can do now</p>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-body text-muted-foreground">
-              <li>Add assessments manually with the quick add form</li>
-              <li>Review and manage your existing assessments</li>
-              <li>
-                {quota
-                  ? "Come back after the reset to upload more"
-                  : "Come back tomorrow for AI extraction"}
-              </li>
-            </ul>
           </div>
 
           <Button type="button" className="mt-5 w-full" onClick={onClose}>

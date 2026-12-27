@@ -39,7 +39,7 @@ export function UploadStep() {
       await setCourseColor(courseName, color);
     } catch (error) {
       console.error("Error saving course color:", error);
-      setColorError("Failed to save course color. Please try again.");
+      setColorError("The color wasn't saved. Try again.");
     }
   };
 

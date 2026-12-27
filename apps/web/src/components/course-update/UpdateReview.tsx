@@ -159,12 +159,10 @@ const UpdateReview = ({
         {unclearDate && (
           <Note>
             The {source} says &quot;{unclearDate}&quot;, which isn&apos;t one clear day. Set the
-            date in your assessments.
+            date yourself.
           </Note>
         )}
-        {!date && !weight && !unclearDate && (
-          <Note>Its date and weight are the same as yours, so nothing changes.</Note>
-        )}
+        {!date && !weight && !unclearDate && <Note>Same date and weight as yours.</Note>}
         {foundName && (
           <Note>
             The {source} calls it {foundName}.
@@ -213,9 +211,7 @@ const UpdateReview = ({
             <div className="text-meta text-muted-foreground wrap-anywhere">{quoted}</div>
           </>
         )}
-        {isNew && lines.unmatched.length > 0 && (
-          <Note>Is this one you already have under another name?</Note>
-        )}
+        {isNew && lines.unmatched.length > 0 && <Note>Already have it under another name?</Note>}
         {(!isNew || lines.unmatched.length > 0) &&
           menu(found.id, found.assignmentName, isNew ? NEW : "", lines.unmatched)}
       </UpdateCard>
@@ -273,9 +269,7 @@ const UpdateReview = ({
       {unplaced.length > 0 && <Group title="Which one is it?">{unplaced.map(foundCard)}</Group>}
       {lines.gone.length > 0 && (
         <Group title="No longer in the outline">
-          <Note>
-            Tick one only if the work was dropped. Work you added yourself can be listed here too.
-          </Note>
+          <Note>Tick only work that was dropped. Work you added yourself can be here too.</Note>
           {lines.gone.map(goneCard)}
         </Group>
       )}

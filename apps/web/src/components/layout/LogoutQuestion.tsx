@@ -13,7 +13,7 @@ const LogoutQuestion = ({ isOpen, onCancel, onConfirm }: LogoutQuestionProps) =>
     onClose={onCancel}
     onConfirm={onConfirm}
     title="Log out without saving?"
-    message="Some of your changes aren't saved yet. Logging out deletes them, because nothing of your account stays on this device."
+    message="Some of your changes aren't saved yet. Logging out deletes them."
     cancelText="Stay logged in"
     confirmText="Log out anyway"
     isDestructive

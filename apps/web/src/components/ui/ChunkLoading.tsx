@@ -19,7 +19,7 @@ const ChunkLoading = ({ error, pastDelay, retry, part }: ChunkLoadingProps) => {
       <EmptyState
         icon={CircleAlert}
         title={`Couldn't load this ${part}`}
-        description="Check your internet connection, then try again."
+        description="Check your connection and try again."
         action={
           <Button type="button" onClick={retry}>
             Try again

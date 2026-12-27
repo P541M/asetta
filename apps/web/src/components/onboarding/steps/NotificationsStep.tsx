@@ -136,7 +136,7 @@ export function NotificationsStep() {
             {unconfirmed && (
               <p className="flex items-start gap-2 text-meta text-muted-foreground">
                 <Info className="mt-px size-3.5 shrink-0" aria-hidden />
-                We&apos;ll email this address a link to confirm it. Until it&apos;s confirmed,{" "}
+                We&apos;ll email a link to confirm it. Until it&apos;s confirmed,{" "}
                 {accountEmail ? `reminders go to ${accountEmail}` : "no reminders go out"}.
               </p>
             )}

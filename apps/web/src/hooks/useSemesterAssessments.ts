@@ -85,7 +85,7 @@ export function useSemesterAssessments(
           uid: user.uid,
           semesterId: selectedSemesterId,
           assessments: NO_ASSESSMENTS,
-          error: "Failed to load assessments. Please try again.",
+          error: "Couldn't load your assessments. Try again.",
         });
       },
     );
