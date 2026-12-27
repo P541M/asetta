@@ -23,19 +23,23 @@ interface DueAt {
   dueTime: string;
 }
 
-/** An assessment the semester already had, which an upload found on another date. */
+/**
+ * An assessment the semester already had, which an upload found on another date, or found a date
+ * for when the saved one had none.
+ */
 export interface MovedAssessment {
-  /** The one the semester already had. A move changes its date and nothing else. */
+  /** The one the semester already had. A yes changes its date and nothing else the student sees. */
   id: string;
   courseName: string;
   assignmentName: string;
-  from: DueAt;
+  /** `dueDate` is null when the saved one had no date yet (its stored day is a placeholder). */
+  from: { dueDate: string | null; dueTime: string };
   to: DueAt;
-  /** What the upload added on the outline's date. A move deletes it. */
+  /** What the upload added on the outline's date. A yes deletes it. */
   copy: { id: string; weight: number };
 }
 
-/** What the student answered: both dates stay, or what the move did. */
+/** What the student answered: both stay, or what the yes did. */
 export type MovesAnswer = "kept" | { moved: MovedAssessment[]; notMoved: MovedAssessment[] };
 
 export interface ExtractionResult {
@@ -52,7 +56,7 @@ export interface ExtractionResult {
     assessmentCount: number;
   }>;
   processingTime?: number;
-  /** Assessments found on another date than the semester has. Each is on both until the student answers. */
+  /** Assessments found on a date the saved one doesn't have. Each is saved twice until the student answers. */
   moves?: MovedAssessment[];
   /** Set in the browser once the student has answered about `moves`. */
   movesAnswer?: MovesAnswer;

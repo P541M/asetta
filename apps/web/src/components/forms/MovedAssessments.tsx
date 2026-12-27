@@ -4,10 +4,9 @@ import { cn } from "@/lib/utils";
 import { resolveCourseColor } from "../../constants/courseColors";
 import type { MoveState } from "../../hooks/useMovedAssessments";
 import { useNow } from "../../hooks/useNow";
-import { movesAnswerText } from "../../lib/upload/moved";
+import { movesAnswerText, movesQuestion } from "../../lib/upload/moved";
 import type { MovedAssessment, MovesAnswer } from "../../types/upload";
 import { formatDue } from "../../utils/dateUtils";
-import { countOf } from "../../utils/text";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import CourseColorDot from "../ui/CourseColorDot";
@@ -22,7 +21,7 @@ interface MovedAssessmentsProps {
   className?: string;
 }
 
-/** Inline question and outcome for assessments an upload found on another date. */
+/** Inline question and outcome for assessments an upload found on a date the saved one doesn't have. */
 const MovedAssessments = ({
   moves,
   answer,
@@ -71,13 +70,7 @@ const MovedAssessments = ({
     );
   }
 
-  const one = moves.length === 1;
-  const question = one
-    ? `Did ${moves[0].assignmentName} move?`
-    : `Did these ${countOf(moves.length, "assessment")} move?`;
-  const explanation = one
-    ? "It's on both dates for now. Moving it leaves one, on the outline's date. Its mark, notes, status and weight stay as they are."
-    : "They're on both dates for now. Moving them leaves one of each, on the outline's date. Marks, notes, statuses and weights stay as they are.";
+  const text = movesQuestion(moves);
   const isMoving = state === "moving";
 
   return (
@@ -89,7 +82,7 @@ const MovedAssessments = ({
       className={cn("outline-hidden", className)}
     >
       <p id={questionId} role="alert" className="font-medium text-foreground wrap-anywhere">
-        {question}
+        {text.question}
       </p>
       <ul className="mt-2 space-y-1.5">
         {moves.map((move) => (
@@ -101,14 +94,27 @@ const MovedAssessments = ({
               />
               <span className="truncate">{move.courseName}</span>
             </p>
-            <p className="mt-1 text-muted-foreground">
-              From {formatDue(move.from.dueDate, move.from.dueTime, now)}
-            </p>
-            <p className="text-foreground">To {formatDue(move.to.dueDate, move.to.dueTime, now)}</p>
+            {move.from.dueDate === null ? (
+              <>
+                <p className="mt-1 text-muted-foreground">No due date yet</p>
+                <p className="text-foreground">
+                  Due {formatDue(move.to.dueDate, move.to.dueTime, now)} in the outline
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-muted-foreground">
+                  From {formatDue(move.from.dueDate, move.from.dueTime, now)}
+                </p>
+                <p className="text-foreground">
+                  To {formatDue(move.to.dueDate, move.to.dueTime, now)}
+                </p>
+              </>
+            )}
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-muted-foreground">{explanation}</p>
+      <p className="mt-2 text-muted-foreground">{text.explanation}</p>
       {state === "failed" && (
         <p role="alert" className="mt-2 text-destructive">
           That didn&apos;t go through. Check your connection and try again.
@@ -122,7 +128,7 @@ const MovedAssessments = ({
             if (!isMoving) onMove();
           }}
         >
-          {isMoving ? "Moving..." : one ? "Move it" : `Move all ${moves.length}`}
+          {isMoving ? text.saving : text.yes}
         </Button>
         <Button
           type="button"
@@ -132,7 +138,7 @@ const MovedAssessments = ({
             if (!isMoving) onKeep();
           }}
         >
-          Keep both dates
+          {text.no}
         </Button>
       </div>
     </div>

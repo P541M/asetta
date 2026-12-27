@@ -7,6 +7,7 @@ import {
   didMove,
   movedAssessments,
   movesAnswerText,
+  movesQuestion,
   moveStep,
   type SavedOutline,
   type SemesterAssessment,
@@ -159,19 +160,7 @@ describe("movedAssessments", () => {
     expect(movedAssessments([first, second])).toEqual([]);
   });
 
-  it("reports nothing when either side has no date", () => {
-    const savedFlagged = saveOutline(
-      [savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true })],
-      [found("Final exam", "2026-12-12")],
-    );
-    expect(movedAssessments([savedFlagged])).toEqual([]);
-
-    const savedMissingDate = saveOutline(
-      [savedDoc("f1", "Final exam", undefined)],
-      [found("Final exam", "2026-12-12")],
-    );
-    expect(movedAssessments([savedMissingDate])).toEqual([]);
-
+  it("reports nothing for a saved date it can't read, or when the outline gives none", () => {
     const savedUnreadableDate = saveOutline(
       [savedDoc("f1", "Final exam", "not-a-date")],
       [found("Final exam", "2026-12-12")],
@@ -183,6 +172,123 @@ describe("movedAssessments", () => {
       [found("Final exam", undefined)],
     );
     expect(movedAssessments([foundFlagged])).toEqual([]);
+  });
+
+  it("reports a saved one with no date that the outline now dates", () => {
+    const flagged = saveOutline(
+      [savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true })],
+      [found("Final exam", "2026-12-12", { dueTime: "19:00", weight: 40 })],
+    );
+    expect(movedAssessments([flagged])).toEqual([
+      {
+        id: "f1",
+        courseName: "CIS 3760",
+        assignmentName: "Final exam",
+        from: { dueDate: null, dueTime: "23:59" },
+        to: { dueDate: "2026-12-12", dueTime: "19:00" },
+        copy: { id: "copy-1", weight: 40 },
+      },
+    ]);
+
+    for (const dueDate of [undefined, ""]) {
+      const missing = saveOutline(
+        [savedDoc("f1", "Final exam", dueDate)],
+        [found("Final exam", "2026-12-12")],
+      );
+      expect(movedAssessments([missing]).map((move) => move.from.dueDate)).toEqual([null]);
+    }
+  });
+
+  it("reports one whose placeholder is the outline's date", () => {
+    const outline = saveOutline(
+      [savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true })],
+      [found("Final exam", UPLOAD_DAY)],
+    );
+
+    expect(movedAssessments([outline])).toHaveLength(1);
+  });
+
+  it("keeps the time of an undated one when the outline gives none", () => {
+    const outline = saveOutline(
+      [savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true, dueTime: "19:00" })],
+      [found("Final exam", "2026-12-12", { dueTime: "23:59" })],
+    );
+
+    expect(movedAssessments([outline])).toEqual([
+      expect.objectContaining({ to: { dueDate: "2026-12-12", dueTime: "19:00" } }),
+    ]);
+  });
+
+  it("leaves repeated names alone when a saved one has no date", () => {
+    const flagged = (id: string) => savedDoc(id, "Quiz", UPLOAD_DAY, { needsReview: true });
+    const cases = [
+      {
+        outline: saveOutline(
+          [flagged("q1")],
+          [found("Quiz", "2026-10-20"), found("Quiz", "2026-10-27")],
+        ),
+        added: 2,
+      },
+      {
+        outline: saveOutline([flagged("q1"), flagged("q2")], [found("Quiz", "2026-11-03")]),
+        added: 1,
+      },
+      {
+        outline: saveOutline(
+          [flagged("q1"), savedDoc("q2", "Quiz", "2026-10-27")],
+          [found("Quiz", "2026-11-03")],
+        ),
+        added: 1,
+      },
+      {
+        outline: saveOutline([flagged("q1")], [found("Quiz"), found("Quiz", "2026-11-03")]),
+        added: 1,
+      },
+    ];
+
+    for (const { outline, added } of cases) {
+      expect(movedAssessments([outline])).toEqual([]);
+      expect(outline.added).toHaveLength(added);
+    }
+  });
+
+  it("asks once when one outline still gives no date and another does", () => {
+    const outlinesInTurn = (
+      initial: SemesterAssessment[],
+      first: ExtractedAssessment[],
+      second: ExtractedAssessment[],
+    ) => {
+      const one = saveOutline(initial, first, "first");
+      const after = [...initial, ...one.added.map(({ id, assessment }) => ({ id, ...assessment }))];
+      return [one, saveOutline(after, second, "second")];
+    };
+    const tba = [found("Final exam")];
+    const flagged = [savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true })];
+    const dated = [found("Final exam", "2026-12-12")];
+
+    expect(movedAssessments(outlinesInTurn(flagged, tba, dated))).toHaveLength(1);
+    expect(movedAssessments(outlinesInTurn(flagged, dated, tba))).toHaveLength(1);
+
+    const saved = [savedDoc("m1", "Final exam", "2026-11-02")];
+    const revised = [found("Final exam", "2026-11-09")];
+    expect(movedAssessments(outlinesInTurn(saved, tba, revised))).toEqual([]);
+    expect(movedAssessments(outlinesInTurn(saved, revised, tba))).toEqual([]);
+  });
+
+  it("reports moved and newly dated ones together", () => {
+    const semester = [
+      savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true }),
+      savedDoc("m1", "Midterm", "2026-11-02"),
+    ];
+    const outline = saveOutline(semester, [
+      found("Final exam", "2026-12-12"),
+      found("Midterm", "2026-11-09"),
+    ]);
+
+    expect(movedAssessments([outline]).map((move) => [move.id, move.from.dueDate])).toEqual([
+      ["m1", "2026-11-02"],
+      ["f1", null],
+    ]);
   });
 
   it("reports nothing when only the time differs", () => {
@@ -273,6 +379,46 @@ describe("moveStep", () => {
   ])("is changed when %s", (_label, savedDocData, copyDocData) => {
     expect(moveStep(move, savedDocData, copyDocData)).toBe("changed");
   });
+
+  const undated = sampleMove({
+    from: { dueDate: null, dueTime: "23:59" },
+    to: { dueDate: "2026-12-12", dueTime: "19:00" },
+  });
+  const flagged = { dueDate: UPLOAD_DAY, dueTime: "23:59", needsReview: true };
+  const datedCopy = { ...copy, dueDate: "2026-12-12", dueTime: "19:00" };
+
+  it("writes a date to one that still has none", () => {
+    expect(moveStep(undated, flagged, datedCopy)).toBe("write");
+    expect(moveStep(undated, flagged, undefined)).toBe("write");
+    expect(moveStep(undated, { dueTime: "23:59" }, datedCopy)).toBe("write");
+  });
+
+  it("writes, not done, when the placeholder is the outline's date and the copy is gone", () => {
+    expect(moveStep(undated, { ...flagged, dueDate: "2026-12-12" }, undefined)).toBe("write");
+  });
+
+  it("writes when the undated one gained a mark, notes and a status", () => {
+    const worked = { ...flagged, mark: 90, notes: "<p>Mine</p>", status: "Submitted" };
+    expect(moveStep(undated, worked, datedCopy)).toBe("write");
+  });
+
+  it("is done when the undated one already has the date and the copy is gone", () => {
+    expect(moveStep(undated, { dueDate: "2026-12-12", dueTime: "19:00" }, undefined)).toBe("done");
+  });
+
+  it.each([
+    ["saved deleted", undefined, datedCopy],
+    ["saved dated by the student", { dueDate: "2026-12-15", dueTime: "23:59" }, datedCopy],
+    [
+      "saved given the outline's day with the copy still there",
+      { dueDate: "2026-12-12", dueTime: "23:59" },
+      datedCopy,
+    ],
+    ["saved retimed", { ...flagged, dueTime: "17:00" }, datedCopy],
+    ["copy has a note", flagged, { ...datedCopy, notes: "<p>Mine</p>" }],
+  ])("is changed for an undated one when %s", (_label, savedDocData, copyDocData) => {
+    expect(moveStep(undated, savedDocData, copyDocData)).toBe("changed");
+  });
 });
 
 describe("answeredResult, didMove and movesAnswerText", () => {
@@ -356,5 +502,51 @@ describe("answeredResult, didMove and movesAnswerText", () => {
     expect(mixed).toContain(nov9);
     expect(mixed).toContain("Lab 2");
     expect(mixed).toContain("changed or deleted");
+  });
+
+  const u1 = sampleMove({
+    id: "u1",
+    assignmentName: "Final exam",
+    from: { dueDate: null, dueTime: "23:59" },
+    to: { dueDate: "2026-12-12", dueTime: "19:00" },
+  });
+
+  it("asks whether it moved, or whether to use the outline's date", () => {
+    const moved = movesQuestion([m1]);
+    expect(moved.question).toContain("Midterm");
+    expect(moved.question).toContain("move");
+
+    const dated = movesQuestion([u1]);
+    expect(dated.question).toContain("Final exam");
+    expect(dated.question).toContain("outline's date");
+    expect(dated.question).not.toContain("move");
+
+    const mix = movesQuestion([m1, u1]);
+    expect(mix.question).toContain("2 assessments");
+    expect(mix.question).toContain("outline's dates");
+
+    for (const text of [moved, dated, mix, movesQuestion([m1, m2])]) {
+      expect(text.explanation.toLowerCase()).toContain("weight");
+    }
+  });
+
+  it("describes each answer about an undated one", () => {
+    const now = new Date(2026, 9, 15, 12, 0);
+
+    const kept = movesAnswerText("kept", [u1], now);
+    expect(kept).toContain("Final exam");
+    expect(kept).toContain("twice");
+
+    const oneDone = movesAnswerText({ moved: [u1], notMoved: [] }, [u1], now);
+    expect(oneDone).toContain("Final exam");
+    expect(oneDone).toContain(formatDue("2026-12-12", null, now));
+
+    const mixDone = movesAnswerText({ moved: [m1, u1], notMoved: [] }, [m1, u1], now);
+    expect(mixDone).toContain("2 assessments");
+    expect(mixDone).toContain("outline's dates");
+
+    const notDone = movesAnswerText({ moved: [], notMoved: [u1] }, [u1], now);
+    expect(notDone).toContain("Final exam");
+    expect(notDone).toContain("changed or deleted");
   });
 });

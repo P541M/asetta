@@ -9,8 +9,10 @@ vi.mock("../lib/firestore", () => ({
 }));
 
 const SERVER_TIME = { kind: "serverTimestamp" };
+const DELETE_FIELD = { kind: "deleteField" };
 
 vi.mock("firebase/firestore", () => ({
+  deleteField: vi.fn(() => DELETE_FIELD),
   doc: vi.fn((_db: unknown, ...segments: string[]) => ({ path: segments.join("/") })),
   runTransaction: vi.fn(),
   serverTimestamp: vi.fn(() => SERVER_TIME),
@@ -84,6 +86,43 @@ describe("moveAssessments", () => {
       { dueDate: "2026-11-09", dueTime: "19:30", updatedAt: SERVER_TIME },
     );
     expect(tx.delete).toHaveBeenCalledTimes(1);
+    expect(tx.delete).toHaveBeenCalledWith({ path: "users/u1/semesters/fall/assessments/copy-1" });
+  });
+
+  it("gives an undated one the outline's date and clears its flag and wording", async () => {
+    const move = makeMove({
+      from: { dueDate: null, dueTime: "23:59" },
+      to: { dueDate: "2026-12-12", dueTime: "19:00" },
+    });
+    docs.set("users/u1/semesters/fall/assessments/saved-1", {
+      dueDate: "2026-10-15",
+      dueTime: "23:59",
+      needsReview: true,
+      dateAsWritten: "TBA",
+      status: "In progress",
+      mark: 70,
+      notes: "<p>Mine</p>",
+    });
+    docs.set("users/u1/semesters/fall/assessments/copy-1", {
+      dueDate: "2026-12-12",
+      dueTime: "19:00",
+      status: "Not started",
+      weight: 25,
+    });
+
+    const moved = await moveAssessments(makeUser(), "fall", [move]);
+
+    expect(moved).toEqual(new Set(["saved-1"]));
+    expect(tx.update).toHaveBeenCalledWith(
+      { path: "users/u1/semesters/fall/assessments/saved-1" },
+      {
+        dueDate: "2026-12-12",
+        dueTime: "19:00",
+        needsReview: DELETE_FIELD,
+        dateAsWritten: DELETE_FIELD,
+        updatedAt: SERVER_TIME,
+      },
+    );
     expect(tx.delete).toHaveBeenCalledWith({ path: "users/u1/semesters/fall/assessments/copy-1" });
   });
 

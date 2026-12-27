@@ -181,6 +181,43 @@ describe("POST /api/upload", () => {
     });
   });
 
+  it("asks about a saved assessment the outline now dates, and changes nothing yet", async () => {
+    const stored = {
+      courseName: "CIS 3760",
+      assignmentName: "Final exam",
+      dueDate: "2026-09-01",
+      dueTime: "23:59",
+      weight: 40,
+      status: "Not started",
+      needsReview: true,
+      dateAsWritten: "TBA",
+    };
+    const fake = fakeCalendarFirestore({
+      "users/u1/semesters/fall": { name: "Fall 2026" },
+      "users/u1/semesters/fall/assessments/final": { ...stored },
+    });
+    currentDb = fake.db;
+
+    extractMock.mockResolvedValueOnce([extracted("Final exam", "2026-12-12", { weight: 40 })]);
+
+    const res = mockRes();
+    await uploadHandler(
+      await uploadRequest([{ name: "cis-3760.pdf", lines: ["CIS 3760 Course Outline"] }]),
+      res.res,
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.totalAssessments).toBe(1);
+    expect(res.body.data.moves).toHaveLength(1);
+    const move = res.body.data.moves![0];
+    expect(move.from.dueDate).toBeNull();
+    expect(fake.store.get("users/u1/semesters/fall/assessments/final")).toEqual(stored);
+    expect(fake.store.get(`users/u1/semesters/fall/assessments/${move.copy.id}`)).toMatchObject({
+      assignmentName: "Final exam",
+      dueDate: "2026-12-12",
+    });
+  });
+
   it("reports no move for repeated names, and saves them as before", async () => {
     const fake = fakeCalendarFirestore({
       "users/u1/semesters/fall": { name: "Fall 2026" },

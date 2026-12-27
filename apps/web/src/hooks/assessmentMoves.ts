@@ -1,12 +1,12 @@
 import type { User } from "firebase/auth";
-import { runTransaction, serverTimestamp } from "firebase/firestore";
+import { deleteField, runTransaction, serverTimestamp } from "firebase/firestore";
 import { db } from "../lib/firestore";
 import { getAssessmentDocRef } from "../lib/firebaseUtils";
 import { moveStep } from "../lib/upload/moved";
 import type { MovedAssessment } from "../types/upload";
 
 /**
- * Moves each saved assessment to the outline's date and deletes the upload's copy. Gives back the
+ * Puts each saved assessment on the outline's date and deletes the upload's copy. Gives back the
  * IDs that are on the new date.
  */
 export async function moveAssessments(
@@ -47,6 +47,9 @@ export async function moveAssessments(
       transaction.update(savedRef, {
         dueDate: move.to.dueDate,
         ...(move.to.dueTime === move.from.dueTime ? {} : { dueTime: move.to.dueTime }),
+        ...(move.from.dueDate === null
+          ? { needsReview: deleteField(), dateAsWritten: deleteField() }
+          : {}),
         updatedAt: serverTimestamp(),
       });
       if (copy.exists()) transaction.delete(copyRef);
