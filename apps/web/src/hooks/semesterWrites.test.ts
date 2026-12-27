@@ -18,6 +18,7 @@ import {
   saveOnboardingSemester,
   saveSemesterOrder,
 } from "./semesterWrites";
+import { settle } from "./pendingWrites";
 
 vi.mock("../lib/firestore", () => ({
   db: { kind: "mock-db" },
@@ -112,6 +113,25 @@ describe("semesterWrites", () => {
         { id: "sem-new", path: "users/u1/semesters/sem-new" },
         { name: "Fall 2026", createdAt: NOW, order: 0 },
       );
+    });
+
+    it("says when the new semester is only on the device", async () => {
+      vi.mocked(getDocs).mockResolvedValue(snapshotOf([]));
+      vi.mocked(settle).mockResolvedValueOnce("waiting");
+      const onWaiting = vi.fn();
+
+      expect(await createSemester("u1", "Fall 2026", onWaiting)).toBe("sem-new");
+
+      expect(onWaiting).toHaveBeenCalledOnce();
+    });
+
+    it("says nothing when the server has the new semester", async () => {
+      vi.mocked(getDocs).mockResolvedValue(snapshotOf([]));
+      const onWaiting = vi.fn();
+
+      await createSemester("u1", "Fall 2026", onWaiting);
+
+      expect(onWaiting).not.toHaveBeenCalled();
     });
 
     it("returns null and writes nothing when the name is taken", async () => {

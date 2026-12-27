@@ -733,7 +733,10 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   on the page. Any other bottom notice (`UndoNotice`, `SaveBar`) carries `data-bottom-notice`, which
   lifts `SaveNotice` clear of it through `--notice-lift`. Its `role="status"` element stays mounted
   so screen readers announce when waiting starts and ends. A note that wasn't saved is named there
-  with "Try again", and can't be dismissed, since that would delete its text.
+  with "Try again", and can't be dismissed, since that would delete its text. The Semesters dialog
+  covers it, so a semester added without the server stays listed there with the same text, and isn't
+  opened (`canOpenNewSemester`): a page whose code isn't loaded would end on the browser's offline
+  page.
 - **The dashboard opens on the Overview** (founder call; `OverviewTab`), which took the place of the
   statistics strip: what is overdue, the week ahead, each course against its target, and the term's
   weight by week. Statuses change there in place, and a course opens its page.

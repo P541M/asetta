@@ -28,14 +28,21 @@ async function readSemesters(uid: string) {
   return snapshot.docs.map((docSnap) => semesterFromDoc(docSnap.id, docSnap.data()));
 }
 
-/** The new semester's ID, or null when the name is taken. */
-export async function createSemester(uid: string, name: string): Promise<string | null> {
+/**
+ * The new semester's ID, or null when the name is taken. `onWaiting` runs first when the server
+ * couldn't be reached, so the semester is only on this device.
+ */
+export async function createSemester(
+  uid: string,
+  name: string,
+  onWaiting?: () => void,
+): Promise<string | null> {
   const trimmed = name.trim();
   const semesters = await readSemesters(uid);
   if (isSemesterNameTaken(semesters, trimmed)) return null;
 
   const ref = doc(getSemestersRef(uid));
-  await settle(
+  const outcome = await settle(
     setDoc(ref, {
       name: trimmed,
       createdAt: new Date(),
@@ -43,6 +50,7 @@ export async function createSemester(uid: string, name: string): Promise<string 
     }),
     ref,
   );
+  if (outcome === "waiting") onWaiting?.();
   return ref.id;
 }
 

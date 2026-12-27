@@ -1,5 +1,6 @@
 import { useCallback, useId, useRef, useState } from "react";
 import { CircleAlert, CloudOff, X } from "lucide-react";
+import { NOT_SAVED_OFFLINE_TEXT } from "../../constants/saveNotice";
 import { useAuth } from "../../contexts/AuthContext";
 import { dismissRefused, useSaveState } from "../../hooks/pendingWrites";
 import { retryNotes, useNoteSaveState } from "../../hooks/useNoteSave";
@@ -106,9 +107,7 @@ const SaveNotice = () => {
         {isWaiting ? (
           <div className="flex max-w-full items-center gap-2 surface-16 surface-p-2.5 bg-popover px-4 shadow-lg ring-1 ring-foreground/10 motion-safe:animate-fade-in">
             <CloudOff className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <span className="text-body text-muted-foreground">
-              Not saved yet, you&apos;re offline.
-            </span>
+            <span className="text-body text-muted-foreground">{NOT_SAVED_OFFLINE_TEXT}</span>
           </div>
         ) : announceSaved ? (
           "Your changes are saved."

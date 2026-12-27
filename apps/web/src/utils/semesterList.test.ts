@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   isSemesterNameTaken,
   missingSemesterFallback,
+  canOpenNewSemester,
   newSemesterPath,
   semesterListState,
 } from "./semesterList";
@@ -63,6 +64,24 @@ describe("newSemesterPath", () => {
       expect(newSemesterPath("fall", tab)).toBe("/dashboard/fall/overview");
     },
   );
+});
+
+describe("canOpenNewSemester", () => {
+  it("opens a semester the server has", () => {
+    expect(canOpenNewSemester({ isWaiting: false, isOnline: true })).toBe(true);
+  });
+
+  it("stays while only the device has it, even when the browser says it is online", () => {
+    expect(canOpenNewSemester({ isWaiting: true, isOnline: true })).toBe(false);
+  });
+
+  it("stays when the connection is lost after the server took it", () => {
+    expect(canOpenNewSemester({ isWaiting: false, isOnline: false })).toBe(false);
+  });
+
+  it("stays offline", () => {
+    expect(canOpenNewSemester({ isWaiting: true, isOnline: false })).toBe(false);
+  });
 });
 
 describe("isSemesterNameTaken", () => {
