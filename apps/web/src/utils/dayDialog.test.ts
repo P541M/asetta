@@ -26,6 +26,11 @@ describe("canDismissDayDialog", () => {
     expect(canDismissDayDialog("edit", { add: false, edit: true })).toBe(false);
   });
 
+  it("blocks dismissal while a typed new assessment waits behind the edit form", () => {
+    expect(canDismissDayDialog("edit", { add: true, edit: false })).toBe(false);
+    expect(canDismissDayDialog("edit", { add: true, edit: true })).toBe(false);
+  });
+
   it("allows dismissal again once dirty state is cleared or the form closes", () => {
     expect(canDismissDayDialog(null, { add: true, edit: true })).toBe(true);
     expect(canDismissDayDialog("add", { add: false, edit: false })).toBe(true);

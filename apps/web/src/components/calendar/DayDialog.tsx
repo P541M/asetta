@@ -31,6 +31,7 @@ interface DayDialogProps {
  */
 const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: DayDialogProps) => {
   const dialog = useRef<HTMLDivElement>(null);
+  const editArea = useRef<HTMLDivElement>(null);
   const { saveStatus, saveEdit } = useAssessmentWrites(semesterId);
   const { displayPreferences } = useAuth();
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -100,7 +101,8 @@ const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: Da
           </Button>
         </div>
 
-        <div className="space-y-4 px-5 pb-5">
+        {/* A gap, not margins: the hidden add form must not leave space under the edit form */}
+        <div className="flex flex-col gap-4 px-5 pb-5">
           {statusFailed && (
             <Alert variant="destructive">
               <CircleAlert aria-hidden />
@@ -108,7 +110,7 @@ const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: Da
             </Alert>
           )}
           {editing ? (
-            <div className="@container/list">
+            <div ref={editArea} className="@container/list">
               <AssessmentEditForm
                 assessment={editing}
                 courses={courses}
@@ -147,8 +149,8 @@ const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: Da
                               variant="ghost"
                               size="icon-sm"
                               onClick={() => {
-                                setIsAdding(false);
-                                setAddDirty(false);
+                                // A typed one stays, hidden, until the edit form closes
+                                if (!addDirty) setIsAdding(false);
                                 setEditDirty(false);
                                 setEditingId(assessment.id ?? null);
                               }}
@@ -164,29 +166,7 @@ const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: Da
                   ))}
                 </div>
               )}
-              {isAdding ? (
-                <AddAssessmentForm
-                  semesterId={semesterId}
-                  courses={courses}
-                  courseColors={courseColors}
-                  day={dateString(date)}
-                  onDirtyChange={setAddDirty}
-                  onAdded={() => {
-                    setIsAdding(false);
-                    setAddDirty(false);
-                    dialog.current?.focus();
-                  }}
-                  onCancel={
-                    due.length > 0
-                      ? () => {
-                          setIsAdding(false);
-                          setAddDirty(false);
-                          dialog.current?.focus();
-                        }
-                      : onClose
-                  }
-                />
-              ) : (
+              {!isAdding && (
                 <Button
                   type="button"
                   variant="secondary"
@@ -201,6 +181,33 @@ const DayDialog = ({ date, due, semesterId, courses, courseColors, onClose }: Da
                 </Button>
               )}
             </>
+          )}
+          {/* Outside the branches above, so opening the edit form never remounts it */}
+          {isAdding && (
+            <div hidden={editing !== undefined}>
+              <AddAssessmentForm
+                semesterId={semesterId}
+                courses={courses}
+                courseColors={courseColors}
+                day={dateString(date)}
+                onDirtyChange={setAddDirty}
+                onAdded={() => {
+                  setIsAdding(false);
+                  setAddDirty(false);
+                  // A save can finish after a pencil was pressed: the edit form keeps the focus
+                  if (!editArea.current) dialog.current?.focus();
+                }}
+                onCancel={
+                  due.length > 0
+                    ? () => {
+                        setIsAdding(false);
+                        setAddDirty(false);
+                        dialog.current?.focus();
+                      }
+                    : onClose
+                }
+              />
+            </div>
           )}
         </div>
       </div>

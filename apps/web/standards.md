@@ -909,8 +909,10 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
 - **The calendar is a grid of day cards, and every day is a button** (`CalendarGrid`): it opens
   `DayDialog`, with what is due that day, its statuses to change, a pencil to edit each (the list's
   own form, shown alone in the dialog while it is open; Escape closes the form, not the day), and a
-  form to add to it; an empty day opens on the form (founder call). Once a form holds changes, Escape
-  and a click outside do nothing (`utils/dayDialog.ts`); Cancel and the X still close. One day has the tab stop; the arrow keys, Home, End, Page Up and
+  form to add to it; an empty day opens on the form (founder call). A new assessment half typed
+  when a pencil is pressed stays, hidden, and is back when the edit form closes. Once a form holds
+  changes, Escape and a click outside do nothing (`utils/dayDialog.ts`); Cancel and the X still
+  close. One day has the tab stop; the arrow keys, Home, End, Page Up and
   Page Down move it, across months too (`utils/calendar.ts`). A day's entry is the assessment's name
   under its status icon, with a time only when it isn't 11:59 PM. A phone's cell has dots, and the
   month follows as a list (`MonthAgenda`).
