@@ -1,9 +1,9 @@
-import { useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useRouter } from "next/router";
 import { createPortal } from "react-dom";
 import { Semester } from "@/types/semester";
 import { getLastSemesterId } from "@/utils/lastSemester";
-import { newSemesterPath } from "@/utils/semesterList";
+import { canOpenNewSemester, newSemesterPath } from "@/utils/semesterList";
 import { semesterToOpen } from "@/utils/semesterOrder";
 import {
   askToDelete,
@@ -22,7 +22,8 @@ import {
   renameSemester,
   saveSemesterOrder,
 } from "../../../hooks/semesterWrites";
-import ManageSemestersModal from "./ManageSemestersModal";
+import { useSaveState } from "../../../hooks/pendingWrites";
+import ManageSemestersModal, { loadSortableSemesterList } from "./ManageSemestersModal";
 
 interface SemestersDialogProps {
   semesters: Semester[];
@@ -57,11 +58,21 @@ const SemestersDialog = ({
   const [deletes, setDeletes] = useState<SemesterDeletes>({});
   // The state only arrives on the next render, so a second press in the same stretch would get past it
   const deletingIds = useRef(new Set<string>());
+  // A semester added without the server stays in the dialog, which then says it isn't saved
+  const [keptOnDevice, setKeptOnDevice] = useState(false);
+  const { isWaiting } = useSaveState(user?.uid ?? null);
+
+  // Fetched while there may still be a connection: the Add tab opens the dialog without the semester
+  // menu, and a semester added offline needs the list to show in
+  useEffect(() => {
+    if (isOpen) loadSortableSemesterList().catch(() => {});
+  }, [isOpen]);
 
   const close = () => {
     onClose();
     setNewSemester("");
     setError(null);
+    setKeptOnDevice(false);
     setDeletes(withoutQuestions);
   };
 
@@ -80,14 +91,22 @@ const SemestersDialog = ({
     setError(null);
     setIsAdding(true);
     try {
-      const id = await createSemester(user.uid, semesterName);
+      let isUnsent = false;
+      const id = await createSemester(user.uid, semesterName, () => {
+        isUnsent = true;
+      });
       if (id === null) {
         setError(`Semester "${semesterName}" already exists. Choose another name.`);
         return;
       }
 
-      router.push(newSemesterPath(id, tab));
-      close();
+      if (canOpenNewSemester({ isWaiting: isUnsent, isOnline: navigator.onLine })) {
+        router.push(newSemesterPath(id, tab));
+        close();
+      } else {
+        setNewSemester("");
+        setKeptOnDevice(isUnsent);
+      }
     } catch (err) {
       console.error("Error adding semester:", err);
       setError("The semester wasn't added. Try again.");
@@ -201,6 +220,7 @@ const SemestersDialog = ({
       onAdd={handleAddSemester}
       isAdding={isAdding}
       error={error}
+      isUnsaved={keptOnDevice && isWaiting}
     />,
     document.body,
   );

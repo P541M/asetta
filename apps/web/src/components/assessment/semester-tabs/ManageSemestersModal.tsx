@@ -3,6 +3,7 @@ import dynamic, { type DynamicOptionsLoadingProps } from "next/dynamic";
 import { Loader2, Plus, X } from "lucide-react";
 import { Semester } from "@/types/semester";
 import type { SemesterDeletes } from "@/utils/semesterDelete";
+import { NOT_SAVED_OFFLINE_TEXT } from "../../../constants/saveNotice";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import LoadingSpinner from "../../ui/LoadingSpinner";
@@ -56,6 +57,8 @@ interface ManageSemestersModalProps {
   onAdd: () => void;
   isAdding: boolean;
   error: string | null;
+  /** A semester added here is still waiting on this device. */
+  isUnsaved: boolean;
 }
 
 /** Single home for semesters: add, drag-reorder, rename, delete. */
@@ -75,6 +78,7 @@ const ManageSemestersModal = ({
   onAdd,
   isAdding,
   error,
+  isUnsaved,
 }: ManageSemestersModalProps) => {
   useScrollLock();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -140,6 +144,13 @@ const ManageSemestersModal = ({
               {error}
             </p>
           )}
+
+          {/* Always mounted so screen readers announce it; SaveNotice is behind the dialog */}
+          <div role="status">
+            {isUnsaved && (
+              <p className="mb-4 text-body text-muted-foreground">{NOT_SAVED_OFFLINE_TEXT}</p>
+            )}
+          </div>
 
           {semesters.length === 0 ? (
             <div className="rounded-card bg-secondary/50 py-8 text-center">

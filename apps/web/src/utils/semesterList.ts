@@ -26,6 +26,17 @@ export function semesterListState(read: {
 export const newSemesterPath = (semesterId: string, tab: TabType): string =>
   `/dashboard/${semesterId}/${tab === "add" ? "add" : "overview"}`;
 
+/**
+ * Whether to open a semester just added. Without the server, a page whose code isn't loaded falls
+ * back to a full load, which replaces the app with the browser's offline page. `isOnline` catches a
+ * connection lost after the server took the semester.
+ */
+export const canOpenNewSemester = (added: {
+  /** Only this device has it: the server couldn't be reached. */
+  isWaiting: boolean;
+  isOnline: boolean;
+}): boolean => !added.isWaiting && added.isOnline;
+
 /** Whether another semester has this name; case and the spaces around the new name don't count. */
 export const isSemesterNameTaken = (
   semesters: readonly { id: string; name?: unknown }[],
