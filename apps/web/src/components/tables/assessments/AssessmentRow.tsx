@@ -167,20 +167,22 @@ const AssessmentRow = ({
         <div className={cn(taskCellClass(columns), "gap-0.5 [&>h4]:line-clamp-2")}>
           {name}
           {(courseColor || desktopMetaLabel) && (
-            <p className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground list-lg:text-body">
+            // The course's own column is narrow, so there the label goes under the name: beside it,
+            // it would cut even a short course code
+            <div className="flex min-w-0 items-center gap-2 text-meta text-muted-foreground list-lg:flex-col list-lg:items-start list-lg:gap-0">
               {courseColor && (
-                <>
+                <p className="flex max-w-full min-w-0 items-center gap-2 list-lg:text-body">
                   <CourseColorDot color={courseColor} />
                   <span className="truncate">{assessment.courseName}</span>
-                </>
+                </p>
               )}
               {desktopMetaLabel && (
-                <span className="shrink-0">
-                  {courseColor && "· "}
+                <p className="shrink-0">
+                  {courseColor && <span className="list-lg:hidden">· </span>}
                   {desktopMetaLabel}
-                </span>
+                </p>
               )}
-            </p>
+            </div>
           )}
         </div>
         {due}
