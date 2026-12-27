@@ -3,8 +3,11 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeCalendarFirestore } from "@/test/calendarFirestore";
 import { minimalPdf } from "@/test/pdf";
-import type { ExtractionResult } from "../types/upload";
+import type { ExtractionResult, UnreadFile } from "../types/upload";
 import { dateString } from "../utils/dateUtils";
+import { addAnswer } from "./uploadBatches";
+import { uploadOutcome } from "./uploadClient";
+import { uploadUsagePath } from "./upload/quota";
 import { normalizeExtractedAssessment, type ExtractedAssessment } from "./upload/normalize";
 
 let currentDb: ReturnType<typeof fakeCalendarFirestore>["db"];
@@ -42,16 +45,18 @@ interface UploadJson {
   success: boolean;
   message: string;
   data: ExtractionResult;
-  unreadFiles: unknown[];
+  unreadFiles: UnreadFile[];
 }
 
 async function uploadRequest(
   files: { name: string; lines: string[] }[],
   semesterId = "fall",
+  fields: Record<string, string> = {},
 ): Promise<NextApiRequest> {
   const form = new FormData();
   form.append("semesterId", semesterId);
   form.append("localDate", dateString(new Date()));
+  for (const [name, value] of Object.entries(fields)) form.append(name, value);
   for (const file of files) {
     const pdf = minimalPdf(file.lines);
     form.append("files", new File([new Uint8Array(pdf)], file.name, { type: "application/pdf" }));
@@ -117,6 +122,7 @@ describe("POST /api/upload", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it("saves a moved assessment beside the old one and reports the pair", async () => {
@@ -286,5 +292,50 @@ describe("POST /api/upload", () => {
     expect(res.body.data.alreadyThere).toBe(1);
     expect(res.body.data.moves).toEqual([]);
     expect(res.body.message).toContain("nothing was added");
+  });
+
+  it("gives the browser enough to check two requests as one upload", async () => {
+    currentDb = fakeCalendarFirestore({ "users/u1/semesters/fall": { name: "Fall 2026" } }).db;
+    const answers = [];
+    for (const dueDate of ["2026-11-02", "2026-11-09"]) {
+      extractMock.mockResolvedValueOnce([extracted("Midterm", dueDate)]);
+      const res = mockRes();
+      await uploadHandler(
+        await uploadRequest([{ name: "cis-3760.pdf", lines: ["CIS 3760 Course Outline"] }]),
+        res.res,
+      );
+      const outcome = uploadOutcome(
+        { ok: true, status: 200, payload: res.body, errorMessage: null },
+        new Date(),
+      );
+      if (outcome.status !== "success") throw new Error(outcome.status);
+      answers.push(outcome);
+    }
+
+    const { result } = addAnswer(addAnswer(null, answers[0]), answers[1]);
+    expect(result.totalAssessments).toBe(2);
+    expect(result.moves).toEqual([]);
+  });
+
+  it("reads nothing when the whole upload doesn't fit in the day", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date(2026, 9, 19, 12, 0));
+    const usagePath = uploadUsagePath("u1", new Date());
+    const fake = fakeCalendarFirestore({
+      "users/u1/semesters/fall": { name: "Fall 2026" },
+      [usagePath]: { files: 18 },
+    });
+    currentDb = fake.db;
+
+    const res = mockRes();
+    await uploadHandler(
+      await uploadRequest([{ name: "a.pdf", lines: ["CIS 3760"] }], "fall", { filesLeft: "5" }),
+      res.res,
+    );
+
+    expect(res.statusCode).toBe(429);
+    expect(res.body).toMatchObject({ remaining: 2 });
+    expect(fake.store.get(usagePath)?.files).toBe(18);
+    expect(extractMock).not.toHaveBeenCalled();
   });
 });

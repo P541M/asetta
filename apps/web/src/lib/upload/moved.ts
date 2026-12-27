@@ -36,7 +36,7 @@ const hadNoDate = (move: MovedAssessment): boolean => move.from.dueDate === null
 
 /**
  * Added assessments that match a single saved assessment of the same name, which is on another date
- * or has none yet, when the request itself has no repeated names or conflicting dates for that
+ * or has none yet, when the upload itself has no repeated names or conflicting dates for that
  * assessment.
  */
 export function movedAssessments(outlines: readonly SavedOutline[]): MovedAssessment[] {
@@ -123,6 +123,15 @@ export function movedAssessments(outlines: readonly SavedOutline[]): MovedAssess
     (a, b) =>
       a.to.dueDate.localeCompare(b.to.dueDate) || a.assignmentName.localeCompare(b.assignmentName),
   );
+}
+
+/**
+ * What `movedAssessments` reads of an outline, small enough to send to the browser: of the
+ * semester, only the assessments whose name the outline has.
+ */
+export function moveCheckData(outline: SavedOutline): SavedOutline {
+  const names = new Set(outline.found.map(nameKey));
+  return { ...outline, semester: outline.semester.filter((doc) => names.has(nameKey(doc))) };
 }
 
 const isTouchedCopy = (move: MovedAssessment, copy: DocumentData): boolean => {

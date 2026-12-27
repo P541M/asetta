@@ -60,4 +60,6 @@ export interface ExtractionResult {
   moves?: MovedAssessment[];
   /** Set in the browser once the student has answered about `moves`. */
   movesAnswer?: MovesAnswer;
+  /** Set in the browser when the upload stopped part way: how many of its files weren't added. */
+  filesLeft?: number;
 }

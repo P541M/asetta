@@ -6,8 +6,9 @@
  * rejection comes back as an HTML error page rather than JSON, which a JSON
  * parse turns into `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`.
  *
- * We validate against these numbers in the browser (so the request is never
- * sent) and again in the API route (so direct callers get JSON, not HTML).
+ * The browser checks each file and splits a pick into requests under the total
+ * (`lib/uploadBatches.ts`); the API route checks both again (so direct callers
+ * get JSON, not HTML).
  * Keep MAX_TOTAL_UPLOAD_BYTES safely under 4.5 MB to leave room for multipart
  * boundaries, field names, and header overhead.
  */
@@ -54,13 +55,6 @@ export const validateUploadSelection = (
     return `"${oversized.name}" is ${formatBytes(oversized.size)}. The maximum is ${formatBytes(
       MAX_FILE_BYTES,
     )} per file. Try compressing it or splitting out the pages you need.`;
-  }
-
-  const totalBytes = files.reduce((sum, file) => sum + file.size, 0);
-  if (totalBytes > MAX_TOTAL_UPLOAD_BYTES) {
-    return `Those ${files.length} files total ${formatBytes(totalBytes)}. The maximum is ${formatBytes(
-      MAX_TOTAL_UPLOAD_BYTES,
-    )} per upload. Please upload them in smaller batches.`;
   }
 
   return null;

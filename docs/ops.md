@@ -175,11 +175,13 @@ The repo is public (`P541M/asetta`). What its settings do:
 ## Limits
 
 - **Uploads:** each account can upload 20 files per UTC day. The count is
-  `uploadUsage/{uid}_{YYYY-MM-DD}` (`files`, server-only). The upload route claims a request's
-  files in a transaction, all or none, before any extraction, and refunds the files extraction
-  never ran on (an unreadable PDF, or one Gemini gave no answer for). Over the
-  limit it answers 429 with `quotaType: "user"`, and the app shows its limit dialog. To give a
-  student their uploads back today, lower `files` or delete the doc in the Firestore console.
+  `uploadUsage/{uid}_{YYYY-MM-DD}` (`files`, server-only). The upload route claims a request's files
+  in a transaction, all or none, before any extraction, and refunds the files extraction never ran
+  on (an unreadable PDF, or one Gemini gave no answer for). An upload over 4 MB comes as several
+  requests; each says how many files are left (`filesLeft`), and the first is refused when they
+  don't all fit in the day. Over the limit it answers 429 with `quotaType: "user"`, and the app
+  shows its limit dialog. To give a student their uploads back today, lower `files` or delete the
+  doc in the Firestore console.
   Logged failure: `Upload: could not return unused files to the daily limit` (uid, error).
 - **Files at once:** the upload route reads three files of a request at a time (`FILES_AT_ONCE` in
   `apps/web/src/lib/upload/constants.ts`). Each is a Gemini call, and Gemini's requests-per-minute

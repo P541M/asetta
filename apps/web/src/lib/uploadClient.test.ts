@@ -80,7 +80,7 @@ describe("parseUploadResponse", () => {
     expect(result.errorMessage).toContain(phrase);
   });
 
-  it("states the batch limit for a too-large upload", async () => {
+  it("states the limit for a file for a too-large upload", async () => {
     expect((await parseUploadResponse(html(413))).errorMessage).toContain("4.0 MB");
   });
 
@@ -210,7 +210,14 @@ describe("uploadOutcome", () => {
   it("reads a success: the server's summary and the extraction", () => {
     expect(
       uploadOutcome(answer(200, { success: true, message: "Processed 1 file", data }), NOW),
-    ).toEqual({ status: "success", message: "Processed 1 file", result: data });
+    ).toEqual({ status: "success", result: data });
+  });
+
+  it("keeps what each outline held, for checking a whole upload", () => {
+    const outlines = [{ semester: [], found: [], added: [] }];
+    expect(uploadOutcome(answer(200, { success: true, data, outlines }), NOW)).toMatchObject({
+      outlines,
+    });
   });
 
   it("keeps the files that weren't read, after a success and a refusal alike", () => {
@@ -234,7 +241,6 @@ describe("uploadOutcome", () => {
   it("reads a success without a summary or data as nothing extracted", () => {
     expect(uploadOutcome(answer(200, { success: true }), NOW)).toEqual({
       status: "success",
-      message: "Upload complete.",
       result: { processedFiles: 0, totalAssessments: 0 },
     });
   });

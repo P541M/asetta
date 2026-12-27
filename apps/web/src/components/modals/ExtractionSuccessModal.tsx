@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useRouter } from "next/router";
 import { CalendarDays, CircleAlert, Info, ListChecks, Plus, X } from "lucide-react";
 import { ExtractionResult, UnreadFile } from "../../types/upload";
-import { alreadyThereText } from "../../lib/upload/alreadyThere";
+import { alreadyThereText, uploadSummary } from "../../lib/upload/alreadyThere";
 import { didMove } from "../../lib/upload/moved";
 import type { MoveState } from "../../hooks/useMovedAssessments";
 import { withCourseColors } from "../../utils/uploadBreakdown";
@@ -21,6 +21,8 @@ interface ExtractionSuccessModalProps {
   onClose: () => void;
   result: ExtractionResult;
   unreadFiles: UnreadFile[];
+  /** Set when the upload stopped part way: the files left, and why. */
+  stopped: { names: string[]; reason: string } | null;
   semesterId: string;
   courseColors: Record<string, string>;
   moveState: MoveState;
@@ -35,6 +37,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
   onClose,
   result,
   unreadFiles,
+  stopped,
   semesterId,
   courseColors,
   moveState,
@@ -63,11 +66,13 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
   const alreadyThere = alreadyThereText(result);
   const nothingNew = alreadyThere !== null && result.totalAssessments === 0;
   const isAsking = Boolean(result.moves?.length) && !result.movesAnswer;
-  const title = nothingRead
-    ? "Nothing was added"
-    : nothingNew && !didMove(result)
-      ? "Nothing new to add"
-      : "Extraction complete";
+  const title = stopped
+    ? "Some files are left to upload"
+    : nothingRead
+      ? "Nothing was added"
+      : nothingNew && !didMove(result)
+        ? "Nothing new to add"
+        : "Extraction complete";
   const hiddenCourseCount = (result.courseBreakdown?.length ?? 0) - COURSE_DISPLAY_LIMIT;
   const datesToCheck = result.datesToCheck ?? 0;
 
@@ -99,14 +104,40 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
           </Button>
         </div>
         <div className="px-5 pb-5">
+          {stopped && (
+            <Alert variant="warning" className="mb-4">
+              <CircleAlert aria-hidden />
+              <AlertTitle>
+                {stopped.names.length === 1
+                  ? "1 file is left"
+                  : `${stopped.names.length} files are left`}
+              </AlertTitle>
+              <AlertDescription className="space-y-2 text-foreground">
+                <ul className="font-semibold wrap-anywhere">
+                  {stopped.names.map((name, index) => (
+                    <li key={index}>{name}</li>
+                  ))}
+                </ul>
+                <p>{stopped.reason}</p>
+                <p>
+                  {stopped.names.length === 1
+                    ? "It's still in the list on this page, so you can send just that one."
+                    : "They're still in the list on this page, so you can send just those."}
+                </p>
+              </AlertDescription>
+            </Alert>
+          )}
+
           {!nothingRead && (
             <>
               <p className="text-body text-muted-foreground">
-                {nothingNew
-                  ? alreadyThere
-                  : ["Your course outline has been processed.", alreadyThere]
-                      .filter(Boolean)
-                      .join(" ")}
+                {stopped
+                  ? uploadSummary(result)
+                  : nothingNew
+                    ? alreadyThere
+                    : ["Your course outline has been processed.", alreadyThere]
+                        .filter(Boolean)
+                        .join(" ")}
               </p>
 
               {result.moves && result.moves.length > 0 && (

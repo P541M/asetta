@@ -5,6 +5,7 @@ import { newAssessments } from "./alreadyThere";
 import {
   answeredResult,
   didMove,
+  moveCheckData,
   movedAssessments,
   movesAnswerText,
   movesQuestion,
@@ -548,5 +549,32 @@ describe("answeredResult, didMove and movesAnswerText", () => {
     const notDone = movesAnswerText({ moved: [], notMoved: [u1] }, [u1], now);
     expect(notDone).toContain("Final exam");
     expect(notDone).toContain("changed or deleted");
+  });
+});
+
+describe("moveCheckData", () => {
+  const saved = [
+    savedDoc("a1", "Assignment 1", "2026-10-20"),
+    savedDoc("m1", "Midterm", "2026-11-02"),
+    savedDoc("q1", "Quiz", "2026-10-22"),
+    savedDoc("f1", "Final exam", UPLOAD_DAY, { needsReview: true }),
+  ];
+
+  it("keeps only the saved ones with a name the outline has", () => {
+    const outline = saveOutline(saved, [found("Midterm", "2026-11-09")]);
+    expect(moveCheckData(outline)).toEqual({ ...outline, semester: [saved[1]] });
+  });
+
+  it.each([
+    ["a move", [[found("Midterm", "2026-11-09")]]],
+    ["a repeated name", [[found("Quiz", "2026-10-29"), found("Quiz", "2026-11-05")]]],
+    [
+      "two outlines that disagree",
+      [[found("Midterm", "2026-11-09")], [found("Midterm", "2026-11-16")]],
+    ],
+    ["a saved one with no date", [[found("Final exam", "2026-12-12")]]],
+  ])("leaves %s as it was", (_, uploads) => {
+    const outlines = uploads.map((items, index) => saveOutline(saved, items, `copy${index}`));
+    expect(movedAssessments(outlines.map(moveCheckData))).toEqual(movedAssessments(outlines));
   });
 });

@@ -7,6 +7,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { newAssessments, uploadSummary } from "../../lib/upload/alreadyThere";
 import { courseBreakdown } from "../../lib/upload/extract";
 import {
+  moveCheckData,
   movedAssessments,
   type SavedOutline,
   type SemesterAssessment,
@@ -30,6 +31,7 @@ import {
 } from "../../lib/upload/constants";
 import {
   claimUploadFiles,
+  filesLeftInUpload,
   filesUsedFromData,
   secondsUntilUtcMidnight,
   uploadLimitMessage,
@@ -129,13 +131,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     // The day's limit, claimed in a transaction before any extraction so overlapping
-    // requests can't both pass it: all of this request's files, or none. Files extraction never
-    // runs on are refunded below.
+    // requests can't both pass it: all of this request's files, or none when the upload's files
+    // don't all fit. Files extraction never runs on are refunded below.
     const now = new Date();
     const usageRef = adminDb.doc(uploadUsagePath(userId, now));
+    const filesLeft = filesLeftInUpload(formField(fields, "filesLeft"), uploadedFiles.length);
     const claim = await adminDb.runTransaction(async (transaction) => {
       const used = filesUsedFromData((await transaction.get(usageRef)).data());
-      const outcome = claimUploadFiles(used, uploadedFiles.length);
+      const outcome = claimUploadFiles(used, uploadedFiles.length, filesLeft);
       if (outcome.allowed) {
         transaction.set(usageRef, {
           uid: userId,
@@ -280,6 +283,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       message: uploadSummary(data),
       data,
       unreadFiles,
+      outlines: outlines.map(moveCheckData),
     });
   } catch (error) {
     console.error("Upload: request failed", { uid: userId, error });
