@@ -3,6 +3,7 @@ import {
   initialOnboardingState,
   onboardingReducer,
   onboardingStateFrom,
+  skipErrorText,
 } from "./onboardingReducer";
 
 describe("onboardingReducer exit dialog", () => {
@@ -65,6 +66,63 @@ describe("onboardingReducer exit dialog", () => {
 
     expect(opened.error).toBe("Failed to save semester.");
     expect(closed.error).toBe("Failed to save semester.");
+  });
+});
+
+describe("onboardingReducer skip in progress", () => {
+  const opened = onboardingReducer(initialOnboardingState, { type: "SHOW_EXIT_MODAL" });
+  const skipping = onboardingReducer(opened, { type: "START_SKIP" });
+
+  it("starts out asking", () => {
+    expect(initialOnboardingState.exitStep).toBe("asking");
+  });
+
+  it("clears the message and keeps the dialog open while skipping", () => {
+    const failed = onboardingReducer(opened, { type: "SET_EXIT_ERROR", payload: "No answer." });
+    const retrying = onboardingReducer(failed, { type: "START_SKIP" });
+
+    expect(retrying.exitStep).toBe("skipping");
+    expect(retrying.exitError).toBeNull();
+    expect(retrying.showExitModal).toBe(true);
+  });
+
+  it("leaves the page behind the dialog usable", () => {
+    expect(skipping.isLoading).toBe(false);
+  });
+
+  it("asks again with the message when the skip fails", () => {
+    const failed = onboardingReducer(skipping, { type: "SET_EXIT_ERROR", payload: "No answer." });
+
+    expect(failed.exitStep).toBe("asking");
+    expect(failed.exitError).toBe("No answer.");
+  });
+
+  it("notes that the server has the skip", () => {
+    expect(onboardingReducer(skipping, { type: "SKIP_SAVED" }).exitStep).toBe("skipped");
+  });
+
+  it("ignores a success that lands after the dialog closed", () => {
+    const closed = onboardingReducer(skipping, { type: "HIDE_EXIT_MODAL" });
+
+    expect(onboardingReducer(closed, { type: "SKIP_SAVED" })).toBe(closed);
+  });
+
+  it("goes back to asking when the dialog closes or opens again", () => {
+    expect(onboardingReducer(skipping, { type: "HIDE_EXIT_MODAL" }).exitStep).toBe("asking");
+    expect(onboardingReducer(skipping, { type: "SHOW_EXIT_MODAL" }).exitStep).toBe("asking");
+  });
+});
+
+describe("skipErrorText", () => {
+  it.each(["unavailable", "auth/network-request-failed"])(
+    "points at the connection for %s",
+    (code) => {
+      expect(skipErrorText({ code })).toContain("internet connection");
+    },
+  );
+
+  it("says the skip failed when the server refuses it", () => {
+    expect(skipErrorText({ code: "permission-denied" })).toContain("Failed to skip");
   });
 });
 

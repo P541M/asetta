@@ -99,7 +99,9 @@ All new code follows these.
 - **A student's change is kept on the device until the server has it.** Every student write goes
   through `settle` (or `track` when the caller must wait for the server) in
   `hooks/pendingWrites.ts`, never a bare write promise; `lib/firestore.ts` turns on Firestore's
-  multi-tab persistent cache in the browser. Every update sets `updatedAt`, because that is how a
+  multi-tab persistent cache in the browser. The exception is a change that must not arrive after
+  the student has moved on (a moved assessment, skipping onboarding): it runs in a transaction,
+  which Firestore never keeps for later. Every update sets `updatedAt`, because that is how a
   refusal is found after a reload (`utils/refusedWrites.ts`). Read from the server
   (`getDocsFromServer`) before a write that depends on having every doc (semester delete, course
   rename).
@@ -1035,6 +1037,9 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
 - **Progress is one bar and "Step 2 of 3"**, no numbered circles or percentage. "Skip setup" is on
   every step but the last, whose "Finish" saves exactly what it shows and stays disabled while a
   reminder address is half typed.
+- **Skipping happens now or not at all**: the server has to answer while the dialog is open
+  (`skipOnboarding`), so "Continue setup" always means staying. The dialog says when it can't be
+  reached.
 - **A reload goes on where setup was**: an account that hasn't finished onboarding and has a
   semester opens on the upload step with its newest one (`hooks/useOnboardingResume.ts`), so
   nobody is asked to make it again. The page waits for the server's answer; a failed read is

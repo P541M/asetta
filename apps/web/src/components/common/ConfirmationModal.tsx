@@ -13,6 +13,9 @@ interface ConfirmationModalProps {
   confirmText?: string;
   cancelText?: string;
   isDestructive?: boolean;
+  /** The answer is on its way: Confirm does nothing until it is in, and closing still works. */
+  isConfirming?: boolean;
+  confirmingText?: string;
 }
 
 /** Small decision dialog on the standard overlay recipe. */
@@ -25,6 +28,8 @@ const ConfirmationModal = ({
   confirmText = "Confirm",
   cancelText = "Cancel",
   isDestructive = false,
+  isConfirming = false,
+  confirmingText = confirmText,
 }: ConfirmationModalProps) => {
   useScrollLock(isOpen);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -68,9 +73,13 @@ const ConfirmationModal = ({
             <Button
               type="button"
               variant={isDestructive ? "destructive" : "default"}
-              onClick={() => onConfirm()}
+              // Not `disabled`: that drops the focus to the body, where Escape and Tab are ignored
+              aria-disabled={isConfirming || undefined}
+              onClick={() => {
+                if (!isConfirming) onConfirm();
+              }}
             >
-              {confirmText}
+              {isConfirming ? confirmingText : confirmText}
             </Button>
           </div>
         </div>

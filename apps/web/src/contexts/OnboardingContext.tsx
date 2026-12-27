@@ -1,10 +1,18 @@
-import React, { createContext, useContext, useReducer, useCallback, useMemo } from "react";
+import React, {
+  createContext,
+  useContext,
+  useReducer,
+  useCallback,
+  useMemo,
+  useEffect,
+  useRef,
+} from "react";
 import { useRouter } from "next/router";
 import { useAuth } from "./AuthContext";
 import { finishOnboarding, skipOnboarding } from "../hooks/userDocWrites";
 import { formWithEdits } from "../utils/formEdits";
 import { notificationEmailStatus } from "../utils/notificationEmail";
-import { onboardingReducer, onboardingStateFrom } from "../utils/onboardingReducer";
+import { onboardingReducer, onboardingStateFrom, skipErrorText } from "../utils/onboardingReducer";
 import { requestConfirmLink } from "../lib/notificationEmailClient";
 import {
   OnboardingContextType,
@@ -84,31 +92,39 @@ export function OnboardingProvider({
     dispatch({ type: "SHOW_EXIT_MODAL" });
   }, []);
 
+  const skipAttempt = useRef<AbortController | null>(null);
+
   const cancelExit = useCallback(() => {
+    skipAttempt.current?.abort();
+    skipAttempt.current = null;
     dispatch({ type: "HIDE_EXIT_MODAL" });
   }, []);
 
   const confirmExit = useCallback(async () => {
-    if (!user) return;
+    // A ref, because a second press can come before the first one has rendered
+    if (!user || skipAttempt.current) return;
+    const attempt = new AbortController();
+    skipAttempt.current = attempt;
+    dispatch({ type: "START_SKIP" });
 
     try {
-      setLoading(true);
-      dispatch({ type: "SET_EXIT_ERROR", payload: null });
-
-      await skipOnboarding(user.uid);
-
-      dispatch({ type: "HIDE_EXIT_MODAL" });
-      router.replace("/dashboard");
+      await skipOnboarding(user, attempt.signal);
+      if (!attempt.signal.aborted) dispatch({ type: "SKIP_SAVED" });
     } catch (error) {
+      if (attempt.signal.aborted) return;
+      skipAttempt.current = null;
       console.error("Error skipping onboarding:", error);
-      dispatch({
-        type: "SET_EXIT_ERROR",
-        payload: "Failed to skip onboarding. Please try again.",
-      });
-    } finally {
-      setLoading(false);
+      dispatch({ type: "SET_EXIT_ERROR", payload: skipErrorText(error) });
     }
-  }, [user, router, setLoading]);
+  }, [user]);
+
+  // The dashboard sends back an account whose live doc still needs onboarding
+  const canLeave = state.exitStep === "skipped" && onboardingStatus?.needsOnboarding === false;
+  useEffect(() => {
+    if (!canLeave) return;
+    cancelExit();
+    router.replace("/dashboard");
+  }, [canLeave, cancelExit, router]);
 
   const completeOnboarding = useCallback(async () => {
     if (!user) return;

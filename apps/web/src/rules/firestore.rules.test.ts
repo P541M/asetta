@@ -261,11 +261,19 @@ describe("users/{uid}", () => {
   it("allows skipping onboarding (userDocWrites skipOnboarding)", async () => {
     const { uid, db } = newUser();
     await seedUser(uid);
-    await updateDoc(userRef(db, uid), {
+    const skipped = {
       hasCompletedOnboarding: true,
       onboardingCompletedAt: new Date(),
       onboardingSkipped: true,
-    });
+    };
+    await runTransaction(
+      db,
+      async (transaction) => {
+        transaction.update(userRef(db, uid), skipped);
+      },
+      { maxAttempts: 1 },
+    );
+    await updateDoc(userRef(db, uid), skipped);
   });
 
   it("allows removing a field, which reads back as its default", async () => {

@@ -21,6 +21,8 @@ const UploadStep = dynamic(loadUploadStep, { ssr: false, loading: StepLoading })
 export function OnboardingFlow() {
   const { state, requestExit, cancelExit, confirmExit } = useOnboarding();
 
+  const isSkipping = state.exitStep !== "asking";
+
   const renderCurrentStep = () => {
     switch (state.currentStep) {
       case 2:
@@ -66,6 +68,9 @@ export function OnboardingFlow() {
         message={
           <>
             <p>You can add a semester, upload outlines and turn on reminders later.</p>
+            <p role="status" className="sr-only">
+              {isSkipping ? "Skipping setup..." : ""}
+            </p>
             {state.exitError && (
               <p role="alert" className="mt-3 text-destructive">
                 {state.exitError}
@@ -74,6 +79,8 @@ export function OnboardingFlow() {
           </>
         }
         confirmText="Skip"
+        isConfirming={isSkipping}
+        confirmingText="Skipping..."
         cancelText="Continue setup"
       />
     </>

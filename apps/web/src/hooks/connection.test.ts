@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { OUT_OF_REACH_MS, whenOutOfReach } from "./connection";
+import { answerInTime, OUT_OF_REACH_MS, whenOutOfReach } from "./connection";
 
 const stubBrowser = (onLine: boolean) => {
   const listeners = new Set<() => void>();
@@ -102,5 +102,43 @@ describe("whenOutOfReach", () => {
 
     await Promise.resolve();
     expect(resolved).toBe(false);
+  });
+});
+
+describe("answerInTime", () => {
+  it("gives back the answer and leaves no timer", async () => {
+    vi.useFakeTimers();
+
+    await expect(answerInTime(Promise.resolve("saved"))).resolves.toBe("saved");
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("passes a rejection through", async () => {
+    vi.useFakeTimers();
+    const refusal = { code: "permission-denied" };
+
+    await expect(answerInTime(Promise.reject(refusal))).rejects.toBe(refusal);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("rejects as unavailable at the limit and not before", async () => {
+    vi.useFakeTimers();
+    let failure: unknown;
+
+    void answerInTime(new Promise(() => {})).catch((error) => {
+      failure = error;
+    });
+
+    await vi.advanceTimersByTimeAsync(OUT_OF_REACH_MS - 1);
+    expect(failure).toBeUndefined();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(failure).toMatchObject({ code: "unavailable" });
+  });
+
+  it("waits for the answer when the browser says it is offline", async () => {
+    stubBrowser(false);
+
+    await expect(answerInTime(Promise.resolve("saved"))).resolves.toBe("saved");
   });
 });

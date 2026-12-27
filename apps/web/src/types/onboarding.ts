@@ -33,6 +33,8 @@ export interface OnboardingState {
   error: string | null;
   /** Why the last skip failed. Shown in the exit dialog, never on the page behind it. */
   exitError: string | null;
+  /** "skipped" once the server has the skip, until the live user doc shows it and the page leaves. */
+  exitStep: "asking" | "skipping" | "skipped";
   hasCompletedUpload: boolean;
   /** An upload is still being read, so leaving onboarding has to wait for it. */
   isUploading: boolean;
