@@ -292,6 +292,10 @@ describe("userDocErrorKind", () => {
     expect(userDocErrorKind({ code: "unavailable", message: "client is offline" })).toBe("offline");
   });
 
+  it("reads an ID token that can't be renewed without a connection as offline", () => {
+    expect(userDocErrorKind({ code: "auth/network-request-failed" })).toBe("offline");
+  });
+
   it.each([[{ code: "permission-denied" }], [new Error("boom")], ["text"], [null]])(
     "reads anything else as a failure (%j)",
     (error) => {

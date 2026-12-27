@@ -31,10 +31,13 @@ export interface UserDocUpdate {
   error: UserDocError | null;
 }
 
-/** Sorts a Firestore error: `unavailable` is the client being offline. */
+/**
+ * Sorts an error from Firestore or from the ID token it needs: both have a code for no
+ * connection.
+ */
 export function userDocErrorKind(error: unknown): UserDocError {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : null;
-  return code === "unavailable" ? "offline" : "failed";
+  return code === "unavailable" || code === "auth/network-request-failed" ? "offline" : "failed";
 }
 
 /**

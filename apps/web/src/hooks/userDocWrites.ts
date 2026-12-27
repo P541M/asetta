@@ -1,6 +1,6 @@
 import { updateProfile, type User } from "firebase/auth";
-import { serverTimestamp, updateDoc } from "firebase/firestore";
-import { getUserDocRef } from "../lib/firestore";
+import { runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
+import { db, getUserDocRef } from "../lib/firestore";
 import type { OnboardingUserData } from "../types/onboarding";
 import {
   onboardingChoicesToWrite,
@@ -8,6 +8,7 @@ import {
   type NotificationSettings,
   type UserProfile,
 } from "../utils/userDoc";
+import { answerInTime } from "./connection";
 import { settle, track } from "./pendingWrites";
 import type { WriteOutcome } from "./saveTracker";
 
@@ -65,12 +66,45 @@ export function finishOnboarding(uid: string, userData: OnboardingUserData): Pro
   );
 }
 
-export function skipOnboarding(uid: string): Promise<void> {
-  return track(
-    updateDoc(getUserDocRef(uid), {
-      hasCompletedOnboarding: true,
-      onboardingCompletedAt: new Date(),
-      onboardingSkipped: true,
-    }),
-  );
+/**
+ * Skips only if the server says so now. Kept on the device like other changes, a skip made offline
+ * would end onboarding on reconnect for a student who has gone back to it. After `signal` aborts
+ * nothing more is sent; a request already on its way can't be called back.
+ */
+export async function skipOnboarding(user: User, signal: AbortSignal): Promise<void> {
+  const ref = getUserDocRef(user.uid);
+  const skipped = {
+    hasCompletedOnboarding: true,
+    onboardingCompletedAt: new Date(),
+    onboardingSkipped: true,
+  };
+
+  let isOver = false;
+  const send = async () => {
+    // Asked for here because the transaction would wait for a new token and then send, even after
+    // the student has moved on
+    await user.getIdToken();
+    if (isOver || signal.aborted) return;
+    // One attempt: the later ones would send it after the student was told it failed
+    await runTransaction(
+      db,
+      async (transaction) => {
+        transaction.update(ref, skipped);
+      },
+      { maxAttempts: 1 },
+    );
+  };
+
+  try {
+    await answerInTime(send());
+  } finally {
+    isOver = true;
+  }
+  if (signal.aborted) return;
+
+  // A transaction doesn't change this device's copy, and the dashboard sends back an account whose
+  // copy isn't finished. The server has these values, so it doesn't matter when this one arrives.
+  track(updateDoc(ref, skipped)).catch((error) => {
+    console.error("Could not show the skipped onboarding on this device:", error);
+  });
 }

@@ -5,6 +5,7 @@ import type {
   OnboardingUserData,
 } from "../types/onboarding";
 import type { ExtractionResult } from "../types/upload";
+import { userDocErrorKind } from "./userDoc";
 
 export const initialOnboardingState: OnboardingState = {
   currentStep: 1,
@@ -15,6 +16,7 @@ export const initialOnboardingState: OnboardingState = {
   isLoading: false,
   error: null,
   exitError: null,
+  exitStep: "asking",
   hasCompletedUpload: false,
   isUploading: false,
   extractionResults: null,
@@ -47,6 +49,8 @@ type OnboardingAction =
   | { type: "SET_UPLOAD_COMPLETE"; payload: ExtractionResult }
   | { type: "ANSWER_MOVES"; payload: { asked: ExtractionResult; answered: ExtractionResult } }
   | { type: "SET_UPLOADING"; payload: boolean }
+  | { type: "START_SKIP" }
+  | { type: "SKIP_SAVED" }
   | { type: "SHOW_EXIT_MODAL" }
   | { type: "HIDE_EXIT_MODAL" };
 
@@ -94,6 +98,19 @@ export function onboardingReducer(
       return {
         ...state,
         exitError: action.payload,
+        exitStep: "asking",
+      };
+    case "START_SKIP":
+      return {
+        ...state,
+        exitStep: "skipping",
+        exitError: null,
+      };
+    case "SKIP_SAVED":
+      if (state.exitStep !== "skipping") return state;
+      return {
+        ...state,
+        exitStep: "skipped",
       };
     case "SET_UPLOAD_COMPLETE":
       return {
@@ -119,14 +136,23 @@ export function onboardingReducer(
         ...state,
         showExitModal: true,
         exitError: null,
+        exitStep: "asking",
       };
     case "HIDE_EXIT_MODAL":
       return {
         ...state,
         showExitModal: false,
         exitError: null,
+        exitStep: "asking",
       };
     default:
       return state;
   }
+}
+
+/** What the exit dialog says when the skip didn't go through. */
+export function skipErrorText(error: unknown): string {
+  return userDocErrorKind(error) === "offline"
+    ? "Couldn't skip setup. Check your internet connection, then try again."
+    : "Failed to skip onboarding. Please try again.";
 }
