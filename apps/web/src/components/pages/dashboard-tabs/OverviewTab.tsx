@@ -1,17 +1,21 @@
-import { memo, useId, useState } from "react";
+import { memo, useId, useRef, useState } from "react";
 import { CircleAlert, CloudUpload } from "lucide-react";
+import { useAuth } from "../../../contexts/AuthContext";
 import { useTab } from "../../../contexts/TabContext";
 import { useAssessmentWrites } from "../../../hooks/useAssessmentWrites";
 import { useNow } from "../../../hooks/useNow";
+import { saveSchoolTimeZone } from "../../../hooks/userDocWrites";
 import type { Assessment, AssessmentStatus } from "../../../types/assessment";
 import type { DashboardData } from "../../../types/dashboard";
-import { parseLocalDateTime } from "../../../utils/dateUtils";
+import { dueMoment } from "../../../utils/dueMoment";
 import { weekAhead, workloadByWeek } from "../../../utils/overview";
 import { matchesAssessmentFilter } from "../../../utils/semesterAssessments";
 import { countOf } from "../../../utils/text";
+import { browserTimeZone, zonesToAsk } from "../../../utils/timeZone";
 import DueItem from "../../calendar/DueItem";
 import CourseStandings from "../../overview/CourseStandings";
 import DatesToCheck from "../../overview/DatesToCheck";
+import SchoolZoneQuestion from "../../overview/SchoolZoneQuestion";
 import WeekAhead from "../../overview/WeekAhead";
 import WorkloadChart from "../../overview/WorkloadChart";
 import StatusSelect from "../../tables/assessments/StatusSelect";
@@ -21,8 +25,8 @@ import EmptyState from "../../ui/EmptyState";
 import PanelHeader from "../../ui/PanelHeader";
 import TabError from "./TabError";
 
-const dueAt = (assessment: Assessment) =>
-  parseLocalDateTime(assessment.dueDate, assessment.dueTime).getTime();
+// Every assessment here moved to another zone keeps the order, so this needs no special case
+const dueAt = (assessment: Assessment) => dueMoment(assessment).getTime();
 
 /**
  * The dashboard's first page: dates to check, what is overdue, the week ahead, where each course
@@ -43,6 +47,9 @@ const OverviewTab = memo(function OverviewTab({
     data;
   const { saveStatus } = useAssessmentWrites(selectedSemesterId);
   const [statusFailed, setStatusFailed] = useState(false);
+  const { user, schoolTimeZone, previousTimeZone } = useAuth();
+  const [zoneFailed, setZoneFailed] = useState(false);
+  const leftColumn = useRef<HTMLDivElement>(null);
 
   if (error) return <TabError message={error} />;
 
@@ -81,6 +88,20 @@ const OverviewTab = memo(function OverviewTab({
     />
   );
 
+  const ask = zonesToAsk({ schoolTimeZone, previousTimeZone }, browserTimeZone(), now);
+  const answerSchoolZone = async (zone: string) => {
+    if (!user) return;
+    setZoneFailed(false);
+    // The question leaves on the click, and would take the focus with it
+    leftColumn.current?.focus();
+    try {
+      await saveSchoolTimeZone(user.uid, zone);
+    } catch (zoneError) {
+      console.error("Error saving the school's time zone:", zoneError);
+      setZoneFailed(true);
+    }
+  };
+
   const overdue = assessments
     .filter((assessment) => matchesAssessmentFilter(assessment, "overdue", now))
     .sort((a, b) => dueAt(a) - dueAt(b));
@@ -99,9 +120,16 @@ const OverviewTab = memo(function OverviewTab({
           <AlertDescription>The status wasn&apos;t saved. Try again.</AlertDescription>
         </Alert>
       )}
+      {zoneFailed && (
+        <Alert variant="destructive" className="mb-6">
+          <CircleAlert aria-hidden />
+          <AlertDescription>Your answer wasn&apos;t saved. Try again.</AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-1 gap-x-10 gap-y-10 list-lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="min-w-0 space-y-10">
+        <div ref={leftColumn} tabIndex={-1} className="min-w-0 space-y-10 outline-hidden">
+          {ask && <SchoolZoneQuestion {...ask} onAnswer={answerSchoolZone} />}
           {stats.needsReview > 0 && (
             <DatesToCheck
               count={stats.needsReview}

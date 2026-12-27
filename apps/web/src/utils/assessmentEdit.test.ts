@@ -275,3 +275,14 @@ describe("unsaved change detection", () => {
     expect(hasUnsavedEdit({ ...flaggedInitial, dueDate: "2026-12-12" }, flagged)).toBe(true);
   });
 });
+
+describe("an assessment with the moment made on read", () => {
+  const read = makeAssessment({ dueAt: new Date(Date.UTC(2026, 9, 16, 3, 59)) });
+
+  it("never writes it", () => {
+    const result = checkEdit({ ...editValues(read), dueTime: "17:00" }, read, []);
+    if ("errors" in result) throw new Error(JSON.stringify(result.errors));
+    expect(result.fields).not.toHaveProperty("dueAt");
+    expect(editChanges(result.fields, read)).toEqual({ set: { dueTime: "17:00" }, remove: [] });
+  });
+});

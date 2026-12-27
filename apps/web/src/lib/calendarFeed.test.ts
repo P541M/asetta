@@ -287,3 +287,49 @@ describe("calendarFile", () => {
     expect(fake.store.get(calendarLinkPath("u1"))?.file).toBe(ics);
   });
 });
+
+describe("calendarFile with a school zone", () => {
+  const seed = (user: Record<string, unknown>) => {
+    const token = newCalendarToken();
+    const fake = fakeCalendarFirestore({
+      "users/u1": user,
+      [calendarLinkPath("u1")]: { token },
+      "users/u1/semesters/s1": { name: "Fall" },
+      "users/u1/semesters/s1/assessments/a1": {
+        courseName: "CIS 3760",
+        assignmentName: "Midterm",
+        dueDate: "2026-10-15",
+        dueTime: "23:59",
+        weight: 30,
+      },
+    });
+    return { token, fake };
+  };
+
+  it("reads due times in the school's zone, not the device's", async () => {
+    const { token, fake } = seed({
+      timeZone: "America/Vancouver",
+      schoolTimeZone: "America/Toronto",
+    });
+    expect(await calendarFile(fake.db, token, NOW)).toContain("DTEND:20261016T035900Z");
+  });
+
+  it("uses the device's zone when the school's isn't one", async () => {
+    const { token, fake } = seed({ timeZone: "America/Vancouver", schoolTimeZone: "Mars/Base" });
+    expect(await calendarFile(fake.db, token, NOW)).toContain("DTEND:20261016T065900Z");
+  });
+
+  it("reuses the file after a change until it is 6 hours old", async () => {
+    const { token, fake } = seed({ timeZone: "America/Vancouver" });
+    const first = await calendarFile(fake.db, token, NOW);
+
+    fake.store.set("users/u1", {
+      timeZone: "America/Vancouver",
+      schoolTimeZone: "America/Toronto",
+    });
+    const before = new Date(NOW.getTime() + REUSE_MS - 60_000);
+    expect(await calendarFile(fake.db, token, before)).toBe(first);
+    const after = new Date(NOW.getTime() + REUSE_MS);
+    expect(await calendarFile(fake.db, token, after)).toContain("DTEND:20261016T035900Z");
+  });
+});

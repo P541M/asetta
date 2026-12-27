@@ -44,7 +44,8 @@ All new code follows these.
   server's first answer: the doc is created in a transaction only when the server says it is
   missing (an offline cache can't, and a transaction can't overwrite a doc created on another
   device in the meantime), `lastLogin` at most once per local day, and the zone when it is missing
-  or has changed.
+  or has changed. With a changed zone and no school zone, the one the device left is kept as
+  `previousTimeZone`, so the Overview can ask which is the school's.
 - **`_app` ships Firebase Auth, never Firestore.** `lib/firebase.ts` holds the app and
   Auth; `db` lives in `lib/firestore.ts`, which nothing in `_app`'s import graph (`AuthContext`,
   `useUserDoc`, what they import) may import statically. Firestore code those files need loads
@@ -143,20 +144,28 @@ All new code follows these.
 
 ### Dates and extracted assessments
 
-- **Due dates are local calendar days**: day counts come from `getDaysUntil`
-  (`utils/dateUtils.ts`), which counts calendar days in the viewer's timezone (due tomorrow is
-  "Due tomorrow" at any hour) and goes negative once the due moment passes. Stored
+- **Due dates are local calendar days**: day counts come from `getDaysUntil` or
+  `calendarDaysUntil` (`utils/dateUtils.ts`), which count calendar days in the viewer's timezone
+  (due tomorrow is "Due tomorrow" at any hour) and go negative once the due moment passes. Stored
   `dueDate`/`dueTime` pairs are parsed only via `parseLocalDateTime`, never
   `new Date("YYYY-MM-DD")` (UTC midnight, the wrong local day for most users) or
-  `` new Date(`${date}T${time}`) `` (Safari's strict parser rejects unpadded times). The one
-  exception is the ICS export (`utils/icsGenerator.ts`): it writes floating wall-clock time, so
-  it does its date math in UTC, where no DST gap can shift it. On the server, which has no
-  viewer, a stored date and time become an instant only in `lib/reminderSchedule.ts`, in the
-  user's stored `timeZone`; it is the only module that imports the time zone library
-  (`@date-fns/tz`). The calendar link (`lib/calendarFeed.ts`) writes exact UTC instants from
-  `dueInstant` in that same module. Anything
-  that renders time-relative text reads the clock from `hooks/useNow` (ticks each minute and on
-  tab wake), so labels on a page left open overnight stay true.
+  `` new Date(`${date}T${time}`) `` (Safari's strict parser rejects unpadded times).
+- **A due time becomes a moment only through `dueMoment`** (`utils/dueMoment.ts`), which reads the
+  stored pair in the school's zone (`schoolTimeZone` on the user doc) once the student has set
+  one, and on the device's clock until then. The day it falls on is `dueDay` and its text is
+  `dueText` or `dueTimeText`, all in the viewer's zone. `dueAt` is made on read
+  (`useSemesterAssessments`) and never stored. Forms and everything that compares stored text
+  stay in the school's date and time.
+- **The server reads a due time in `schoolTimeZone`, then `timeZone`.** With a school zone the
+  app and the server share one conversion, `zonedMoment` (`utils/timeZone.ts`), built on `Intl`:
+  the time zone library (`@date-fns/tz`) picks a repeated autumn hour by the host's zone, so it
+  stays out of the browser, and only `lib/reminderSchedule.ts` imports it. The calendar link
+  (`lib/calendarFeed.ts`) writes exact UTC instants from `dueInstant` in that module.
+- **The ICS export** (`utils/icsGenerator.ts`) writes exact UTC times with a school zone. Without
+  one it writes floating wall-clock time, so it does its date math in UTC, where no DST gap can
+  shift it.
+- Anything that renders time-relative text reads the clock from `hooks/useNow` (ticks each minute
+  and on tab wake), so labels on a page left open overnight stay true.
 - **Extracted assessments are stored only through `normalizeExtractedAssessment`**
   (`lib/upload/normalize.ts`): a real calendar `dueDate`, a padded 24-hour `dueTime`, a weight from
   0 to 100, trimmed and capped names, `isBonus: true` when the name marks it as bonus, and
@@ -582,6 +591,7 @@ and puts its variable on `:root` so menus and dialogs in `document.body` get it.
   because it appends an empty paragraph after a closing list and would save on open; adding an
   extension needs a founder decision. Toolbar state is read through `useEditorState` so the editor
   doesn't re-render on every transaction.
+- **A list too long for a menu is `ui/native-select`**, the browser's own select in `Input`'s look.
 - **Actions that change or remove a row live in its "..." menu** (founder call; `RowMenu` in
   `tables/assessments/`), so the row itself only reads and takes notes. Name the trigger after its
   row ("More actions for Midterm exam"). Non-bonus rows also offer "Best-of group", which opens
@@ -796,7 +806,8 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   width doesn't show. Dialogs stay outside the container, which would trap them.
 - **The rows don't repeat a course their heading names** (one course's view, or "By course").
 - Rows are tonal cards (`rounded-card card-p-4 bg-secondary/50`), tightened to `py-3` in columns. On phones everything in a card shares its left edge: the checkbox sits by the menu.
-- **A date in a list comes from `formatDue`** (`utils/dateUtils.ts`): no year when it is this year's.
+- **A date in a list comes from `dueText`** (`utils/dueMoment.ts`): no year when it is this year's,
+  and the zone's short name when the time on this clock isn't the stored one.
 - **An assessment is edited in its place in the list, never in a pop-up** (founder call;
   `AssessmentEditForm`). The row opens into a labeled form on a raised card (`bg-card shadow-lg`, a
   faint ring), not `bg-popover`, whose dark gray hides the fields. The name has the focus, Enter saves, Escape cancels,
@@ -934,8 +945,10 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   changes, Escape and a click outside do nothing (`utils/dayDialog.ts`); Cancel and the X still
   close. One day has the tab stop; the arrow keys, Home, End, Page Up and
   Page Down move it, across months too (`utils/calendar.ts`). A day's entry is the assessment's name
-  under its status icon, with a time only when it isn't 11:59 PM. A phone's cell has dots, and the
-  month follows as a list (`MonthAgenda`).
+  under its status icon, with a time only when it isn't 11:59 PM. When the device's clock differs
+  from the school's, every time shows, even 11:59 PM, and a line above the grid names both zones,
+  which a cell has no room for. A phone's cell has dots, and the month follows as a list
+  (`MonthAgenda`).
 - **A course's page is its grade and its assessments** (founder call; `CoursePage`, inside Courses as
   `?course=`, which old Grades links open too). First one card (`GradeSummary`): four figures side by
   side, each a `text-figure` over its `text-meta` label (the grade, what the target still takes, the
@@ -972,7 +985,8 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   the left, the courses and the workload on the right. The week ahead is seven day buttons from
   today, each with a dot per assessment in its course's color, and the chosen day's list under them;
   it opens on the first day with something due. Each course shows its grade on a meter with its
-  target marked.
+  target marked. Once the device has changed zone and no school zone is set, the left column starts
+  by asking which zone is the school's (`SchoolZoneQuestion`).
 - **The workload chart** (`WorkloadChart`) is one series in the app's color: a column per week, at
   most 24px wide with a 4px rounded top, and only the heaviest week labeled. Each column is a button
   whose accessible name gives its week, weight and count, with the same in a tooltip on hover and
@@ -1033,9 +1047,11 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
 - **Everything that is picked applies at once** (theme, switches, reminder timing): the controls
   read the live doc, which shows the local write at once; a refused write is reverted by Firestore
   and shows an inline destructive alert in its group.
-- **What is typed saves from one bar** (`SaveBar`): the name, the institution and the reminder
-  address. It floats over the bottom of the page while something is unsaved, so showing it moves
-  nothing, and it offers Discard. Enter in a field saves too. A save clears the edits it wrote.
+- **What is typed saves from one bar** (`SaveBar`): the name, the institution, the school's time
+  zone and the reminder address. The zone is picked, but waits for the bar: on Windows the arrow
+  keys change a closed select one option at a time, and each would be a write. The bar floats over
+  the bottom of the page while something is unsaved, so showing it moves nothing, and it offers
+  Discard. Enter in a field saves too. A save clears the edits it wrote.
 - **The reminder timing says when reminders go out**, beside its menu for every choice, in the
   Email reminders group and in onboarding's notifications step alike: "Reminders go out at about
   9:30 AM in your time zone". The menu's trigger is `aria-describedby` that line; the custom-days

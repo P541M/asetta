@@ -6,7 +6,8 @@ import { useAssessmentWrites } from "../../hooks/useAssessmentWrites";
 import { useNow } from "../../hooks/useNow";
 import { useUnsavedNotes } from "../../hooks/useNoteSave";
 import { useUndoableDelete } from "../../hooks/useUndoableDelete";
-import { getDaysUntil } from "../../utils/dateUtils";
+import { calendarDaysUntil } from "../../utils/dateUtils";
+import { dueMoment } from "../../utils/dueMoment";
 import { Assessment, AssessmentStatus, AssessmentsTableProps } from "../../types/assessment";
 import { arrangeRows, withLocalChanges, type ClosedNote } from "../../utils/assessmentRows";
 import { coursesForEdit } from "../../utils/courseSuggestions";
@@ -243,7 +244,7 @@ const AssessmentsTable: React.FC<AssessmentsTableProps> = ({
                       daysTillDue={
                         isCompletedStatus(assessment.status)
                           ? null
-                          : getDaysUntil(assessment.dueDate, assessment.dueTime, now)
+                          : calendarDaysUntil(dueMoment(assessment), now)
                       }
                       isSelected={selected.includes(assessment.id || "")}
                       onToggleSelect={() => selection.toggle(assessment.id || "")}

@@ -30,6 +30,7 @@ import {
   reminderRecipient,
   sameAddress,
 } from "../utils/notificationEmail";
+import { schoolTimeZoneFromUserDoc } from "../utils/userDoc";
 import { devLog } from "../utils/devLog";
 
 /** What became of one user's reminder email; "skipped" when there was nothing to send. */
@@ -45,13 +46,14 @@ export async function processUser(
 ): Promise<EmailStatus> {
   const userData = userDoc.data();
   const timeZone = resolveTimeZone(userData.timeZone);
+  const schoolTimeZone = schoolTimeZoneFromUserDoc(userData);
   let outcome: { status: EmailStatus; retry: boolean } = { status: "skipped", retry: false };
 
   const preferences = reminderPreferences(userData);
   if (preferences) {
     const { assessments, names } = await readAssessments(
       userDoc,
-      reminderDueDates(timeZone, now, preferences.daysBefore),
+      reminderDueDates(timeZone, now, preferences.daysBefore, schoolTimeZone),
     );
     outcome = await sendReminders(db, mailer, {
       uid: userDoc.id,
@@ -61,6 +63,7 @@ export async function processUser(
         assessments,
         settings: preferences,
         timeZone,
+        schoolTimeZone,
         now,
       }),
       names,
@@ -369,6 +372,7 @@ export async function sendReminders(
         ...names.get(reminder.assessmentId)!,
         dueDate: reminder.dueDate,
         dueTime: reminder.dueTime,
+        ...reminder.local,
         daysUntilDue: reminder.daysUntilDue,
       })),
     );

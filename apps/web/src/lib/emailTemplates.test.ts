@@ -109,3 +109,17 @@ describe("confirmAddressEmail", () => {
     expect(text).toContain("ignore");
   });
 });
+
+describe("reminderEmail with a zone", () => {
+  it("names it after the time, in the HTML and the text", () => {
+    const { html, text } = reminderEmail([details({ dueTime: "20:59", zone: "PDT" })]);
+    expect(text).toContain("at 8:59 PM PDT");
+    expect(html).toContain("at 8:59 PM PDT");
+  });
+
+  it("names none without one", () => {
+    const { html, text } = reminderEmail([details({ dueTime: "20:59" })]);
+    expect(text).not.toContain("PDT");
+    expect(html).not.toContain("PDT");
+  });
+});

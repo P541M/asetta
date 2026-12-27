@@ -23,5 +23,9 @@ export interface AuthContextType {
   onboardingChoices: OnboardingUserData;
   /** The notification address confirmed through its link, or null. */
   verifiedEmail: string | null;
+  /** The zone due times are read in, or null to read them on the device's clock. */
+  schoolTimeZone: string | null;
+  /** The zone the device left, while there is still the school's to ask about. */
+  previousTimeZone: string | null;
   logout: () => Promise<void>;
 }

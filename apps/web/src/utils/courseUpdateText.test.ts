@@ -9,6 +9,7 @@ import {
   nothingToReview,
   undoneExceptText,
 } from "./courseUpdateText";
+import { formatDue } from "./dateUtils";
 
 const empty = updateLines([], makeAnswer(), {});
 const title = (answer = makeAnswer(), lines = empty) =>
@@ -50,6 +51,14 @@ describe("update text", () => {
     expect(addText({ ...added, needsReview: true, weight: 0 }, now)).toBe(
       "Add it, with no due date yet",
     );
+  });
+
+  it("says when added work is due where the student is", () => {
+    const said = addText(added, now, "America/Toronto");
+    // 11:59 PM in Toronto on the 20th is the 21st in India
+    const isAtSchool = process.env.TZ === "America/Toronto";
+    expect(said.includes(formatDue("2026-11-20", "23:59", now))).toBe(isAtSchool);
+    expect(said.includes("GMT+5:30")).toBe(!isAtSchool);
   });
 
   it("counts each part that was written", () => {

@@ -11,7 +11,10 @@ import {
   onboardingChoicesToWrite,
   onboardingStatusFromUserDoc,
   pathAfterAuth,
+  previousTimeZoneFromUserDoc,
+  previousTimeZoneToWrite,
   profileFromUserDoc,
+  schoolTimeZoneFromUserDoc,
   shouldRedirectToOnboarding,
   timeZoneToWrite,
   userDocErrorKind,
@@ -336,6 +339,42 @@ describe("timeZoneToWrite", () => {
   });
 });
 
+describe("schoolTimeZoneFromUserDoc and previousTimeZoneFromUserDoc", () => {
+  it.each([
+    ["schoolTimeZone", schoolTimeZoneFromUserDoc],
+    ["previousTimeZone", previousTimeZoneFromUserDoc],
+  ])("reads %s only when it is a real zone", (field, read) => {
+    expect(read({ [field]: "America/Toronto" })).toBe("America/Toronto");
+    expect(read({ [field]: "Mars/Base" })).toBeNull();
+    expect(read({ [field]: 42 })).toBeNull();
+    expect(read({})).toBeNull();
+    expect(read(undefined)).toBeNull();
+  });
+});
+
+describe("previousTimeZoneToWrite", () => {
+  const now = new Date(2026, 9, 15);
+  const stored = { timeZone: "America/Toronto" };
+
+  it("keeps the zone the device is leaving", () => {
+    expect(previousTimeZoneToWrite(stored, "America/Vancouver", now)).toBe("America/Toronto");
+  });
+
+  it.each([
+    ["a school zone is set", { ...stored, schoolTimeZone: "America/Toronto" }, "Asia/Tokyo"],
+    [
+      "an earlier zone is already kept",
+      { timeZone: "America/Vancouver", previousTimeZone: "America/Toronto" },
+      "Asia/Tokyo",
+    ],
+    ["no zone was stored", {}, "Asia/Tokyo"],
+    ["the stored zone isn't one", { timeZone: "Mars/Base" }, "Asia/Tokyo"],
+    ["the clocks agree", stored, "America/New_York"],
+  ])("is null when %s", (_case, data, zone) => {
+    expect(previousTimeZoneToWrite(data, zone, now)).toBeNull();
+  });
+});
+
 describe("verifiedEmailFromUserDoc", () => {
   it("reads the address the server confirmed", () => {
     expect(verifiedEmailFromUserDoc({ verifiedEmail: "sam.lee@uni.example.test" })).toBe(
@@ -445,6 +484,8 @@ describe("userDocValues", () => {
       notificationSettings: notificationSettingsFromUserDoc(undefined),
       onboardingChoices: onboardingChoicesFromUserDoc(undefined),
       verifiedEmail: verifiedEmailFromUserDoc(undefined),
+      schoolTimeZone: null,
+      previousTimeZone: null,
     });
   });
 });
@@ -531,6 +572,8 @@ describe("isSameUserDocUpdate", () => {
     ["showDaysTillDue", { showDaysTillDue: false }],
     ["showWeight", { showWeight: false }],
     ["showNotes", { showNotes: false }],
+    ["schoolTimeZone", { schoolTimeZone: "America/Toronto" }],
+    ["previousTimeZone", { previousTimeZone: "America/Toronto" }],
     ["hasCompletedOnboarding", { hasCompletedOnboarding: false }],
     ["onboardingCompletedAt", { onboardingCompletedAt: timestamp(new Date(2026, 8, 2, 12, 5)) }],
   ])("detects a change in %s", (_field, change) => {

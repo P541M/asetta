@@ -2,15 +2,18 @@ import { useMemo, useState } from "react";
 import { CalendarSync, Download } from "lucide-react";
 import { isCompletedStatus } from "../../constants/assessment";
 import { useNow } from "../../hooks/useNow";
+import { useSchoolZoneElsewhere } from "../../hooks/useSchoolZoneElsewhere";
 import type { Assessment } from "../../types/assessment";
 import { addMonths, monthSummary } from "../../utils/calendar";
 import { dateString } from "../../utils/dateUtils";
+import { dueDay } from "../../utils/dueMoment";
 import { generateICSFile } from "../../utils/icsGenerator";
 import {
   arrangeAssessments,
   matchesAssessmentFilter,
   NEEDS_REVIEW_FILTER,
 } from "../../utils/semesterAssessments";
+import { browserTimeZone, zoneCity } from "../../utils/timeZone";
 import ViewMenu from "../tables/assessments/ViewMenu";
 import { Button } from "../ui/button";
 import PanelHeader from "../ui/PanelHeader";
@@ -33,7 +36,8 @@ interface CalendarViewProps {
 const byDay = (assessments: Assessment[]): Map<string, Assessment[]> => {
   const days = new Map<string, Assessment[]>();
   for (const assessment of arrangeAssessments(assessments, "due")[0]?.assessments ?? []) {
-    days.set(assessment.dueDate, [...(days.get(assessment.dueDate) ?? []), assessment]);
+    const day = dueDay(assessment);
+    days.set(day, [...(days.get(day) ?? []), assessment]);
   }
   return days;
 };
@@ -46,6 +50,7 @@ const CalendarView = ({
   courseColors,
 }: CalendarViewProps) => {
   const now = useNow();
+  const schoolZone = useSchoolZoneElsewhere();
   // The day the keyboard is on, whose month is the one on screen
   const [cursor, setCursor] = useState(() => new Date());
   const [openDay, setOpenDay] = useState<Date | null>(null);
@@ -67,7 +72,7 @@ const CalendarView = ({
 
   const monthName = cursor.toLocaleDateString(undefined, { month: "long" });
   const monthKey = dateString(cursor).slice(0, 7);
-  const dueThisMonth = assessments.filter((a) => a.dueDate.startsWith(monthKey));
+  const dueThisMonth = assessments.filter((a) => dueDay(a).startsWith(monthKey));
   const toDo = dueThisMonth.filter((a) => !isCompletedStatus(a.status));
 
   const [exportedSkipped, setExportedSkipped] = useState(0);
@@ -125,6 +130,13 @@ const CalendarView = ({
           </>
         }
       />
+
+      {schoolZone && (
+        <p className="mb-4 text-meta text-muted-foreground">
+          Due times are shown in {zoneCity(browserTimeZone() ?? "")} time. Your school is on{" "}
+          {zoneCity(schoolZone)} time.
+        </p>
+      )}
 
       {exportedSkipped > 0 && unconfirmedCount > 0 && (
         <p role="status" className="text-body text-muted-foreground">

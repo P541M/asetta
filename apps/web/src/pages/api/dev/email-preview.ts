@@ -5,6 +5,7 @@ import type { EmailContent } from "../../../lib/emailTemplates";
 const VARIANTS = [
   ["Reminder, due in 3 days", "email=reminder"],
   ["Reminder, due tomorrow", "email=reminder&days=1"],
+  ["Reminder, due time in another zone", "email=reminder&zone=PDT"],
   ["Reminder, five assessments on one day", "email=reminder&count=5"],
   [
     "Reminder, five assessments over three days (a late one catching up)",
@@ -35,7 +36,7 @@ function localDate(days: number): string {
 }
 
 function render(req: NextApiRequest, appUrl: string): EmailContent | null {
-  const { email, name, days, count } = req.query;
+  const { email, name, days, count, zone } = req.query;
   if (email === "welcome") {
     return welcomeEmail(typeof name === "string" ? name : undefined, appUrl);
   }
@@ -50,7 +51,12 @@ function render(req: NextApiRequest, appUrl: string): EmailContent | null {
     return reminderEmail(
       SAMPLES.slice(0, total).map((sample, index) => {
         const daysUntilDue = inDays[Math.min(index, inDays.length - 1)];
-        return { ...sample, dueDate: localDate(daysUntilDue), daysUntilDue };
+        return {
+          ...sample,
+          dueDate: localDate(daysUntilDue),
+          daysUntilDue,
+          ...(typeof zone === "string" ? { zone } : {}),
+        };
       }),
       appUrl,
     );

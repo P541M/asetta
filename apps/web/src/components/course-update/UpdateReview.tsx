@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { CircleAlert, TriangleAlert } from "lucide-react";
+import { useAuth } from "../../contexts/AuthContext";
 import type { CourseUpdate } from "../../hooks/useCourseUpdate";
 import type { Assessment } from "../../types/assessment";
 import type { CourseUpdateAnswer } from "../../types/courseUpdate";
@@ -18,7 +19,7 @@ import {
   MESSAGE_ONLY_NAMED,
   otherCourseText,
 } from "../../utils/courseUpdateText";
-import { formatDue } from "../../utils/dateUtils";
+import { dueText, inSchoolZone } from "../../utils/dueMoment";
 import { formatPercent } from "../../utils/gradeCalculations";
 import { countOf } from "../../utils/text";
 import { Alert, AlertDescription } from "../ui/alert";
@@ -62,6 +63,7 @@ const UpdateReview = ({
   failure,
   now,
 }: UpdateReviewProps) => {
+  const { schoolTimeZone } = useAuth();
   const { links } = update;
   const source = answer.source;
   const leftOut = leftOutText(answer.leftOut, courseName);
@@ -95,8 +97,10 @@ const UpdateReview = ({
     detail,
   });
 
+  const dateText = (dueDate: string, dueTime: string) =>
+    dueText(inSchoolZone({ dueDate, dueTime }, schoolTimeZone), true, now);
   const due = (dueDate: string | null, dueTime: string) =>
-    dueDate === null ? "No due date yet" : `From ${formatDue(dueDate, dueTime, now)}`;
+    dueDate === null ? "No due date yet" : `From ${dateText(dueDate, dueTime)}`;
 
   const menu = (foundId: string, foundName: string, value: string, options: Assessment[]) => (
     <SameAsMenu
@@ -120,7 +124,7 @@ const UpdateReview = ({
           <>
             <span className="block">{due(date.from.dueDate, date.from.dueTime)}</span>
             <span className="block font-medium">
-              To {formatDue(date.to.dueDate, date.to.dueTime, now)}
+              To {dateText(date.to.dueDate, date.to.dueTime)}
             </span>
           </>,
           <>
@@ -189,6 +193,7 @@ const UpdateReview = ({
                 needsReview: found.dueDate ? undefined : true,
               },
               now,
+              schoolTimeZone,
             ),
             quoted,
           ),

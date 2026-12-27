@@ -3,7 +3,7 @@
 import type { CourseUpdateAnswer } from "../types/courseUpdate";
 import type { AddedAssessment, UpdateLines } from "./courseUpdate";
 import type { UpdateUndo } from "./courseUpdateSteps";
-import { formatDue } from "./dateUtils";
+import { dueText, inSchoolZone } from "./dueMoment";
 import { formatPercent } from "./gradeCalculations";
 import { countOf } from "./text";
 
@@ -77,8 +77,11 @@ export function addText(
     needsReview,
   }: Pick<AddedAssessment, "dueDate" | "dueTime" | "weight" | "needsReview">,
   now: Date,
+  schoolTimeZone: string | null = null,
 ) {
-  const due = needsReview ? "with no due date yet" : `due ${formatDue(dueDate, dueTime, now)}`;
+  const due = needsReview
+    ? "with no due date yet"
+    : `due ${dueText(inSchoolZone({ dueDate, dueTime }, schoolTimeZone), true, now)}`;
   return `Add it, ${due}${weight ? `, ${formatPercent(weight)}` : ""}`;
 }
 

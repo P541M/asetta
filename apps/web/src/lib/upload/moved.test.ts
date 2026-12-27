@@ -470,6 +470,14 @@ describe("answeredResult, didMove and movesAnswerText", () => {
     expect(didMove(noneMoved)).toBe(false);
   });
 
+  it("says the day it is now due where the student is", () => {
+    const now = new Date(2026, 9, 15, 12, 0);
+    const said = movesAnswerText({ moved: [m1], notMoved: [] }, [m1], now, "America/Toronto");
+    // 11:59 PM in Toronto on the 9th is the 10th in India
+    const day = process.env.TZ === "America/Toronto" ? "2026-11-09" : "2026-11-10";
+    expect(said).toContain(formatDue(day, null, now));
+  });
+
   it("describes each answer clearly", () => {
     const now = new Date(2026, 9, 15, 12, 0);
     const nov9 = formatDue("2026-11-09", null, now);

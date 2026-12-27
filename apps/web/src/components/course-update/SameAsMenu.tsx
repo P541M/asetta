@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import type { Assessment } from "../../types/assessment";
 import { NEW } from "../../utils/courseUpdate";
-import { formatDue } from "../../utils/dateUtils";
+import { dueText } from "../../utils/dueMoment";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -34,8 +34,10 @@ const SameAsMenu = ({
   onPick,
 }: SameAsMenuProps) => {
   // Five quizzes are told apart by their dates
-  const optionText = ({ assignmentName, dueDate, needsReview }: Assessment) =>
-    `${assignmentName}, ${needsReview ? "no due date yet" : formatDue(dueDate, null, now)}`;
+  const optionText = (assessment: Assessment) =>
+    `${assessment.assignmentName}, ${
+      assessment.needsReview ? "no due date yet" : dueText(assessment, false, now)
+    }`;
   const picked = options.find(({ id }) => id === value);
   const shown = picked ? optionText(picked) : value === NEW ? "It's new" : "Choose...";
 

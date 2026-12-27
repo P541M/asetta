@@ -1039,3 +1039,12 @@ describe("best-of groups", () => {
     }
   });
 });
+
+describe("breakdownStatus with a school zone", () => {
+  it("turns overdue at the school's moment", () => {
+    const due = new Date(Date.UTC(2026, 9, 16, 3, 59));
+    const row = makeAssessment({ dueDate: "2026-10-15", dueAt: due });
+    expect(breakdownStatus(row, new Date(due.getTime() - 60_000))).toBe("pending");
+    expect(breakdownStatus(row, new Date(due.getTime() + 60_000))).toBe("overdue");
+  });
+});

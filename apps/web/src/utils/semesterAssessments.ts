@@ -2,7 +2,8 @@ import type { DocumentData } from "firebase/firestore";
 import { Assessment } from "../types/assessment";
 import { CourseStats } from "../types/course";
 import { isCompletedStatus, normalizeStatus } from "../constants/assessment";
-import { getTodayDateString, parseLocalDateTime } from "./dateUtils";
+import { getTodayDateString } from "./dateUtils";
+import { dueDay, dueMoment } from "./dueMoment";
 import { isBestOfCount } from "./bestOf";
 import { computeCurrentGrade } from "./gradeCalculations";
 
@@ -15,8 +16,7 @@ export interface DashboardStats {
   needsReview: number;
 }
 
-const dueAt = (assessment: Assessment): number =>
-  parseLocalDateTime(assessment.dueDate, assessment.dueTime).getTime();
+const dueAt = (assessment: Assessment): number => dueMoment(assessment).getTime();
 
 const isOpen = (assessment: Assessment): boolean => !isCompletedStatus(assessment.status);
 
@@ -143,7 +143,7 @@ export function processCourseStats(assessmentsList: Assessment[], now: Date): Co
       totalAssessments: assessments.length,
       pendingAssessments: assessments.length - completed.length,
       completedAssessments: completed.length,
-      nextDueDate: nextUpcoming ? nextUpcoming.dueDate : null,
+      nextDueDate: nextUpcoming ? dueDay(nextUpcoming) : null,
       nextAssignment: nextUpcoming ? nextUpcoming.assignmentName : null,
       progress,
       overdueAssessments: assessments.filter((a) => isOverdue(a, now)).length,

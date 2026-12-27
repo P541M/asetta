@@ -1,5 +1,6 @@
 import type { Assessment } from "../types/assessment";
 import { formatLocalDateTime } from "./dateUtils";
+import { dueMoment, isElsewhere } from "./dueMoment";
 import { weightNote } from "./gradeCalculations";
 import { toMillis } from "./refusedWrites";
 
@@ -39,10 +40,20 @@ export function notesToSave(html: string): string | null {
 export function assessmentDetails(assessment: Assessment): string {
   const { assignmentName, courseName, dueDate, dueTime, weight, isBonus, status } = assessment;
   const notes = notesText(assessment.notes ?? "");
+  const due = isElsewhere(assessment)
+    ? dueMoment(assessment).toLocaleString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "numeric",
+        timeZoneName: "short",
+      })
+    : formatLocalDateTime(dueDate, dueTime);
   return [
     `Assessment: ${assignmentName}`,
     `Course: ${courseName}`,
-    `Due: ${formatLocalDateTime(dueDate, dueTime)}`,
+    `Due: ${due}`,
     ...(weight > 0 || isBonus ? [`Weight: ${weight}%${weightNote(assessment)}`] : []),
     `Status: ${status}`,
     ...(notes ? [`\nNotes:\n${notes}`] : []),

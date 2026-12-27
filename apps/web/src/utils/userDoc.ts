@@ -1,6 +1,7 @@
 import type { DocumentData } from "firebase/firestore";
 import type { OnboardingUserData } from "../types/onboarding";
 import { storedDate } from "./dateUtils";
+import { sameClock, validTimeZone } from "./timeZone";
 
 /** Reads of the user doc (`users/{uid}`) and the rules for what sign-in and onboarding write. */
 
@@ -168,6 +169,16 @@ export function verifiedEmailFromUserDoc(data: DocumentData | undefined): string
   return typeof data?.verifiedEmail === "string" ? data.verifiedEmail : null;
 }
 
+/** The zone due times are read in, or null to read them on the device's clock. */
+export function schoolTimeZoneFromUserDoc(data: DocumentData | undefined): string | null {
+  return validTimeZone(data?.schoolTimeZone);
+}
+
+/** The zone the device was in before it changed, while the school's is still to be asked. */
+export function previousTimeZoneFromUserDoc(data: DocumentData | undefined): string | null {
+  return validTimeZone(data?.previousTimeZone);
+}
+
 const localDay = (date: Date) => `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
 
 /**
@@ -187,6 +198,20 @@ export function lastLoginToWrite(stored: unknown, now: Date): Date | null {
  */
 export function timeZoneToWrite(stored: unknown, browserZone: string | null): string | null {
   return browserZone && browserZone !== stored ? browserZone : null;
+}
+
+/**
+ * The zone the device is leaving, kept so the app can ask which one is the school's; else null.
+ * The earliest is kept, so a second move still asks about where the student started.
+ */
+export function previousTimeZoneToWrite(
+  stored: DocumentData,
+  newZone: string,
+  now: Date,
+): string | null {
+  if (schoolTimeZoneFromUserDoc(stored) || previousTimeZoneFromUserDoc(stored)) return null;
+  const before = validTimeZone(stored.timeZone);
+  return before && !sameClock(before, newZone, now) ? before : null;
 }
 
 /** The notification choices onboarding starts from: what the user doc holds. */
@@ -221,6 +246,8 @@ export function userDocValues(data: DocumentData | undefined) {
     notificationSettings: notificationSettingsFromUserDoc(data),
     onboardingChoices: onboardingChoicesFromUserDoc(data),
     verifiedEmail: verifiedEmailFromUserDoc(data),
+    schoolTimeZone: schoolTimeZoneFromUserDoc(data),
+    previousTimeZone: previousTimeZoneFromUserDoc(data),
   };
 }
 

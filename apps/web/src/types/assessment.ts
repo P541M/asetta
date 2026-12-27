@@ -32,6 +32,8 @@ export interface Assessment {
    * "" when it gave no date, and missing on assessments uploaded before it was kept.
    */
   dateAsWritten?: string;
+  /** The moment it is due, when the account names the school's time zone. Made on read, never stored. */
+  dueAt?: Date;
   createdAt?: Date | Timestamp;
   updatedAt?: Date | Timestamp;
 }

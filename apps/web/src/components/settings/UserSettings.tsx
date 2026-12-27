@@ -5,6 +5,7 @@ import {
   saveDisplayPreference,
   saveNotificationSettings,
   saveProfile,
+  saveSchoolTimeZone,
 } from "../../hooks/userDocWrites";
 import type { WriteOutcome } from "../../hooks/saveTracker";
 import { SOURCE_URL } from "../../constants/links";
@@ -27,6 +28,7 @@ interface TextFields {
   displayName: string;
   institution: string;
   email: string;
+  schoolTimeZone: string;
 }
 
 interface UserSettingsProps {
@@ -35,7 +37,13 @@ interface UserSettingsProps {
 }
 
 const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
-  const { verifiedEmail, profile, displayPreferences, notificationSettings: reminders } = useAuth();
+  const {
+    verifiedEmail,
+    profile,
+    displayPreferences,
+    notificationSettings: reminders,
+    schoolTimeZone,
+  } = useAuth();
 
   const [edits, setEdits] = useState<Partial<TextFields>>({});
   const [saving, setSaving] = useState(false);
@@ -50,10 +58,12 @@ const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
     displayName: profile.displayName || user.displayName || "",
     institution: profile.institution,
     email: reminders.email,
+    schoolTimeZone: schoolTimeZone ?? "",
   };
   const form = formWithEdits(saved, edits);
   const changes = unsavedEdits(edits, saved);
   const profileChanged = "displayName" in changes || "institution" in changes;
+  const zoneChanged = "schoolTimeZone" in changes;
   // With reminders off the address isn't on the page
   const emailChanged = reminders.emailNotifications && "email" in changes;
 
@@ -80,7 +90,7 @@ const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    if (saving || (!profileChanged && !emailChanged)) return;
+    if (saving || (!profileChanged && !emailChanged && !zoneChanged)) return;
 
     if (emailChanged && form.email && !isValidEmail(form.email)) {
       setSaveError("Enter a valid email address.");
@@ -96,6 +106,7 @@ const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
       if (profileChanged) {
         await saveProfile(user, { displayName: form.displayName, institution: form.institution });
       }
+      if (zoneChanged) await saveSchoolTimeZone(user.uid, form.schoolTimeZone || null);
       let outcome: WriteOutcome | null = null;
       if (emailChanged) {
         outcome = await saveNotificationSettings(user.uid, { ...reminders, email: form.email });
@@ -184,7 +195,7 @@ const UserSettings = ({ user, onLogout }: UserSettingsProps) => {
         </p>
       </div>
 
-      {(profileChanged || emailChanged || saving) && (
+      {(profileChanged || emailChanged || zoneChanged || saving) && (
         <SaveBar
           saving={saving}
           error={saveError}

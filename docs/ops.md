@@ -95,6 +95,11 @@ The repo is public (`P541M/asetta`). What its settings do:
   the date math is in `lib/reminderSchedule.ts`):
   - Each user doc has `timeZone`, the browser's IANA zone, and `nextReminderAt`, when the cron
     should look at the user next. Users without a valid `timeZone` get `America/Toronto`.
+  - `schoolTimeZone`, when the student has set it, is the zone due dates and times are read in;
+    9:30 stays in `timeZone`. A reminder then counts back from the day it is due where the student
+    is, and the email names that date, time and zone. The sent record keeps the stored due date,
+    so a new zone never repeats an email. `previousTimeZone` is the zone a device left, kept until
+    the student says which is the school's; the cron doesn't read it.
   - The client writes `timeZone` at sign-in when it is missing or has changed, and sets
     `nextReminderAt` to the server's now with it, and again when it saves notification settings
     or finishes onboarding, so the change applies at the next run.
@@ -110,7 +115,8 @@ The repo is public (`P541M/asetta`). What its settings do:
   - **Throughput:** a run handles 10 due users at once (`USERS_AT_ONCE` in `lib/reminderCron.ts`),
     and sends each at most one email. For each user it lists the semesters, then reads, from every
     semester at once, only the assessments due in the range a reminder can come from
-    (`reminderDueDates`: today through N days on) and only the fields a reminder uses. The run's
+    (`reminderDueDates`: today through N days on, turned into the school's days when it has a zone
+    of its own) and only the fields a reminder uses. The run's
     emails share a pool of 3 Gmail connections
     (`createReminderMailer` in `lib/email.ts`), closed when the run ends. A run's time grows with
     the users due in it, not with the user count (measurements: "Baseline").

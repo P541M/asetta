@@ -1,7 +1,7 @@
 import type { DocumentData } from "firebase/firestore";
 import type { ExtractionResult, MovedAssessment, MovesAnswer } from "../../types/upload";
 import { courseKey } from "../../utils/courseSuggestions";
-import { formatDue } from "../../utils/dateUtils";
+import { dueText, inSchoolZone } from "../../utils/dueMoment";
 import { countOf } from "../../utils/text";
 import { nameKey, type Comparable } from "./alreadyThere";
 import {
@@ -256,6 +256,7 @@ export function movesAnswerText(
   answer: MovesAnswer,
   moves: readonly MovedAssessment[],
   now: Date,
+  schoolTimeZone: string | null = null,
 ): string {
   if (answer === "kept") {
     if (moves.some(hadNoDate)) {
@@ -271,7 +272,8 @@ export function movesAnswerText(
   const parts: string[] = [];
   if (answer.moved.length === 1) {
     const one = answer.moved[0];
-    parts.push(`${one.assignmentName} is now due ${formatDue(one.to.dueDate, null, now)}.`);
+    const due = dueText(inSchoolZone(one.to, schoolTimeZone), false, now);
+    parts.push(`${one.assignmentName} is now due ${due}.`);
   } else if (answer.moved.length > 1) {
     const count = countOf(answer.moved.length, "assessment");
     parts.push(
