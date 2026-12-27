@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { makeAssessment } from "@/test/assessments";
-import { assessmentDetails, MAX_NOTES_LENGTH, notesText, notesToSave } from "./notes";
+import {
+  assessmentDetails,
+  MAX_NOTES_LENGTH,
+  notesText,
+  notesToRetry,
+  notesToSave,
+  unsavedNotesText,
+} from "./notes";
 
 describe("notesText", () => {
   it("puts each paragraph, heading and line break on its own line", () => {
@@ -92,5 +99,78 @@ describe("assessmentDetails", () => {
     expect(
       assessmentDetails(makeAssessment({ weight: 2.5, bestOf: { group: "q", count: 8, of: 10 } })),
     ).toContain("Weight: 2.5% (best 8 of 10)");
+  });
+});
+
+describe("notesToRetry", () => {
+  const editedAt = new Date(2026, 9, 15, 12, 0);
+  const before = new Date(2026, 9, 15, 11, 0);
+  const after = new Date(2026, 9, 15, 13, 0);
+  const unsaved = { notes: "<p>Mine</p>", editedAt, savedNotes: "<p>Start</p>" };
+
+  it("saves the student's text when the note is unchanged since", () => {
+    expect(notesToRetry(unsaved, { notes: "<p>Start</p>", updatedAt: before })).toBe("<p>Mine</p>");
+  });
+
+  it("saves the student's text when only the time is newer", () => {
+    expect(notesToRetry(unsaved, { notes: "<p>Start</p>", updatedAt: after })).toBe("<p>Mine</p>");
+  });
+
+  it("keeps a newer note ahead of the student's", () => {
+    expect(notesToRetry(unsaved, { notes: "<p>Theirs</p>", updatedAt: after })).toBe(
+      "<p>Theirs</p><p>Mine</p>",
+    );
+  });
+
+  it("replaces a different note that is older", () => {
+    expect(notesToRetry(unsaved, { notes: "<p>Theirs</p>", updatedAt: before })).toBe(
+      "<p>Mine</p>",
+    );
+  });
+
+  it("adds nothing to a note that already ends with the student's", () => {
+    const saved = { notes: "<p>Theirs</p><p>Mine</p>", updatedAt: after };
+    expect(notesToRetry(unsaved, saved)).toBe("<p>Theirs</p><p>Mine</p>");
+  });
+
+  it("keeps a newer note over an emptied one", () => {
+    const emptied = { ...unsaved, notes: null };
+    expect(notesToRetry(emptied, { notes: "<p>Theirs</p>", updatedAt: after })).toBe(
+      "<p>Theirs</p>",
+    );
+  });
+
+  it("saves the student's text when the note was removed", () => {
+    expect(notesToRetry(unsaved, { notes: null, updatedAt: after })).toBe("<p>Mine</p>");
+  });
+
+  it("reads a Firestore timestamp, and takes a missing time as not newer", () => {
+    const timestamp = { toMillis: () => after.getTime() };
+    expect(notesToRetry(unsaved, { notes: "<p>Theirs</p>", updatedAt: timestamp })).toBe(
+      "<p>Theirs</p><p>Mine</p>",
+    );
+    expect(notesToRetry(unsaved, { notes: "<p>Theirs</p>" })).toBe("<p>Mine</p>");
+  });
+});
+
+describe("unsavedNotesText", () => {
+  const lab = { name: "Lab 1", courseName: "CIS 3760" };
+  const quiz = { name: "Quiz 1", courseName: "MATH 1200" };
+
+  it("says nothing when every note is saved", () => {
+    expect(unsavedNotesText([])).toBeNull();
+  });
+
+  it("names one or two notes with their courses", () => {
+    expect(unsavedNotesText([lab])).toContain("Lab 1 (CIS 3760)");
+    const two = unsavedNotesText([lab, quiz]);
+    expect(two).toContain("Lab 1 (CIS 3760)");
+    expect(two).toContain("Quiz 1 (MATH 1200)");
+  });
+
+  it("names the first of three and counts the rest", () => {
+    const text = unsavedNotesText([lab, quiz, quiz]);
+    expect(text).toContain("Lab 1 (CIS 3760)");
+    expect(text).toContain("2 others");
   });
 });

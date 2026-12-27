@@ -6,6 +6,7 @@ import {
   matchesSearch,
   type AssessmentGroup,
 } from "./semesterAssessments";
+import { notesToRetry, type UnsavedNote } from "./notes";
 
 // Fewer finished assessments than this stay in the list
 const FOLD_AT = 3;
@@ -35,19 +36,26 @@ export interface ArrangedRows {
 
 /**
  * Lays pending deletes and a just-closed note over the live assessments so a deleted row leaves
- * at once and a saved note does not flash before the listener reports it.
+ * at once and a saved note does not flash before the listener reports it, and a note that wasn't
+ * saved, so its text stays on the row.
  */
 export function withLocalChanges(
   assessments: Assessment[],
   deletingIds: readonly string[],
   closedNote: ClosedNote | null,
+  unsavedNotes: ReadonlyMap<string, UnsavedNote> = new Map(),
 ): Assessment[] {
   const note = closedNote && closedNote.over === assessments ? closedNote : null;
-  if (deletingIds.length === 0 && !note) return assessments;
+  if (deletingIds.length === 0 && !note && unsavedNotes.size === 0) return assessments;
   const deleting = new Set(deletingIds);
   const result: Assessment[] = [];
   for (const assessment of assessments) {
     if (assessment.id && deleting.has(assessment.id)) continue;
+    const unsaved = assessment.id ? unsavedNotes.get(assessment.id) : undefined;
+    if (unsaved) {
+      result.push({ ...assessment, notes: notesToRetry(unsaved, assessment) ?? "" });
+      continue;
+    }
     result.push(
       note && assessment.id === note.id ? { ...assessment, notes: note.notes } : assessment,
     );

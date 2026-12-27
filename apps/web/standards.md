@@ -731,7 +731,8 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   `--sidebar-width` on desktop and above `BottomNav` on phones), so showing it never moves anything
   on the page. Any other bottom notice (`UndoNotice`, `SaveBar`) carries `data-bottom-notice`, which
   lifts `SaveNotice` clear of it through `--notice-lift`. Its `role="status"` element stays mounted
-  so screen readers announce when waiting starts and ends.
+  so screen readers announce when waiting starts and ends. A note that wasn't saved is named there
+  with "Try again", and can't be dismissed, since that would delete its text.
 - **The dashboard opens on the Overview** (founder call; `OverviewTab`), which took the place of the
   statistics strip: what is overdue, the week ahead, each course against its target, and the term's
   weight by week. Statuses change there in place, and a course opens its page.
@@ -752,7 +753,7 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
 - **Bulk actions touch only the rows on screen.** A selected row that a search or the filter hides is
   left alone, and is selected again once it shows.
 - **The list renders the live data** (`withLocalChanges` in `utils/assessmentRows.ts`), with only a
-  pending delete and a just-closed note laid over it. A refused status save (one row or a batch)
+  pending delete, a just-closed note and a note that wasn't saved laid over it. A refused status save (one row or a batch)
   says so above the list, keeping the selection so Confirm tries again.
 - **Phones select on request**: a card shows its checkbox only after "Select" over the list, which
   turns into "Select all" and "Done". A wide screen keeps its checkbox column.
@@ -788,9 +789,11 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   `NoteEditor` in `tables/assessments/`). Closed, it shows its first two lines as plain text
   (`notesText`), so a long note never makes a long row; a click anywhere on it opens the editor in
   the same place, whole. A row without one shows "Add note". One note is open at a time. It saves as
-  the student types (`useAssessmentAutoSave`) and flushes on close, so Done and Escape only close
-  it; a refused save keeps it open with the text and "Try again". Never render stored note HTML in
-  the row.
+  the student types (`useNoteSave`) and flushes on close, so Done and Escape only close
+  it; a save refused while it is open says so there, with "Try again". One refused after it closes,
+  or behind another tab, shows in `SaveNotice` until it is saved, on every signed-in page, and the
+  row keeps its text (`hooks/noteSaves.ts`). Trying again never replaces a note saved elsewhere
+  since: it keeps both. Never render stored note HTML in the row.
 - **List rows hover with `transition-colors hover:bg-accent/50`**, the shared row-hover recipe
   (grades breakdown, assessment rows, overlay list rows). Full `hover:bg-accent` is reserved
   for clickable *cards* that navigate (course cards).

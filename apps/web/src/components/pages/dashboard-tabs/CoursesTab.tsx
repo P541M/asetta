@@ -3,7 +3,6 @@ import { useAuth } from "../../../contexts/AuthContext";
 import { useTab } from "../../../contexts/TabContext";
 import { useAssessmentAutoSave } from "../../../hooks/useAssessmentAutoSave";
 import { DashboardData } from "../../../types/dashboard";
-import type { GradeEdit } from "../../../utils/gradeCalculations";
 import { unsavedGradesText } from "../../../utils/unsavedGrades";
 import UnsavedGrades from "../../assessment/UnsavedGrades";
 import CoursesOverviewTable from "../../tables/CoursesOverviewTable";
@@ -29,7 +28,7 @@ const CoursesTab = memo(function CoursesTab({ data }: { data: DashboardData }) {
     activeCourse !== null && availableCourses.includes(activeCourse) ? activeCourse : null;
 
   // Held here, not on the course's page, so an edit that wasn't saved outlives leaving that page
-  const { status, refused, queueSave, retry, keepOnly } = useAssessmentAutoSave<Partial<GradeEdit>>(
+  const { status, refused, queueSave, retry, keepOnly } = useAssessmentAutoSave(
     user,
     selectedSemesterId,
   );

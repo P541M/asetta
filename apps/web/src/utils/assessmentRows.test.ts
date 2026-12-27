@@ -97,4 +97,20 @@ describe("withLocalChanges", () => {
     const nextSnapshot = [...firstSnapshot];
     expect(withLocalChanges(nextSnapshot, [], closedNote)).toBe(nextSnapshot);
   });
+
+  it("lays an unsaved note over its row, over a closed note and newer snapshots too", () => {
+    const firstSnapshot = [open("a1"), open("a2")];
+    const closedNote = { id: "a1", notes: "<p>Closed</p>", over: firstSnapshot };
+    const unsaved = new Map([
+      ["a1", { notes: "<p>Unsaved</p>", editedAt: new Date(2026, 9, 15, 11, 0), savedNotes: null }],
+    ]);
+
+    expect(withLocalChanges(firstSnapshot, [], closedNote, unsaved)[0].notes).toBe(
+      "<p>Unsaved</p>",
+    );
+    expect(withLocalChanges([...firstSnapshot], [], closedNote, unsaved)[0].notes).toBe(
+      "<p>Unsaved</p>",
+    );
+    expect(withLocalChanges(firstSnapshot, [], null, new Map())).toBe(firstSnapshot);
+  });
 });
