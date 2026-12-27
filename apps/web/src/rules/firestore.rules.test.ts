@@ -755,6 +755,52 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     expect(skippedCopySnap.get("notes")).toBe("<p>Started</p>");
   });
 
+  it("allows giving a saved assessment with no date the outline's date (assessmentMoves moveAssessments)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const saved = await seedAssessment(uid, semesterId, {
+      assignmentName: "Final exam",
+      dateAsWritten: "TBA (exam period)",
+      status: "In progress",
+      mark: 70,
+      notes: "<p>Bring a calculator</p>",
+    });
+    const copy = await seedAssessment(uid, semesterId, {
+      assignmentName: "Final exam",
+      dueDate: "2026-12-12",
+      dueTime: "19:00",
+      needsReview: false,
+      sourceFile: "outline.pdf",
+    });
+
+    await runTransaction(db, async (transaction) => {
+      const savedRef = assessmentRef(db, uid, semesterId, saved);
+      const copyRef = assessmentRef(db, uid, semesterId, copy);
+      await Promise.all([transaction.get(savedRef), transaction.get(copyRef)]);
+      transaction.update(savedRef, {
+        dueDate: "2026-12-12",
+        dueTime: "19:00",
+        needsReview: deleteField(),
+        dateAsWritten: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+      transaction.delete(copyRef);
+    });
+
+    const [savedSnap, copySnap] = await Promise.all(
+      [saved, copy].map((id) =>
+        admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`).get(),
+      ),
+    );
+    expect(savedSnap.get("needsReview")).toBeUndefined();
+    expect(savedSnap.get("dateAsWritten")).toBeUndefined();
+    expect(savedSnap.get("dueDate")).toBe("2026-12-12");
+    expect(savedSnap.get("mark")).toBe(70);
+    expect(savedSnap.get("notes")).toBe("<p>Bring a calculator</p>");
+    expect(savedSnap.get("status")).toBe("In progress");
+    expect(copySnap.exists).toBe(false);
+  });
+
   it("denies the doc's own ID as a field", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);

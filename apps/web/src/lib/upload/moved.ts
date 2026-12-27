@@ -26,9 +26,18 @@ export interface SavedOutline {
 
 const storedDueTime = (dueTime: unknown): string => parseDueTime(dueTime) ?? DEFAULT_DUE_TIME;
 
+/** Whether the app shows it as having no due date: a flagged doc's stored day is a placeholder. */
+const hasNoDate = ({
+  needsReview,
+  dueDate,
+}: Pick<Comparable, "needsReview" | "dueDate">): boolean => Boolean(needsReview) || !dueDate;
+
+const hadNoDate = (move: MovedAssessment): boolean => move.from.dueDate === null;
+
 /**
- * Added assessments that match a single saved assessment of the same name on another date, when
- * the request itself has no repeated names or conflicting dates for that assessment.
+ * Added assessments that match a single saved assessment of the same name, which is on another date
+ * or has none yet, when the request itself has no repeated names or conflicting dates for that
+ * assessment.
  */
 export function movedAssessments(outlines: readonly SavedOutline[]): MovedAssessment[] {
   const own = new Set<string>();
@@ -75,19 +84,21 @@ export function movedAssessments(outlines: readonly SavedOutline[]): MovedAssess
       const key = nameKey(assessment);
       if (seenMoved.has(key) || repeatedInOutline.has(key)) continue;
 
-      const dates = foundDates.get(key);
-      if (!dates || dates.size !== 1) continue;
-
       const savedMatches = savedByName.get(key);
       if (!savedMatches || savedMatches.length !== 1) continue;
 
       const saved = savedMatches[0];
-      if (saved.needsReview) continue;
-      const fromDate =
-        typeof saved.dueDate === "string" && parseDueDate(saved.dueDate) === saved.dueDate
-          ? saved.dueDate
-          : null;
-      if (!fromDate || fromDate === assessment.dueDate) continue;
+      const fromDate = hasNoDate(saved) ? null : saved.dueDate;
+      if (fromDate !== null) {
+        if (typeof fromDate !== "string" || parseDueDate(fromDate) !== fromDate) continue;
+        if (fromDate === assessment.dueDate) continue;
+      }
+
+      // An outline that still gives no date agrees with a saved one that has none
+      const isDisputed = [...(foundDates.get(key) ?? [])].some(
+        (date) => date !== assessment.dueDate && !(date === null && fromDate === null),
+      );
+      if (isDisputed) continue;
 
       const fromTime = storedDueTime(saved.dueTime);
       // 23:59 in an outline can mean no time was given, so keep the saved time
@@ -132,14 +143,11 @@ export function moveStep(
   copy: DocumentData | undefined,
 ): "write" | "done" | "changed" {
   if (!saved) return "changed";
-  if (!copy && saved.dueDate === move.to.dueDate) return "done";
-  if (
-    saved.needsReview ||
-    saved.dueDate !== move.from.dueDate ||
-    storedDueTime(saved.dueTime) !== move.from.dueTime
-  ) {
-    return "changed";
-  }
+  const isUndated = hasNoDate(saved);
+  // A placeholder can fall on the outline's date, so only a real date counts as moved
+  if (!copy && !isUndated && saved.dueDate === move.to.dueDate) return "done";
+  const isAsAsked = hadNoDate(move) ? isUndated : !isUndated && saved.dueDate === move.from.dueDate;
+  if (!isAsAsked || storedDueTime(saved.dueTime) !== move.from.dueTime) return "changed";
   if (copy && isTouchedCopy(move, copy)) return "changed";
   return "write";
 }
@@ -195,6 +203,44 @@ export function answeredResult(
 export const didMove = (result: ExtractionResult): boolean =>
   typeof result.movesAnswer === "object" && result.movesAnswer.moved.length > 0;
 
+export interface MovesQuestion {
+  question: string;
+  explanation: string;
+  yes: string;
+  saving: string;
+  no: string;
+}
+
+/** What the student is asked about the assessments an upload found on another date. */
+export function movesQuestion(moves: readonly MovedAssessment[]): MovesQuestion {
+  const one = moves.length === 1;
+  const count = countOf(moves.length, "assessment");
+
+  if (moves.some(hadNoDate)) {
+    return {
+      question: one
+        ? `Use the outline's date for ${moves[0].assignmentName}?`
+        : `Use the outline's dates for these ${count}?`,
+      explanation: one
+        ? "It's in your assessments twice for now. Using the date leaves one. Its mark, notes, status and weight stay as they are."
+        : "They're in your assessments twice for now. Using the dates leaves one of each. Marks, notes, statuses and weights stay as they are.",
+      yes: one ? "Use this date" : "Use these dates",
+      saving: "Saving...",
+      no: "Keep both",
+    };
+  }
+
+  return {
+    question: one ? `Did ${moves[0].assignmentName} move?` : `Did these ${count} move?`,
+    explanation: one
+      ? "It's on both dates for now. Moving it leaves one, on the outline's date. Its mark, notes, status and weight stay as they are."
+      : "They're on both dates for now. Moving them leaves one of each, on the outline's date. Marks, notes, statuses and weights stay as they are.",
+    yes: one ? "Move it" : `Move all ${moves.length}`,
+    saving: "Moving...",
+    no: "Keep both dates",
+  };
+}
+
 /** What the student is told after answering about moved assessments. */
 export function movesAnswerText(
   answer: MovesAnswer,
@@ -202,6 +248,11 @@ export function movesAnswerText(
   now: Date,
 ): string {
   if (answer === "kept") {
+    if (moves.some(hadNoDate)) {
+      return moves.length === 1
+        ? `${moves[0].assignmentName} stays in your assessments twice, with and without a date.`
+        : `All ${moves.length} stay in your assessments twice.`;
+    }
     return moves.length === 1
       ? `${moves[0].assignmentName} stays on both dates.`
       : `All ${moves.length} stay on both dates.`;
@@ -212,17 +263,25 @@ export function movesAnswerText(
     const one = answer.moved[0];
     parts.push(`${one.assignmentName} is now due ${formatDue(one.to.dueDate, null, now)}.`);
   } else if (answer.moved.length > 1) {
-    parts.push(`${countOf(answer.moved.length, "assessment")} moved to the outline's dates.`);
+    const count = countOf(answer.moved.length, "assessment");
+    parts.push(
+      answer.moved.some(hadNoDate)
+        ? `${count} are now on the outline's dates.`
+        : `${count} moved to the outline's dates.`,
+    );
   }
 
+  const isUndated = answer.notMoved.some(hadNoDate);
   if (answer.notMoved.length === 1) {
+    const failed = isUndated ? "didn't get the outline's date" : "wasn't moved";
     parts.push(
-      `${answer.notMoved[0].assignmentName} wasn't moved, because it was changed or deleted after the upload. Check it in your assessments.`,
+      `${answer.notMoved[0].assignmentName} ${failed}, because it was changed or deleted after the upload. Check it in your assessments.`,
     );
   } else if (answer.notMoved.length > 1) {
+    const failed = isUndated ? "didn't get the outline's dates" : "weren't moved";
     const names = answer.notMoved.map((move) => move.assignmentName).join(", ");
     parts.push(
-      `These weren't moved, because they were changed or deleted after the upload: ${names}. Check them in your assessments.`,
+      `These ${failed}, because they were changed or deleted after the upload: ${names}. Check them in your assessments.`,
     );
   }
 

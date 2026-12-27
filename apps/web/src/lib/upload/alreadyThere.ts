@@ -27,7 +27,8 @@ export const nameKey = ({ courseName, assignmentName }: Comparable): string =>
  * day) are all kept the first time and none the second. One without a due date holds only its
  * upload day, so its date is never compared: it is known when the semester has its name in that
  * course, with or without a date. A dated one is new beside a saved one that still has no date,
- * because its date is what the student is missing.
+ * because its date is what the student is missing; the result then asks about the pair
+ * (`moved.ts`).
  */
 export function newAssessments<T extends Comparable>(
   found: readonly T[],

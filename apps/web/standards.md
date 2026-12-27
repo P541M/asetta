@@ -169,9 +169,9 @@ All new code follows these.
   row shows "Check the due date" (`NEEDS_REVIEW_LABEL` in `utils/urgency.ts`) over
   `outlineDateText` (which also has a line for a doc with no wording field) in place of the urgency
   label and date, is never a course's next deadline and gets no reminder. In the edit form its due
-  date opens empty; only choosing a date clears the flag and the wording, while saving without one
-  keeps both and the placeholder date. The upload dialog and
-  the Overview say how many there are (`datesToCheckText`). A stored doc with no `dueDate` reads
+  date opens empty; only choosing a date, there or by taking a later outline's (below), clears the
+  flag and the wording, while saving without one keeps both and the placeholder date. The upload
+  dialog and the Overview say how many there are (`datesToCheckText`). A stored doc with no `dueDate` reads
   the same way (`assessmentFromDoc`), so the listener's query never sorts by it: `orderBy` leaves
   out docs without the field. On read, `useSemesterAssessments` passes docs through `settleBestOf`
   (`utils/bestOf.ts`), which resolves each group's count by majority (larger on a tie) and counts
@@ -186,10 +186,12 @@ All new code follows these.
   outline.
 - **A moved assessment is saved on both dates until the student says it moved** (`lib/upload/moved.ts`):
   a name the semester had once and the upload found once, on another date, is added like any other
-  and reported in `moves`, so nothing found is ever unsaved. A yes changes only the saved one's date
-  and time and deletes the copy, in one transaction (`hooks/assessmentMoves.ts`) that leaves a pair
-  alone when either was changed since. A repeated name, two outlines that disagree and a saved one
-  with no date are never called moved. 23:59 in an outline may mean no time, so the saved time stays.
+  and reported in `moves`, so nothing found is ever unsaved. So is one the semester had with no date
+  (`from.dueDate` is null). A yes changes only the saved one's date and time, clears its flag and
+  wording, and deletes the copy, in one transaction (`hooks/assessmentMoves.ts`) that leaves a pair
+  alone when either was changed since. A repeated name and two outlines that disagree are never asked
+  about; an outline with no date agrees with a saved one that has none. 23:59 in an outline may mean
+  no time, so the saved time stays.
 - **A file that adds nothing is named, with why and what to do** (`forms/UnreadFilesNotice`, worded in
   `lib/upload/unread.ts`): a PDF with no text (a scan), one that won't open, one we failed on, and a
   picked file that isn't a PDF. It never stands in the semester as a made-up assessment, and an
@@ -960,9 +962,10 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   no button to press. "Extract assessments" shows only while picked files wait for the box, or to
   try again after a refusal. A new assessment's date starts empty unless a calendar day gives it,
   so nobody saves today's date without picking it.
-- **The upload result asks once about everything that may have moved** (`forms/MovedAssessments`),
-  with every name and both dates. It is part of the result, not a dialog, and stays on the page after
-  the dialog closes. While it asks, its button is the only primary one.
+- **The upload result asks once about everything that may have moved or now has a date**
+  (`forms/MovedAssessments`), with every name, both dates, or that there was none yet. It is part of
+  the result, not a dialog, and stays on the page after the dialog closes. While it asks, its button
+  is the only primary one.
 - **Empty states are `ui/EmptyState`, never hand-rolled**: a `text-item` title, one supporting
   sentence (`max-w-md`, balanced), optional single action, `py-12` (callers pass no padding
   overrides). No icon, except a load error's (`ChunkLoading`, `LoadErrorScreen`): a `size-5` lucide
