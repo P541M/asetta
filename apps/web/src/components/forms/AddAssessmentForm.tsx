@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useState, type ComponentProps } from "react";
 import { CircleAlert, CircleCheck, Loader2, Plus } from "lucide-react";
 import { useAssessmentWrites } from "../../hooks/useAssessmentWrites";
+import { useSchoolZoneElsewhere } from "../../hooks/useSchoolZoneElsewhere";
 import {
   checkEdit,
   emptyValues,
@@ -42,6 +43,8 @@ const AddAssessmentForm = ({
 }: AddAssessmentFormProps) => {
   const id = useId();
   const { add } = useAssessmentWrites(semesterId);
+  // A day here can be another day at school, so the date the form saves has to be on screen
+  const elsewhere = useSchoolZoneElsewhere() !== null;
   const [values, setValues] = useState(() => emptyValues(day ?? ""));
   const [errors, setErrors] = useState<EditErrors>({});
   const [isSaving, setIsSaving] = useState(false);
@@ -103,7 +106,7 @@ const AddAssessmentForm = ({
         onChange={handleChange}
         courses={courses}
         courseColors={courseColors}
-        hidden={day ? ["dueDate", "status"] : []}
+        hidden={day ? (elsewhere ? ["status"] : ["dueDate", "status"]) : []}
         isNew
         autoFocus={day !== undefined}
       />

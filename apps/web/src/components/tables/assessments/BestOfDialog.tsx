@@ -5,7 +5,8 @@ import { useDialogFocus } from "../../../hooks/useDialogFocus";
 import { useScrollLock } from "../../../hooks/useScrollLock";
 import type { Assessment } from "../../../types/assessment";
 import { bestOfText, parseBestOfCount, sameSeries, sumOfLargest } from "../../../utils/bestOf";
-import { formatDue, parseLocalDateTime } from "../../../utils/dateUtils";
+import { parseLocalDateTime } from "../../../utils/dateUtils";
+import { dueText } from "../../../utils/dueMoment";
 import { formatPercent } from "../../../utils/gradeCalculations";
 import { outlineDateText } from "../../../utils/urgency";
 import { Button } from "../../ui/button";
@@ -240,9 +241,7 @@ const BestOfDialog = ({
                       </span>
                       <span className="flex flex-wrap items-center gap-x-1.5 text-meta text-muted-foreground">
                         <span className="min-w-0 break-words">
-                          {item.needsReview
-                            ? outlineDateText(item)
-                            : formatDue(item.dueDate, null, now)}
+                          {item.needsReview ? outlineDateText(item) : dueText(item, false, now)}
                         </span>
                         {showWeight && item.weight > 0 && (
                           <span>· {formatPercent(item.weight)}</span>

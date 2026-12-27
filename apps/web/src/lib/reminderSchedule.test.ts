@@ -30,11 +30,13 @@ const run = (
   now: Date,
   assessments: ReminderAssessment[],
   settings: Partial<ReminderSettings> = {},
+  schoolTimeZone: string | null = null,
 ) =>
   dueReminders({
     assessments,
     settings: { daysBefore: 3, notifySubmitted: true, ...settings },
     timeZone,
+    schoolTimeZone,
     now,
   });
 
@@ -364,25 +366,45 @@ describe("reminderDueDates", () => {
   it("holds every due date dueReminders can send, in any zone, across both DST weekends", () => {
     let sent = 0;
     const outside: string[] = [];
-    for (const zone of ["America/Toronto", "Pacific/Auckland", "Asia/Kolkata", "UTC"]) {
+    const differences: string[] = [];
+    const zones = [
+      ["America/Toronto", null],
+      ["Pacific/Auckland", null],
+      ["Asia/Kolkata", null],
+      ["UTC", null],
+      ["America/Toronto", "America/Toronto"],
+      ["Asia/Kolkata", "America/Toronto"],
+      ["Pacific/Pago_Pago", "Pacific/Kiritimati"],
+      ["Pacific/Kiritimati", "Pacific/Pago_Pago"],
+    ] as const;
+    for (const [zone, school] of zones) {
       for (const start of [utc(3, 6, 0), utc(10, 30, 0)]) {
         // Every 3 hours for 4 days
         for (let step = 0; step < 32; step++) {
           const now = new Date(start.getTime() + step * 3 * 60 * 60 * 1000);
           for (const daysBefore of [1, 2, 3, 7, 30]) {
-            const { from, to } = reminderDueDates(zone, now, daysBefore);
-            // Due dates within 2 days of either end: one between the ends is in the range whatever is
+            const { from, to } = reminderDueDates(zone, now, daysBefore, school);
+            // Due dates within 3 days of either end: one between the ends is in the range whatever is
             // sent. At 23:59, which gets a reminder whenever an earlier time that day does
             const dueDates = new Set(
-              [from, to].flatMap((end) => [-2, -1, 0, 1, 2].map((days) => shiftDay(end, days))),
+              [from, to].flatMap((end) =>
+                [-3, -2, -1, 0, 1, 2, 3].map((days) => shiftDay(end, days)),
+              ),
             );
             const assessments = [...dueDates].map((dueDate) =>
               assessment({ id: dueDate, dueDate, dueTime: "23:59" }),
             );
-            for (const reminder of run(zone, now, assessments, { daysBefore })) {
+            const reminders = run(zone, now, assessments, { daysBefore }, school);
+            for (const reminder of reminders) {
               sent++;
               if (reminder.dueDate < from || reminder.dueDate > to) {
                 outside.push(`${reminder.dueDate} in ${zone} at ${now.toISOString()}`);
+              }
+            }
+            if (school === zone) {
+              const plain = run(zone, now, assessments, { daysBefore });
+              if (JSON.stringify(reminders) !== JSON.stringify(plain)) {
+                differences.push(`${zone} at ${now.toISOString()}`);
               }
             }
           }
@@ -390,8 +412,9 @@ describe("reminderDueDates", () => {
       }
     }
     expect(outside).toEqual([]);
+    expect(differences).toEqual([]);
     expect(sent).toBeGreaterThan(1000); // the check above really ran
-  });
+  }, 30_000);
 
   it("holds nothing extra: after 9:30 every date in it has a reminder", () => {
     // Oct 12, 09:35 EDT
@@ -606,4 +629,66 @@ describe("dueInstant", () => {
       expect(dueInstant(dueDate, "12:00", "America/Toronto")).toBeNull();
     },
   );
+});
+
+describe("due times read in the school's zone", () => {
+  const school = "America/Toronto";
+  // 11:59 PM Oct 15 in Toronto
+  const due = assessment();
+
+  it("sends nothing once it is due, three hours before the device's own midnight", () => {
+    // Oct 15, 9:00 PM in Vancouver
+    expect(run("America/Vancouver", utc(10, 16, 4, 0), [due], { daysBefore: 0 }, school)).toEqual(
+      [],
+    );
+  });
+
+  it("carries the date and time where the student is", () => {
+    // Oct 15, 9:35 AM in Vancouver
+    expect(run("America/Vancouver", utc(10, 15, 16, 35), [due], { daysBefore: 0 }, school)).toEqual(
+      [
+        {
+          assessmentId: "a1",
+          targetDay: "2026-10-15",
+          daysUntilDue: 0,
+          dueDate: "2026-10-15",
+          dueTime: "23:59",
+          local: { dueDate: "2026-10-15", dueTime: "20:59", zone: "PDT" },
+        },
+      ],
+    );
+  });
+
+  it("counts from the day it is due where the student is, keeping the stored date", () => {
+    // Oct 15, 9:35 AM in India, where it is due on the 16th at 9:29 AM
+    const [reminder] = run("Asia/Kolkata", utc(10, 15, 4, 5), [due], { daysBefore: 1 }, school);
+    expect(reminder).toMatchObject({
+      targetDay: "2026-10-15",
+      daysUntilDue: 1,
+      dueDate: "2026-10-15",
+      local: { dueDate: "2026-10-16", dueTime: "09:29", zone: "GMT+5:30" },
+    });
+  });
+
+  it("gives no local time where the clocks agree", () => {
+    const [reminder] = run("America/New_York", utc(10, 12, 13, 35), [due], {}, school);
+    expect(reminder).not.toHaveProperty("local");
+  });
+
+  it("reads a stored date two days ahead of the student's own", () => {
+    // Kiritimati is 25 hours ahead of Pago Pago; Oct 14, 10:00 AM in Pago Pago
+    const now = utc(10, 14, 21, 0);
+    const { from, to } = reminderDueDates("Pacific/Pago_Pago", now, 1, "Pacific/Kiritimati");
+    expect(from <= "2026-10-17" && "2026-10-17" <= to).toBe(true);
+    const early = assessment({ dueDate: "2026-10-17", dueTime: "00:00" });
+    expect(
+      ids(run("Pacific/Pago_Pago", now, [early], { daysBefore: 1 }, "Pacific/Kiritimati")),
+    ).toEqual(["a1"]);
+  });
+
+  it("is the instant the school's zone gives", () => {
+    expect(dueInstant("2026-10-15", "23:59", "America/Vancouver", school)).toEqual(
+      utc(10, 16, 3, 59),
+    );
+  });
 });

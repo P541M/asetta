@@ -582,3 +582,23 @@ describe("arrangeAssessments", () => {
     expect(list.map((a) => a.id)).toEqual(before);
   });
 });
+
+describe("a due time read in the school's zone", () => {
+  // 11:59 PM in Toronto
+  const due = new Date(Date.UTC(2026, 9, 16, 3, 59));
+  const assessment = makeAssessment({ dueDate: "2026-10-15", dueAt: due });
+  const before = new Date(due.getTime() - 60_000);
+  const after = new Date(due.getTime() + 60_000);
+
+  it("turns overdue at that moment, on any device", () => {
+    expect(matchesAssessmentFilter(assessment, "overdue", before)).toBe(false);
+    expect(matchesAssessmentFilter(assessment, "due_week", before)).toBe(true);
+    expect(matchesAssessmentFilter(assessment, "overdue", after)).toBe(true);
+  });
+
+  it("gives the course's next deadline as the day here", () => {
+    const [course] = processCourseStats([assessment], before);
+    const here = process.env.TZ === "America/Toronto" ? "2026-10-15" : "2026-10-16";
+    expect(course.nextDueDate).toBe(here);
+  });
+});

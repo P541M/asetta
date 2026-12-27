@@ -56,3 +56,13 @@ describe("restorableAssessment", () => {
     expect(restorableAssessment(uploaded)).not.toHaveProperty("bestOf");
   });
 });
+
+describe("restorableAssessment with a school zone", () => {
+  it("never writes back the moment made on read", () => {
+    const restored = restorableAssessment({
+      assignmentName: "Midterm exam",
+      dueAt: new Date(Date.UTC(2026, 9, 16, 3, 59)),
+    });
+    expect(restored).not.toHaveProperty("dueAt");
+  });
+});

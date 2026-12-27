@@ -3,6 +3,7 @@ import { settleBestOf } from "../utils/bestOf";
 import { storedDate } from "../utils/dateUtils";
 import { generateCalendarFeed, type FeedEvent } from "../utils/icsGenerator";
 import { assessmentFromDoc } from "../utils/semesterAssessments";
+import { schoolTimeZoneFromUserDoc } from "../utils/userDoc";
 import { calendarLinkPath } from "./calendarLink";
 import { dueInstant, resolveTimeZone } from "./reminderSchedule";
 
@@ -40,6 +41,7 @@ export async function calendarFile(
   if (!userDoc.exists) return null;
 
   const timeZone = resolveTimeZone(userDoc.get("timeZone"));
+  const schoolTimeZone = schoolTimeZoneFromUserDoc(userDoc.data());
   const assessmentSnapshots = await Promise.all(
     semesters.docs.map((semester) =>
       semester.ref
@@ -65,7 +67,7 @@ export async function calendarFile(
     const settled = settleBestOf(snapshot.docs.map((doc) => assessmentFromDoc(doc.id, doc.data())));
     for (const assessment of settled) {
       if (assessment.needsReview) continue;
-      const dueAt = dueInstant(assessment.dueDate, assessment.dueTime, timeZone);
+      const dueAt = dueInstant(assessment.dueDate, assessment.dueTime, timeZone, schoolTimeZone);
       if (!dueAt) continue;
       events.push({ assessment, dueAt });
     }

@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { Assessment } from "@/types/assessment";
+import { inSchoolZone } from "./dueMoment";
 import { makeAssessment } from "@/test/assessments";
 import {
   assessmentDetails,
@@ -99,6 +101,25 @@ describe("assessmentDetails", () => {
     expect(
       assessmentDetails(makeAssessment({ weight: 2.5, bestOf: { group: "q", count: 8, of: 10 } })),
     ).toContain("Weight: 2.5% (best 8 of 10)");
+  });
+});
+
+describe("assessmentDetails with a school zone", () => {
+  const assessment = makeAssessment({ dueDate: "2026-10-15", dueTime: "23:59" });
+  const dueLine = (value: Assessment) =>
+    assessmentDetails(value)
+      .split("\n")
+      .find((line) => line.startsWith("Due:"));
+
+  it("names the zone only when the time here isn't the stored one", () => {
+    const read = inSchoolZone(assessment, "America/Toronto");
+    if (process.env.TZ === "America/Toronto") {
+      expect(dueLine(read)).toBe(dueLine(assessment));
+    } else {
+      expect(dueLine(read)).toContain("GMT+5:30");
+      expect(dueLine(read)).toContain("16");
+    }
+    expect(dueLine(assessment)).not.toContain("GMT");
   });
 });
 

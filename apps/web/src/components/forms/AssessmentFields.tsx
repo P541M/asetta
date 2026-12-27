@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { useSchoolZoneElsewhere } from "../../hooks/useSchoolZoneElsewhere";
 import { MAX_YEAR, MIN_YEAR } from "../../lib/upload/normalize";
 import type { EditErrors, EditValues } from "../../utils/assessmentEdit";
+import { zoneCity } from "../../utils/timeZone";
 import StatusSelect from "../tables/assessments/StatusSelect";
 import { Checkbox } from "../ui/checkbox";
 import CourseCombobox from "../ui/CourseCombobox";
@@ -73,12 +75,16 @@ const AssessmentFields = ({
   autoFocus = false,
 }: AssessmentFieldsProps) => {
   const showWeight = !hidden.includes("weight");
+  const schoolZone = useSchoolZoneElsewhere();
+  // The form is in the school's time, as an outline is, which needs saying on another clock
+  const timeHint = schoolZone ? `${zoneCity(schoolZone)} time` : undefined;
   const bonusId = fieldId(idPrefix, "isBonus");
 
   const field = (name: TextField) => {
     const id = fieldId(idPrefix, name);
     const describedBy = [
       name === "dueDate" && dateHint ? `${id}-hint` : null,
+      name === "dueTime" && timeHint ? `${id}-hint` : null,
       errors[name] ? `${id}-error` : null,
     ]
       .filter(Boolean)
@@ -150,6 +156,7 @@ const AssessmentFields = ({
         <Field
           label="Due time"
           htmlFor={fieldId(idPrefix, "dueTime")}
+          hint={timeHint}
           error={errors.dueTime}
           className={cn(
             "list-xl:w-36",

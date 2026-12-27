@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import type { Assessment } from "../../types/assessment";
 import { dayForKey, monthWeeks } from "../../utils/calendar";
 import { dateString, END_OF_DAY } from "../../utils/dateUtils";
+import { dueTimeText, isElsewhere } from "../../utils/dueMoment";
 import { countOf } from "../../utils/text";
 import { cn } from "@/lib/utils";
 import { statusIcons, statusTintClasses } from "../tables/assessments/StatusSelect";
@@ -136,6 +137,13 @@ const CalendarGrid = ({
                   <span className="mt-1.5 hidden w-full space-y-1 sm:block">
                     {due.slice(0, MAX_NAMES).map((assessment) => {
                       const StatusIcon = statusIcons[assessment.status];
+                      const time = isElsewhere(assessment)
+                        ? dueTimeText(assessment, false)
+                        : assessment.dueTime !== END_OF_DAY &&
+                          new Date(`2000-01-01T${assessment.dueTime}`).toLocaleTimeString(
+                            undefined,
+                            { hour: "numeric", minute: "2-digit" },
+                          );
                       return (
                         <span
                           key={assessment.id}
@@ -149,14 +157,10 @@ const CalendarGrid = ({
                             {assessment.assignmentName}
                           </span>
                           {/* Nearly every assessment is due at the end of its day, so only another
-                              time is news */}
-                          {assessment.dueTime !== END_OF_DAY && (
-                            <span className="hidden shrink-0 font-normal xl:inline">
-                              {new Date(`2000-01-01T${assessment.dueTime}`).toLocaleTimeString(
-                                undefined,
-                                { hour: "numeric", minute: "2-digit" },
-                              )}
-                            </span>
+                              time is news. A cell has no room for a zone name; the line above the
+                              grid gives it */}
+                          {time && (
+                            <span className="hidden shrink-0 font-normal xl:inline">{time}</span>
                           )}
                         </span>
                       );

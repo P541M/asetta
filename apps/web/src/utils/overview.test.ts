@@ -133,3 +133,28 @@ describe("heaviestWeek", () => {
     expect(heaviestWeek([])).toBeNull();
   });
 });
+
+describe("due times read in the school's zone", () => {
+  const inToronto = process.env.TZ === "America/Toronto";
+
+  it("puts an assessment on its day here", () => {
+    // Thu Oct 15, 11:59 PM in Toronto
+    const due = makeAssessment({
+      dueDate: "2026-10-15",
+      dueAt: new Date(Date.UTC(2026, 9, 16, 3, 59)),
+    });
+    const days = weekAhead([due], new Date(2026, 9, 14, 12, 0));
+    expect(days.filter((day) => day.due.length > 0).map((day) => day.key)).toEqual([
+      inToronto ? "2026-10-15" : "2026-10-16",
+    ]);
+  });
+
+  it("counts it in the week it falls in here", () => {
+    // Sat Oct 17, 11:59 PM in Toronto
+    const due = makeAssessment({
+      dueDate: "2026-10-17",
+      dueAt: new Date(Date.UTC(2026, 9, 18, 3, 59)),
+    });
+    expect(workloadByWeek([due])[0].key).toBe(inToronto ? "2026-10-11" : "2026-10-18");
+  });
+});

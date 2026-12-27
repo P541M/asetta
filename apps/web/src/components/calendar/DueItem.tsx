@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { resolveCourseColor } from "../../constants/courseColors";
 import type { Assessment } from "../../types/assessment";
-import { END_OF_DAY, parseLocalDateTime } from "../../utils/dateUtils";
+import { dueMoment, dueTimeText } from "../../utils/dueMoment";
 import { weightText } from "../../utils/gradeCalculations";
 import { NEEDS_REVIEW_LABEL } from "../../utils/urgency";
 import CourseColorDot from "../ui/CourseColorDot";
@@ -20,19 +20,15 @@ interface DueItemProps {
  * course, time and weight, as a row of the assessments list reads.
  */
 const DueItem = ({ assessment, courseColors, status, showDate = false }: DueItemProps) => {
-  const { assignmentName, courseName, dueDate, dueTime, needsReview } = assessment;
+  const { assignmentName, courseName, needsReview } = assessment;
   // Nearly every assessment is due at the end of its day, so only another time is news
   const details = [
     showDate &&
-      parseLocalDateTime(dueDate, dueTime).toLocaleDateString(undefined, {
+      dueMoment(assessment).toLocaleDateString(undefined, {
         month: "short",
         day: "numeric",
       }),
-    dueTime !== END_OF_DAY &&
-      parseLocalDateTime(dueDate, dueTime).toLocaleTimeString(undefined, {
-        hour: "numeric",
-        minute: "2-digit",
-      }),
+    dueTimeText(assessment),
     weightText(assessment),
   ].filter(Boolean);
 

@@ -333,6 +333,47 @@ describe("users/{uid}", () => {
     await expectDenied(updateDoc(userRef(db, uid), { timeZone: longText(65) }));
   });
 
+  it("allows the sign-in merge that keeps the zone the device left (userDocListener)", async () => {
+    const { uid, db } = newUser();
+    await seedUser(uid);
+    await setDoc(
+      userRef(db, uid),
+      {
+        lastLogin: new Date(),
+        timeZone: "America/Vancouver",
+        nextReminderAt: serverTimestamp(),
+        previousTimeZone: "America/Toronto",
+      },
+      { merge: true },
+    );
+  });
+
+  it("allows setting and removing the school's zone (userDocWrites saveSchoolTimeZone)", async () => {
+    const { uid, db } = newUser();
+    await seedUser(uid, { previousTimeZone: "America/Toronto" });
+    for (const zone of ["America/Toronto", deleteField()]) {
+      await updateDoc(userRef(db, uid), {
+        schoolTimeZone: zone,
+        previousTimeZone: deleteField(),
+        nextReminderAt: serverTimestamp(),
+        updatedAt: new Date(),
+      });
+    }
+  });
+
+  it.each(["schoolTimeZone", "previousTimeZone"])(
+    "denies a %s that isn't a short string",
+    async (field) => {
+      const { uid, db } = newUser();
+      await seedUser(uid);
+      await expectDenied(updateDoc(userRef(db, uid), { [field]: 42 }));
+      await expectDenied(updateDoc(userRef(db, uid), { [field]: null }));
+      await expectDenied(updateDoc(userRef(db, uid), { [field]: longText(65) }));
+      const other = clientAs(`user-${randomUUID()}`);
+      await expectDenied(updateDoc(userRef(other, uid), { [field]: "America/Toronto" }));
+    },
+  );
+
   it("denies deleting the user doc", async () => {
     const { uid, db } = newUser();
     await seedUser(uid);

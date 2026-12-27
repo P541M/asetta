@@ -3,10 +3,11 @@ import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { resolveCourseColor } from "../../constants/courseColors";
 import type { MoveState } from "../../hooks/useMovedAssessments";
+import { useAuth } from "../../contexts/AuthContext";
 import { useNow } from "../../hooks/useNow";
 import { movesAnswerText, movesQuestion } from "../../lib/upload/moved";
 import type { MovedAssessment, MovesAnswer } from "../../types/upload";
-import { formatDue } from "../../utils/dateUtils";
+import { dueText, inSchoolZone } from "../../utils/dueMoment";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import CourseColorDot from "../ui/CourseColorDot";
@@ -32,6 +33,7 @@ const MovedAssessments = ({
   className,
 }: MovedAssessmentsProps) => {
   const now = useNow();
+  const { schoolTimeZone } = useAuth();
   const questionId = useId();
   const ref = useRef<HTMLDivElement>(null);
   const hadAnswer = useRef(Boolean(answer));
@@ -63,13 +65,15 @@ const MovedAssessments = ({
         <Alert variant={variant}>
           <Icon aria-hidden />
           <AlertDescription className={hasNotMoved ? "text-foreground" : undefined}>
-            {movesAnswerText(answer, moves, now)}
+            {movesAnswerText(answer, moves, now, schoolTimeZone)}
           </AlertDescription>
         </Alert>
       </div>
     );
   }
 
+  const dateText = (due: { dueDate: string; dueTime: string }) =>
+    dueText(inSchoolZone(due, schoolTimeZone), true, now);
   const text = movesQuestion(moves);
   const isMoving = state === "moving";
 
@@ -97,18 +101,14 @@ const MovedAssessments = ({
             {move.from.dueDate === null ? (
               <>
                 <p className="mt-1 text-muted-foreground">No due date yet</p>
-                <p className="text-foreground">
-                  Due {formatDue(move.to.dueDate, move.to.dueTime, now)} in the outline
-                </p>
+                <p className="text-foreground">Due {dateText(move.to)} in the outline</p>
               </>
             ) : (
               <>
                 <p className="mt-1 text-muted-foreground">
-                  From {formatDue(move.from.dueDate, move.from.dueTime, now)}
+                  From {dateText({ ...move.from, dueDate: move.from.dueDate })}
                 </p>
-                <p className="text-foreground">
-                  To {formatDue(move.to.dueDate, move.to.dueTime, now)}
-                </p>
+                <p className="text-foreground">To {dateText(move.to)}</p>
               </>
             )}
           </li>

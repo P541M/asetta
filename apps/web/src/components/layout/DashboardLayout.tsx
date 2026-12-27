@@ -27,7 +27,7 @@ import { isDashboardLoading } from "../../utils/dashboardLoading";
  * the sidebar and the listeners behind it never start over.
  */
 const DashboardLayout = ({ children }: { children: ReactNode }) => {
-  const { user, loading, userDocError } = useAuth();
+  const { user, loading, userDocError, schoolTimeZone } = useAuth();
   const router = useRouter();
   const { activeTab, setActiveTab, activeCourse, openCourse } = useTab();
   const inDashboard = router.pathname.startsWith("/dashboard");
@@ -54,7 +54,7 @@ const DashboardLayout = ({ children }: { children: ReactNode }) => {
     isLoading: assessmentsLoading,
     error,
     stats,
-  } = useSemesterAssessments(user, selectedSemesterId);
+  } = useSemesterAssessments(user, selectedSemesterId, schoolTimeZone);
   const {
     courseColors,
     courseTargets,

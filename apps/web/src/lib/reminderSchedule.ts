@@ -6,11 +6,13 @@
  * the user's zone, runs send it until it has gone out or the work is due (lib/reminderCron.ts keeps
  * the record), so a missed run or work added close to its due date still gets one email. The only
  * module that imports the time zone library.
+ *
+ * With a school zone, a stored date and time are read in it and counted on the student's own days.
  */
 
 import { TZDateMini } from "@date-fns/tz";
 import { normalizeStatus } from "../constants/assessment";
-import { isValidTimeZone } from "../utils/timeZone";
+import { isValidTimeZone, zonedMoment } from "../utils/timeZone";
 import { RETRY_DELAY_MS } from "./reminderCron";
 import { DEFAULT_DUE_TIME, parseDueDate, parseDueTime } from "./upload/normalize";
 
@@ -43,6 +45,8 @@ export interface DueReminder {
   dueDate: string;
   /** Padded 24-hour HH:MM. */
   dueTime: string;
+  /** The due date and time where the student is, when the clock there differs from the school's. */
+  local?: { dueDate: string; dueTime: string; zone: string };
 }
 
 /** A stored zone when it is a real one, else Toronto. */
@@ -79,14 +83,54 @@ function zonedInstant(day: string, hours: number, minutes: number, timeZone: str
 }
 
 /**
- * The exact instant a stored due date and time fall on in `timeZone`, or null when the date isn't
- * a real stored YYYY-MM-DD day. Missing or unreadable times default to 23:59.
+ * The instant of a real stored day and padded time: in the school's zone as the app reads it, or
+ * without one in the student's.
  */
-export function dueInstant(dueDate: unknown, dueTime: unknown, timeZone: string): Date | null {
+function storedInstant(
+  day: string,
+  time: string,
+  timeZone: string,
+  schoolTimeZone: string | null,
+): Date {
+  if (schoolTimeZone) return zonedMoment(day, time, schoolTimeZone);
+  const [hours, minutes] = time.split(":").map(Number);
+  return zonedInstant(day, hours, minutes, timeZone);
+}
+
+/**
+ * The exact instant a stored due date and time fall on, or null when the date isn't a real stored
+ * YYYY-MM-DD day. Missing or unreadable times default to 23:59.
+ */
+export function dueInstant(
+  dueDate: unknown,
+  dueTime: unknown,
+  timeZone: string,
+  schoolTimeZone: string | null = null,
+): Date | null {
   const day = storedDate(dueDate);
   if (!day) return null;
-  const [hours, minutes] = (parseDueTime(dueTime) ?? DEFAULT_DUE_TIME).split(":").map(Number);
-  return zonedInstant(day, hours, minutes, timeZone);
+  const time = parseDueTime(dueTime) ?? DEFAULT_DUE_TIME;
+  return storedInstant(day, time, timeZone, schoolTimeZone);
+}
+
+/** What the student's clock shows at `instant`, when it isn't the stored date and time. */
+function localDue(
+  instant: Date,
+  dueDate: string,
+  dueTime: string,
+  timeZone: string,
+): DueReminder["local"] {
+  if (zonedMoment(dueDate, dueTime, timeZone).getTime() === instant.getTime()) return undefined;
+  const local = new TZDateMini(instant.getTime(), timeZone);
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const zone = new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" })
+    .formatToParts(instant)
+    .find(({ type }) => type === "timeZoneName")!.value;
+  return {
+    dueDate: localDay(instant, timeZone),
+    dueTime: `${pad(local.getHours())}:${pad(local.getMinutes())}`,
+    zone,
+  };
 }
 
 const reminderSlot = (day: string, timeZone: string): Date =>
@@ -97,11 +141,13 @@ export function dueReminders({
   assessments,
   settings,
   timeZone,
+  schoolTimeZone = null,
   now,
 }: {
   assessments: ReminderAssessment[];
   settings: ReminderSettings;
   timeZone: string;
+  schoolTimeZone?: string | null;
   now: Date;
 }): DueReminder[] {
   const today = localDay(now, timeZone);
@@ -117,19 +163,22 @@ export function dueReminders({
     const dueDate = storedDate(assessment.dueDate);
     if (!dueDate) continue;
     const dueTime = parseDueTime(assessment.dueTime) ?? DEFAULT_DUE_TIME;
-    const [hours, minutes] = dueTime.split(":").map(Number);
-    if (now.getTime() >= zonedInstant(dueDate, hours, minutes, timeZone).getTime()) continue;
+    const instant = storedInstant(dueDate, dueTime, timeZone, schoolTimeZone);
+    if (now.getTime() >= instant.getTime()) continue;
 
-    const targetDay = addDays(dueDate, -settings.daysBefore);
+    const local = schoolTimeZone ? localDue(instant, dueDate, dueTime, timeZone) : undefined;
+    const day = local?.dueDate ?? dueDate;
+    const targetDay = addDays(day, -settings.daysBefore);
     if (targetDay > today) continue;
     if (targetDay === today && !todaysSlotPassed) continue;
 
     reminders.push({
       assessmentId: assessment.id,
       targetDay,
-      daysUntilDue: daysBetween(today, dueDate),
+      daysUntilDue: daysBetween(today, day),
       dueDate,
       dueTime,
+      ...(local ? { local } : {}),
     });
   }
   const dueAt = ({ dueDate, dueTime }: DueReminder) => `${dueDate} ${dueTime}`;
@@ -139,15 +188,19 @@ export function dueReminders({
 /**
  * The due dates (YYYY-MM-DD, inclusive) whose reminder a run at `now` may send: from today in the
  * user's zone through `daysBefore` days on. The cron reads only the assessments due in this range;
- * `dueReminders` then decides which go out.
+ * `dueReminders` then decides which go out. Stored dates are the school's, which can be up to two
+ * days from the user's, so a school zone turns those ends into its own days.
  */
 export function reminderDueDates(
   timeZone: string,
   now: Date,
   daysBefore: number,
+  schoolTimeZone: string | null = null,
 ): { from: string; to: string } {
   const today = localDay(now, timeZone);
-  return { from: today, to: addDays(today, daysBefore) };
+  if (!schoolTimeZone) return { from: today, to: addDays(today, daysBefore) };
+  const end = zonedInstant(addDays(today, daysBefore + 1), 0, 0, timeZone).getTime() - 1;
+  return { from: localDay(now, schoolTimeZone), to: localDay(new Date(end), schoolTimeZone) };
 }
 
 /** Whether a stored record is about the assessment at this due date. */

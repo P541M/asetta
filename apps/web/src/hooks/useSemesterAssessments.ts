@@ -11,6 +11,7 @@ import {
   processCourseStats,
   sortByDueDate,
 } from "../utils/semesterAssessments";
+import { inSchoolZone } from "../utils/dueMoment";
 import { useNow } from "./useNow";
 
 interface SemesterSnapshot {
@@ -31,13 +32,22 @@ const NO_ASSESSMENTS: Assessment[] = [];
  * the user and semester it belongs to, so after a switch no tab shows (or edits) the last
  * semester's assessments: it loads until the new semester's first snapshot.
  */
-export function useSemesterAssessments(user: User | null, selectedSemesterId: string) {
+export function useSemesterAssessments(
+  user: User | null,
+  selectedSemesterId: string,
+  schoolTimeZone: string | null,
+) {
   const [loaded, setLoaded] = useState<SemesterSnapshot | null>(null);
   const now = useNow();
 
   const current =
     user && loaded?.uid === user.uid && loaded.semesterId === selectedSemesterId ? loaded : null;
-  const assessments = current?.assessments ?? NO_ASSESSMENTS;
+  const stored = current?.assessments ?? NO_ASSESSMENTS;
+  // Without a school zone this stays the listener's own array, which readers compare by identity
+  const assessments = useMemo(
+    () => (schoolTimeZone ? stored.map((a) => inSchoolZone(a, schoolTimeZone)) : stored),
+    [stored, schoolTimeZone],
+  );
   const error = current?.error ?? null;
   const isLoading = Boolean(user && selectedSemesterId) && current === null;
 

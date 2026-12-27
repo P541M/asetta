@@ -41,12 +41,14 @@ export function generateICSFile(
     .forEach((assessment) => {
       // Five-minute block ending at the deadline so late deadlines (23:59) stay on their due day.
       // Deadlines in the first five minutes after 00:00 start on the previous day.
-      const startDateTime = formatFloatingDateTime(
-        assessment.dueDate,
-        assessment.dueTime,
-        -EVENT_MINUTES,
-      );
-      const endDateTime = formatFloatingDateTime(assessment.dueDate, assessment.dueTime);
+      // A known moment is written in UTC, so it stays right wherever the calendar is read.
+      const { dueAt } = assessment;
+      const startDateTime = dueAt
+        ? formatUTCStamp(new Date(dueAt.getTime() - EVENT_MINUTES * MINUTE_MS))
+        : formatFloatingDateTime(assessment.dueDate, assessment.dueTime, -EVENT_MINUTES);
+      const endDateTime = dueAt
+        ? formatUTCStamp(dueAt)
+        : formatFloatingDateTime(assessment.dueDate, assessment.dueTime);
       const summary = `${assessment.courseName}: ${assessment.assignmentName}`;
       const description = `Weight: ${assessment.weight}%${weightNote(assessment)}\nStatus: ${assessment.status}`;
 

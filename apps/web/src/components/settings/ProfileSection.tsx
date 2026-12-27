@@ -1,6 +1,7 @@
 import type { UserProfile } from "../../utils/userDoc";
 import Avatar from "../ui/Avatar";
 import { Input } from "../ui/input";
+import SchoolZoneRow from "./SchoolZoneRow";
 import SettingsRow from "./SettingsRow";
 import SettingsSection from "./SettingsSection";
 
@@ -8,8 +9,8 @@ interface ProfileSectionProps {
   /** The saved name, which the header shows too. */
   name: string;
   accountEmail: string | null;
-  form: UserProfile;
-  onChange: (field: keyof UserProfile, value: string) => void;
+  form: UserProfile & { schoolTimeZone: string };
+  onChange: (field: keyof UserProfile | "schoolTimeZone", value: string) => void;
 }
 
 const ProfileSection = ({ name, accountEmail, form, onChange }: ProfileSectionProps) => (
@@ -43,6 +44,10 @@ const ProfileSection = ({ name, accountEmail, form, onChange }: ProfileSectionPr
         placeholder="Your university or college"
       />
     </SettingsRow>
+    <SchoolZoneRow
+      value={form.schoolTimeZone}
+      onChange={(zone) => onChange("schoolTimeZone", zone)}
+    />
   </SettingsSection>
 );
 

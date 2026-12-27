@@ -3,7 +3,7 @@ import { Assessment } from "../../../types/assessment";
 import { cn } from "@/lib/utils";
 import { useNow } from "../../../hooks/useNow";
 import { bestOfText } from "../../../utils/bestOf";
-import { formatDue } from "../../../utils/dateUtils";
+import { dueText } from "../../../utils/dueMoment";
 import {
   breakdownStatus,
   countedAssessments,
@@ -96,7 +96,7 @@ const AssessmentBreakdown = ({
             <p className="text-meta break-words text-muted-foreground">
               {assessment.needsReview
                 ? outlineDateText(assessment)
-                : `Due ${formatDue(assessment.dueDate, null, now)}`}
+                : `Due ${dueText(assessment, false, now)}`}
               {assessment.isBonus && " · Bonus"}
               {!assessment.isBonus && assessment.bestOf && ` · ${bestOfText(assessment.bestOf)}`}
               {isDropped && " · Not counted"}

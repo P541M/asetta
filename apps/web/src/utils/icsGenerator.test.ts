@@ -400,3 +400,15 @@ describe("generateCalendarFeed", () => {
     expect(field(lines, "DTEND")).toBe("20270101T000000Z");
   });
 });
+
+describe("generateICSFile with a school zone", () => {
+  it("writes the exact moment in UTC", () => {
+    const event = onlyEvent({
+      dueDate: "2026-10-15",
+      dueTime: "23:59",
+      dueAt: new Date(Date.UTC(2026, 9, 16, 3, 59)),
+    });
+    expect(field(event, "DTSTART")).toBe("20261016T035400Z");
+    expect(field(event, "DTEND")).toBe("20261016T035900Z");
+  });
+});

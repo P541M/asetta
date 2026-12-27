@@ -19,9 +19,14 @@ export interface EmailContent {
 export interface ReminderDetails {
   assessmentTitle: string;
   courseName: string;
-  /** The stored due date (YYYY-MM-DD) and padded time (HH:MM), shown as the student entered them. */
+  /**
+   * The due date (YYYY-MM-DD) and padded time (HH:MM): as the student entered them, or on their
+   * own clock when `zone` is given.
+   */
   dueDate: string;
   dueTime: string;
+  /** Named when the time isn't the one the student entered. */
+  zone?: string;
   /**
    * Calendar days from the student's local today to the due date, counted by the cron in their
    * time zone (lib/reminderSchedule.ts), so the wording agrees with the date shown.
@@ -87,10 +92,10 @@ function firstFew(names: string[]): string {
 }
 
 /**
- * "Thursday, October 15 at 11:59 PM": the stored date and time, built and formatted in UTC so no
+ * "Thursday, October 15 at 11:59 PM": the given date and time, built and formatted in UTC so no
  * zone (the server's included) can shift them.
  */
-function formatDue(dueDate: string, dueTime: string): string {
+function formatDue(dueDate: string, dueTime: string, zone?: string): string {
   const [year, month, day] = dueDate.split("-").map(Number);
   const [hours, minutes] = dueTime.split(":").map(Number);
   const wallClock = new Date(Date.UTC(year, month - 1, day, hours, minutes));
@@ -104,7 +109,7 @@ function formatDue(dueDate: string, dueTime: string): string {
   const time = wallClock
     .toLocaleTimeString("en-US", { timeZone: "UTC", hour: "numeric", minute: "2-digit" })
     .replace(/ /g, " ");
-  return `${date} at ${time}`;
+  return `${date} at ${time}${zone ? ` ${zone}` : ""}`;
 }
 
 /**
@@ -192,7 +197,7 @@ export function reminderEmail(
   const items = reminders.map((reminder) => ({
     title: oneLine(reminder.assessmentTitle),
     course: oneLine(reminder.courseName),
-    due: formatDue(reminder.dueDate, reminder.dueTime),
+    due: formatDue(reminder.dueDate, reminder.dueTime, reminder.zone),
   }));
   const days = reminders.map((reminder) => reminder.daysUntilDue);
   const dueIn = dueInWords(Math.min(...days), Math.max(...days));

@@ -30,7 +30,7 @@ const SECTIONS: LegalSectionData[] = [
             "Your name and email address, from sign-up or from your Google account",
             "The course outlines you upload and the messages about a course you paste: Google's Gemini AI reads their text. We then delete the files, and we never save the messages",
             "What your account holds: semesters, courses and their colors, assessments with their due dates, weights, statuses and marks, target grades, and notes",
-            "Your reminder settings, the address reminders go to, and your time zone, so reminders arrive at about 9:30 AM where you are and your calendar link uses your local times",
+            "Your reminder settings, the address reminders go to, your device's time zone (and the one before it, until you say which is your school's) and your school's time zone if you set it, so reminders arrive at about 9:30 AM where you are and due times stay right when you travel",
             "Your private calendar link and the calendar file made for it, if you turn it on",
             "When you signed up and when you last signed in",
             "On this website: analytics through Google Analytics, and what you send through the contact form",

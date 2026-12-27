@@ -15,6 +15,7 @@ import {
   canUseCachedUserDoc,
   isSameUserDocUpdate,
   lastLoginToWrite,
+  previousTimeZoneToWrite,
   timeZoneToWrite,
   userDocErrorKind,
   UserDocUpdate,
@@ -83,11 +84,13 @@ async function bootstrapUserDoc(user: User, snapshot: DocumentSnapshot): Promise
   const lastLogin = lastLoginToWrite(stored.lastLogin, now);
   const zone = timeZoneToWrite(stored.timeZone, timeZone);
   if (!lastLogin && !zone) return;
+  const previous = zone ? previousTimeZoneToWrite(stored, zone, now) : null;
   await setDoc(
     snapshot.ref,
     {
       ...(lastLogin ? { lastLogin } : {}),
       ...(zone ? { timeZone: zone, nextReminderAt: serverTimestamp() } : {}),
+      ...(previous ? { previousTimeZone: previous } : {}),
     },
     { merge: true },
   );

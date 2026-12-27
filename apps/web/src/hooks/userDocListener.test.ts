@@ -173,3 +173,52 @@ describe("listenToUserDoc", () => {
     stop();
   });
 });
+
+describe("listenToUserDoc and a device that changed zone", () => {
+  let emitSnapshot: (snapshot: DocumentSnapshot) => void;
+  // The suite's own zone is never Vancouver's, so each sign-in here is from a changed zone
+  const lastLogin = new Date(2026, 8, 1, 8, 0);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 8, 1, 10, 0));
+    vi.clearAllMocks();
+    vi.stubGlobal("navigator", { onLine: true });
+    vi.stubGlobal("window", { addEventListener: vi.fn(), removeEventListener: vi.fn() });
+    vi.mocked(setDoc).mockResolvedValue(undefined);
+    mockOnSnapshot.mockImplementation(
+      (_ref: unknown, _options: unknown, onNext: (snapshot: DocumentSnapshot) => void) => {
+        emitSnapshot = onNext;
+        return vi.fn();
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const signIn = (data: DocumentData) => {
+    const stop = listenToUserDoc(makeUser(), vi.fn());
+    emitSnapshot(makeSnapshot({ lastLogin, ...data }, false));
+    stop();
+    return vi.mocked(setDoc).mock.calls[0][1];
+  };
+
+  it("keeps the zone the device left", () => {
+    expect(signIn({ timeZone: "America/Vancouver" })).toMatchObject({
+      previousTimeZone: "America/Vancouver",
+      nextReminderAt: "SERVER_TIMESTAMP",
+    });
+  });
+
+  it("keeps none once the school's zone is set", () => {
+    const written = signIn({
+      timeZone: "America/Vancouver",
+      schoolTimeZone: "America/Toronto",
+    });
+    expect(written).toHaveProperty("timeZone");
+    expect(written).not.toHaveProperty("previousTimeZone");
+  });
+});

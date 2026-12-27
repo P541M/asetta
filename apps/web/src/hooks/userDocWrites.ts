@@ -1,5 +1,5 @@
 import { updateProfile, type User } from "firebase/auth";
-import { runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
+import { deleteField, runTransaction, serverTimestamp, updateDoc } from "firebase/firestore";
 import { db, getUserDocRef } from "../lib/firestore";
 import type { OnboardingUserData } from "../types/onboarding";
 import {
@@ -47,6 +47,21 @@ export function saveNotificationSettings(
       // Consent mirrors the notifications toggle (one decision, stored in both fields)
       hasConsentedToNotifications: settings.emailNotifications,
       // The reminder cron looks at this user at its next run, so a change after 9:30 applies today
+      nextReminderAt: serverTimestamp(),
+      updatedAt: new Date(),
+    }),
+    ref,
+  );
+}
+
+/** Null goes back to reading due times on the device's clock. Either way there is nothing left to ask. */
+export function saveSchoolTimeZone(uid: string, zone: string | null): Promise<WriteOutcome> {
+  const ref = getUserDocRef(uid);
+  return settle(
+    updateDoc(ref, {
+      schoolTimeZone: zone ?? deleteField(),
+      previousTimeZone: deleteField(),
+      // Which day a reminder belongs to can change, so the cron looks again at its next run
       nextReminderAt: serverTimestamp(),
       updatedAt: new Date(),
     }),

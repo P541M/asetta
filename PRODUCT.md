@@ -41,6 +41,7 @@ site sells it; the platform is a daily tool students open many times a term.
 - Reminders arrive by email at about 9:30 AM in the student's time zone; deadlines can be exported
   as an ICS file or subscribed to with a private calendar link in Google Calendar, Outlook and
   Apple Calendar.
+- Due times are read in the school's time zone once the student sets it.
 - Students use Windows and macOS laptops and iOS and Android phones.
 
 ## Capabilities and Constraints

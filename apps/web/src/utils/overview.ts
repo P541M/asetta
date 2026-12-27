@@ -1,6 +1,7 @@
 import { MAX_YEAR, MIN_YEAR } from "../lib/upload/normalize";
 import type { Assessment } from "../types/assessment";
-import { dateString, parseLocalDateTime } from "./dateUtils";
+import { dateString } from "./dateUtils";
+import { dueDay, dueMoment } from "./dueMoment";
 
 /** What the Overview shows: the days ahead, and how the term's weight falls week by week. */
 
@@ -21,8 +22,7 @@ export interface WorkloadWeek {
   count: number;
 }
 
-const dueAt = (assessment: Assessment) =>
-  parseLocalDateTime(assessment.dueDate, assessment.dueTime).getTime();
+const dueAt = (assessment: Assessment) => dueMoment(assessment).getTime();
 
 // A flagged assessment's date is a placeholder, so it isn't on any day
 const dated = (assessments: Assessment[]) => assessments.filter((a) => !a.needsReview);
@@ -31,7 +31,8 @@ const dated = (assessments: Assessment[]) => assessments.filter((a) => !a.needsR
 export function weekAhead(assessments: Assessment[], now: Date): AheadDay[] {
   const byDay = new Map<string, Assessment[]>();
   for (const assessment of dated(assessments)) {
-    byDay.set(assessment.dueDate, [...(byDay.get(assessment.dueDate) ?? []), assessment]);
+    const day = dueDay(assessment);
+    byDay.set(day, [...(byDay.get(day) ?? []), assessment]);
   }
   return Array.from({ length: 7 }, (_, offset) => {
     // The Date constructor rolls a day past the month's end into the next month
@@ -60,7 +61,7 @@ export function workloadByWeek(assessments: Assessment[]): WorkloadWeek[] {
   });
   if (list.length === 0) return [];
 
-  const starts = list.map((a) => sundayOf(parseLocalDateTime(a.dueDate, a.dueTime)));
+  const starts = list.map((a) => sundayOf(dueMoment(a)));
   const times = starts.map((start) => start.getTime());
   const first = new Date(Math.min(...times));
   // Rounding absorbs the hour a change to or from daylight time adds or takes

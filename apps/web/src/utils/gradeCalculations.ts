@@ -2,7 +2,7 @@ import { Assessment, AssessmentStatus } from "../types/assessment";
 import { DEFAULT_COURSE_PREFERENCES } from "../types/coursePreferences";
 import { isCompletedStatus } from "../constants/assessment";
 import { bestOfGroups, bestOfText, sharedCount, sumOfLargest } from "./bestOf";
-import { parseLocalDateTime } from "./dateUtils";
+import { dueMoment } from "./dueMoment";
 import { parseNumberInput } from "./numberInput";
 
 /**
@@ -368,7 +368,7 @@ export function breakdownStatus(assessment: Assessment, now: Date): BreakdownSta
   if (assessment.status === "Submitted") return "submitted";
   if (assessment.status === "Missed") return "missed";
   if (assessment.needsReview) return "review";
-  return parseLocalDateTime(assessment.dueDate, assessment.dueTime) < now ? "overdue" : "pending";
+  return dueMoment(assessment) < now ? "overdue" : "pending";
 }
 
 /** A weight or a share of one: two decimals at most, and none it doesn't have. */

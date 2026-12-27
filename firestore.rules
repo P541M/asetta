@@ -50,12 +50,15 @@ service cloud.firestore {
           'hasCompletedOnboarding', 'onboardingCompletedAt', 'onboardingSkipped',
           'emailNotifications', 'hasConsentedToNotifications', 'notificationDaysBefore',
           'notifySubmittedAssessments',
-          'showDaysTillDue', 'showWeight', 'showNotes', 'showStatsBar'
+          'showDaysTillDue', 'showWeight', 'showNotes', 'showStatsBar',
+          'schoolTimeZone', 'previousTimeZone'
         ])
         && text(data, keys, 'displayName', 200)
         && text(data, keys, 'email', 254)
         && text(data, keys, 'institution', 200)
         && text(data, keys, 'timeZone', 64)
+        && text(data, keys, 'schoolTimeZone', 64)
+        && text(data, keys, 'previousTimeZone', 64)
         // The client can ask the reminder cron to look at it at the next run (serverTimestamp()),
         // never schedule itself into every run
         && (!('nextReminderAt' in keys) || data.nextReminderAt == request.time)

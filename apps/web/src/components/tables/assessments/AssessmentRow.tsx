@@ -2,7 +2,7 @@ import { Assessment, AssessmentStatus } from "@/types/assessment";
 import { cn } from "@/lib/utils";
 import { isCompletedStatus } from "../../../constants/assessment";
 import { bestOfText } from "../../../utils/bestOf";
-import { formatDue } from "../../../utils/dateUtils";
+import { dueText } from "../../../utils/dueMoment";
 import { weightText } from "../../../utils/gradeCalculations";
 import { notesText } from "../../../utils/notes";
 import {
@@ -73,7 +73,7 @@ const AssessmentRow = ({
   const bestOfLabel =
     !assessment.isBonus && assessment.bestOf ? bestOfText(assessment.bestOf) : null;
   const desktopMetaLabel = bonusLabel ?? bestOfLabel;
-  const date = formatDue(assessment.dueDate, assessment.dueTime, now);
+  const date = dueText(assessment, true, now);
 
   // What the date means comes first; the date itself supports it
   const urgency = assessment.needsReview

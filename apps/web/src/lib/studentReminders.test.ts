@@ -790,3 +790,32 @@ describe("processUser", () => {
     });
   });
 });
+
+describe("processUser with a school zone", () => {
+  const auth = { getUser: vi.fn() } as unknown as Auth;
+  // Due 11:59 PM Oct 21 in Toronto, which is 8:59 PM in Vancouver
+  const abroad = { timeZone: "America/Vancouver", schoolTimeZone: "America/Toronto" };
+  const send = (db: Firestore, userData: Record<string, unknown>, now: Date) =>
+    processUser(db, auth, createReminderMailer(), fakeStudent("u1", { userData }).doc, now);
+  // 9:30 AM Oct 19 in Vancouver
+  const morning = new Date(Date.UTC(2026, 9, 19, 16, 30));
+
+  it("emails the time where the student is and records the stored date", async () => {
+    const { db, records } = fakeRecords();
+
+    expect(await send(db, abroad, morning)).toBe("sent");
+    expect(sendMail.mock.calls[0][0].text).toContain("October 21 at 8:59 PM PDT");
+    expect(records.get(recordId("a1"))).toMatchObject({ dueDate: "2026-10-21" });
+  });
+
+  it.each([
+    ["the school's zone", { ...abroad, schoolTimeZone: "America/Halifax" }],
+    ["the student's zone", { ...abroad, timeZone: "Asia/Kolkata" }],
+  ])("sends nothing more after %s changes", async (_label, changed) => {
+    const { db } = fakeRecords();
+    await send(db, abroad, morning);
+
+    expect(await send(db, changed, new Date(morning.getTime() + 60 * 60_000))).toBe("skipped");
+    expect(sendMail).toHaveBeenCalledTimes(1);
+  });
+});
