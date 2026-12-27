@@ -222,8 +222,7 @@ All new code follows these.
   the data first and the sign-in last, so a failure part way leaves an account that can try again.
 - **Email goes only to an address its owner proved**: reminders use the chosen `email` only
   when it is the account's own or equals `verifiedEmail` (`utils/notificationEmail.ts`), else the
-  account email. Addresses saved before the confirm link existed count as confirmed (set once by
-  the cron). A link in an email that changes state opens a page whose button POSTs; the GET
+  account email. A link in an email that changes state opens a page whose button POSTs; the GET
   changes nothing, because mail scanners fetch links. Its token is random, stored only as a hash,
   expires, works once, and its sends are capped (`lib/emailVerification.ts`).
 - **A calendar link's token is stored as it is** (`calendarLinks/{uid}`), unlike the email link's,

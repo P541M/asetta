@@ -5,7 +5,6 @@ import { createReminderMailer } from "./email";
 import { STOP_AFTER_MS, USERS_AT_ONCE, cronRunId } from "./reminderCron";
 import { processUser } from "./studentReminders";
 import { mapWithConcurrency } from "../utils/async";
-import { existingAddressToConfirm } from "../utils/notificationEmail";
 import { devLog } from "../utils/devLog";
 
 /** One run's result: returned by the cron route and saved as `lastRun` in `cronRuns/{UTC date}`. */
@@ -76,12 +75,6 @@ export async function checkAndSendNotifications(now: Date = new Date()): Promise
     db = firestore; // for the catch below
     const auth = getAuth(app);
     try {
-      await confirmExistingAddresses(firestore, now);
-    } catch (migrationError) {
-      // The claim was released, so the next run tries again; reminders still go out meanwhile.
-      console.error("Reminder cron: could not confirm existing addresses", migrationError);
-    }
-    try {
       scheduled = await scheduleUnscheduledUsers(firestore, now);
     } catch (sweepError) {
       // Users who already have a nextReminderAt still get their reminders; the next run retries.
@@ -124,48 +117,6 @@ export async function checkAndSendNotifications(now: Date = new Date()): Promise
     throw error;
   } finally {
     mailer.close();
-  }
-}
-
-// gRPC status ALREADY_EXISTS, which DocumentReference.create() throws when the doc is there.
-const ALREADY_EXISTS = 6;
-
-/**
- * Once ever: marks the address every user saved before confirm links existed as confirmed
- * (`verifiedEmail`), so the links move no one's reminders; only an address saved since needs
- * its link. The marker `migrations/d11-existing-addresses` (server-only) claims it, so
- * overlapping runs do it once; a failure releases the claim for the next run, and users already
- * confirmed are skipped.
- */
-async function confirmExistingAddresses(db: Firestore, now: Date): Promise<void> {
-  const marker = db.collection("migrations").doc("d11-existing-addresses");
-  try {
-    await marker.create({ startedAt: now });
-  } catch (error) {
-    if ((error as { code?: unknown }).code === ALREADY_EXISTS) return;
-    throw error;
-  }
-
-  try {
-    const users = await db.collection("users").select("email", "verifiedEmail").get();
-    const toConfirm = users.docs.flatMap((doc) => {
-      const address = existingAddressToConfirm(doc.get("email"), doc.get("verifiedEmail"));
-      return address ? [{ ref: doc.ref, address }] : [];
-    });
-    for (let start = 0; start < toConfirm.length; start += 500) {
-      const batch = db.batch();
-      for (const { ref, address } of toConfirm.slice(start, start + 500)) {
-        batch.update(ref, { verifiedEmail: address });
-      }
-      await batch.commit();
-    }
-    await marker.update({ finishedAt: new Date(), users: users.size, confirmed: toConfirm.length });
-    devLog(`Reminder cron: confirmed ${toConfirm.length} existing addresses (D11)`);
-  } catch (error) {
-    await marker.delete().catch((deleteError: unknown) => {
-      console.error("Reminder cron: could not release the D11 claim", deleteError);
-    });
-    throw error;
   }
 }
 

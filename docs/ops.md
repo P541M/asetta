@@ -138,12 +138,6 @@ The repo is public (`P541M/asetta`). What its settings do:
   the saved address (24 hours, at most one a minute and 5 a UTC day, the hash in
   `emailVerifications/{uid}`); `/confirm-email` POSTs `/api/notification-email/confirm` from a
   button. Links use `NEXT_PUBLIC_APP_URL`.
-- **Addresses saved before confirm links existed count as confirmed:** a one-time step in the run sets
-  `verifiedEmail` to each user's saved address (valid, and no `verifiedEmail` yet). The
-  marker `migrations/d11-existing-addresses` records `startedAt`, `finishedAt`, `users` and
-  `confirmed`; a marker without `finishedAt` means a run died during the step: delete it and the
-  next run redoes it (users already confirmed are skipped).
-  [#78](https://github.com/P541M/asetta/issues/78) removes the step.
 - **Records:** one per assessment and due date, `notifications/{uid}_{assessmentId}_{targetDay}`
   (with `_{dueDate}` added if another due date already holds that ID), storing `dueDate`. Runs look
   records up by `assessmentId` (filtering to the user's `userId` in memory), matching `dueDate` on
