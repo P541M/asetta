@@ -29,14 +29,7 @@ function fakeStudents(count: number, readErrors: Record<string, Error> = {}) {
   const result = (docs: unknown[]) => ({ size: docs.length, docs });
 
   const collections: Record<string, unknown> = {
-    // The one-time step and the day's sweep are already done
-    migrations: {
-      doc: () => ({
-        create: async () => {
-          throw Object.assign(new Error("Already exists"), { code: 6 });
-        },
-      }),
-    },
+    // The day's sweep is already done
     cronRuns: {
       doc: () => ({
         get: async () => ({ get: () => runTime(0) }),
