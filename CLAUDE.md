@@ -100,3 +100,13 @@ These apply to everything written in this repo or about it: UI copy, emails, doc
 5. **No placeholders.** No `// TODO: implement`, `// ... rest of code`, lorem ipsum, made-up assessments or grades shown as real data, or a stub that returns a hardcoded value without saying so.
 6. **No history in code or rules.** No `// updated to fix the bug`, `// new implementation`, version stamps or dates in comments, and no issue numbers in comments or rule text. Git, closed issues and pull requests hold history. A test for a bug that is still open names its issue (`it.fails("#<n>: ...")`; `standards.md`, Testing).
 7. **Replies and commit messages lead with the result.** Say what changed, what was verified and what wasn't. Commit subjects are short and imperative ("Save the target grade on leave"). No praise of the question, no "I hope this helps", no recap of what the reader just said.
+
+### UI copy guidelines
+
+For everything a student sees in the platform: screens, dialogs, errors and emails. Copy is calm, short and easy to scan, because nobody reads a wall of text in an app.
+
+- **One or two short lines.** A dialog, hint, empty state or error makes one point. If it needs another paragraph, cut the copy or simplify the screen.
+- **Lead with the action or the key fact**, not the background.
+- **Cut what the screen already shows**: the title said again, how a labeled button works, why a limit exists, an edge case the student can't act on.
+- **Never cut a warning that matters**: who can see something, what a delete takes, work that isn't saved, a date or weight that may be wrong. Say it in one plain sentence.
+- **An error says what happened and what to do next**: "The link wasn't created. Try again." Not "Failed to", "Successfully" or "Sorry".

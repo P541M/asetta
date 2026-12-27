@@ -146,7 +146,7 @@ const UpdateCourseDialog = ({ update, courseName }: UpdateCourseDialogProps) => 
           {stage.name === "left" && (
             <>
               <p className="text-body text-muted-foreground">
-                These were changed, added or deleted since you started, so they were left alone:
+                These changed since you started, so they were left alone:
               </p>
               <ul className="list-disc space-y-1 pl-5 text-body text-foreground">
                 {stage.names.map((name, index) => (

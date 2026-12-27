@@ -65,10 +65,7 @@ const AccountSection = ({ user, onLogout }: { user: User; onLogout: () => void }
           Log out
         </Button>
       </SettingsRow>
-      <SettingsRow
-        label="Delete account"
-        description="Your semesters, courses, marks and notes, and the account itself"
-      >
+      <SettingsRow label="Delete account" description="Deletes your account and everything in it">
         <Button type="button" variant="destructive" onClick={() => setDeleteOpen(true)}>
           Delete account
         </Button>

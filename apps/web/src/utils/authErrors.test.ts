@@ -14,7 +14,7 @@ describe("getAuthErrorMessage", () => {
       "auth/email-already-in-use",
       "An account with this email already exists. Try signing in instead.",
     ],
-    ["auth/too-many-requests", "Too many attempts. Please wait a few minutes and try again."],
+    ["auth/too-many-requests", "Too many attempts. Wait a few minutes and try again."],
     ["auth/network-request-failed", "Network error. Check your connection and try again."],
   ])("explains %s", (code, message) => {
     expect(getAuthErrorMessage(authError(code), FALLBACK)).toBe(message);

@@ -65,6 +65,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
   const nothingRead = result.processedFiles === 0;
   const alreadyThere = alreadyThereText(result);
   const nothingNew = alreadyThere !== null && result.totalAssessments === 0;
+  const summary = stopped ? uploadSummary(result) : alreadyThere;
   const isAsking = Boolean(result.moves?.length) && !result.movesAnswer;
   const title = stopped
     ? "Some files are left to upload"
@@ -121,8 +122,8 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
                 <p>{stopped.reason}</p>
                 <p>
                   {stopped.names.length === 1
-                    ? "It's still in the list on this page, so you can send just that one."
-                    : "They're still in the list on this page, so you can send just those."}
+                    ? "It's still in your list, ready to send again."
+                    : "They're still in your list, ready to send again."}
                 </p>
               </AlertDescription>
             </Alert>
@@ -130,15 +131,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
 
           {!nothingRead && (
             <>
-              <p className="text-body text-muted-foreground">
-                {stopped
-                  ? uploadSummary(result)
-                  : nothingNew
-                    ? alreadyThere
-                    : ["Your course outline has been processed.", alreadyThere]
-                        .filter(Boolean)
-                        .join(" ")}
-              </p>
+              {summary && <p className="text-body text-muted-foreground">{summary}</p>}
 
               {result.moves && result.moves.length > 0 && (
                 <MovedAssessments
@@ -210,7 +203,7 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
             <Alert variant={datesToCheck > 0 ? "warning" : "default"} className="mt-4">
               {datesToCheck > 0 ? <CircleAlert aria-hidden /> : <Info aria-hidden />}
               <AlertTitle>
-                {datesToCheck > 0 ? datesToCheckText(datesToCheck) : "Review your data"}
+                {datesToCheck > 0 ? datesToCheckText(datesToCheck) : "Check against your outline"}
               </AlertTitle>
               <AlertDescription
                 className={datesToCheck > 0 ? "text-foreground" : "text-muted-foreground"}
@@ -218,10 +211,10 @@ const ExtractionSuccessModal: React.FC<ExtractionSuccessModalProps> = ({
                 {datesToCheck > 0
                   ? `${
                       datesToCheck === 1
-                        ? "The outline gave no clear date for it, so it has today's date and gets no reminder until you set the right one."
-                        : "The outline gave no clear date for them, so they have today's date and get no reminders until you set the right ones."
+                        ? "It's set to today and gets no reminder until you fix it."
+                        : "They're set to today and get no reminders until you fix them."
                     } Check the other dates and weights too.`
-                  : "Dates and weights read from a PDF can be wrong. Check each assessment against your outline."}
+                  : "Dates and weights read from a PDF can be wrong."}
               </AlertDescription>
             </Alert>
           )}

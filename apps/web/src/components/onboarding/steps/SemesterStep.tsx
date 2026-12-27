@@ -33,7 +33,7 @@ export function SemesterStep() {
         state.semesterData.savedName,
       );
       if (id === null) {
-        setError(`Semester "${semesterName}" already exists. Please choose a different name.`);
+        setError(`Semester "${semesterName}" already exists. Choose another name.`);
         return;
       }
 
@@ -43,7 +43,7 @@ export function SemesterStep() {
     } catch (error) {
       console.error("Error saving semester:", error);
       setError(
-        `Failed to ${state.createdSemesterId ? "rename" : "create"} semester. Please try again.`,
+        `The semester wasn't ${state.createdSemesterId ? "renamed" : "created"}. Try again.`,
       );
     } finally {
       setIsSaving(false);

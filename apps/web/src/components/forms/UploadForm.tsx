@@ -134,7 +134,7 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
                 <p className="mt-1 text-body text-muted-foreground">
                   {progress
                     ? progressText(progress)
-                    : `Up to ${MAX_FILES_PER_UPLOAD} files, ${formatBytes(MAX_FILE_BYTES)} each. Files are deleted once they're read.`}
+                    : `Up to ${MAX_FILES_PER_UPLOAD} files, ${formatBytes(MAX_FILE_BYTES)} each. Deleted once they're read.`}
                 </p>
               </div>
             </div>
@@ -217,7 +217,7 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
         )}
 
         {files.length > 0 && uploadStatus === "idle" && !copyrightAgreed && (
-          <p className="text-muted-foreground">Tick the box above and they&apos;re read at once.</p>
+          <p className="text-muted-foreground">Tick the box above to start.</p>
         )}
 
         {/* Extraction starts as files are picked; the button is there to show it working, and to try

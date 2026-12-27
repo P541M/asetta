@@ -127,8 +127,8 @@ const DeleteAccountDialog = ({ user, isOpen, onClose }: DeleteAccountDialogProps
 
         <div className="space-y-5 px-5 pb-5">
           <p className="text-body text-muted-foreground">
-            This deletes every semester, course, assessment, mark and note, your reminders, and then
-            the account itself. It can&apos;t be undone.
+            This deletes your account and every semester, course, assessment, mark and note in it.
+            It can&apos;t be undone.
           </p>
 
           {usesPassword ? (

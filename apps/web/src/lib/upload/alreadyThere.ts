@@ -69,9 +69,7 @@ export function alreadyThereText({
       one ? "is" : "are"
     } already in this semester, so nothing was added.`;
   }
-  return `${alreadyThere} of the assessments found ${
-    one ? "was" : "were"
-  } already in this semester, so ${one ? "it wasn't" : "they weren't"} added again.`;
+  return `${countOf(alreadyThere, "assessment")} ${one ? "was" : "were"} already in this semester.`;
 }
 
 /** The upload in one or two sentences, as the page shows it. */

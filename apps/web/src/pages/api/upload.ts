@@ -192,8 +192,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(429).json({
         success: false,
         error: "DAILY_QUOTA_EXCEEDED",
-        message:
-          "We've read all the outlines we can today. The limit resets at midnight Pacific time. Please try again tomorrow.",
+        message: "We've read all the outlines we can today. Try again after midnight Pacific time.",
         quotaType: "daily",
         unreadFiles: unreadable,
       });
@@ -203,8 +202,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(429).json({
         success: false,
         error: "RATE_LIMITED",
-        message:
-          "Our servers are currently busy processing requests. Please wait 1-2 minutes and try again.",
+        message: "Our servers are busy. Try again in a minute or two.",
         retryAfter: RETRY_AFTER_SECONDS,
         quotaType: "temporary",
         unreadFiles: unreadable,
@@ -216,7 +214,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         success: false,
         error: "EXTRACTION_UNAVAILABLE",
         message:
-          "We couldn't read your outlines, so nothing was added. Please try again later, or add your assessments by hand.",
+          "We couldn't read your outlines, so nothing was added. Try again later, or add your assessments by hand.",
         unreadFiles: unreadable,
       });
     }

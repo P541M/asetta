@@ -232,8 +232,8 @@ export function movesQuestion(moves: readonly MovedAssessment[]): MovesQuestion 
         ? `Use the outline's date for ${moves[0].assignmentName}?`
         : `Use the outline's dates for these ${count}?`,
       explanation: one
-        ? "It's in your assessments twice for now. Using the date leaves one. Its mark, notes, status and weight stay as they are."
-        : "They're in your assessments twice for now. Using the dates leaves one of each. Marks, notes, statuses and weights stay as they are.",
+        ? "It's listed twice for now. Using the date leaves one, and its mark, notes, status and weight stay."
+        : "They're listed twice for now. Using the dates leaves one of each, and marks, notes, statuses and weights stay.",
       yes: one ? "Use this date" : "Use these dates",
       saving: "Saving...",
       no: "Keep both",
@@ -243,8 +243,8 @@ export function movesQuestion(moves: readonly MovedAssessment[]): MovesQuestion 
   return {
     question: one ? `Did ${moves[0].assignmentName} move?` : `Did these ${count} move?`,
     explanation: one
-      ? "It's on both dates for now. Moving it leaves one, on the outline's date. Its mark, notes, status and weight stay as they are."
-      : "They're on both dates for now. Moving them leaves one of each, on the outline's date. Marks, notes, statuses and weights stay as they are.",
+      ? "It's on both dates for now. Moving it leaves the outline's date, and its mark, notes, status and weight stay."
+      : "They're on both dates for now. Moving them leaves the outline's dates, and marks, notes, statuses and weights stay.",
     yes: one ? "Move it" : `Move all ${moves.length}`,
     saving: "Moving...",
     no: "Keep both dates",
@@ -287,14 +287,12 @@ export function movesAnswerText(
   if (answer.notMoved.length === 1) {
     const failed = isUndated ? "didn't get the outline's date" : "wasn't moved";
     parts.push(
-      `${answer.notMoved[0].assignmentName} ${failed}, because it was changed or deleted after the upload. Check it in your assessments.`,
+      `${answer.notMoved[0].assignmentName} ${failed}, because it was changed or deleted after the upload.`,
     );
   } else if (answer.notMoved.length > 1) {
     const failed = isUndated ? "didn't get the outline's dates" : "weren't moved";
     const names = answer.notMoved.map((move) => move.assignmentName).join(", ");
-    parts.push(
-      `These ${failed}, because they were changed or deleted after the upload: ${names}. Check them in your assessments.`,
-    );
+    parts.push(`These ${failed}, because they were changed or deleted after the upload: ${names}.`);
   }
 
   return parts.join(" ");

@@ -33,7 +33,7 @@ export const MAX_FOUND = 200;
 export const messageProblem = (text: string): string | null =>
   text.length <= MAX_MESSAGE_LENGTH
     ? null
-    : `This message is ${text.length.toLocaleString("en-US")} characters long. Paste up to ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")}, just the part about the changes.`;
+    : `This message is ${text.length.toLocaleString("en-US")} characters long. Paste only the part about the changes, up to ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")}.`;
 
 export const ACCEPTED_MIME_TYPE = "application/pdf";
 
@@ -58,14 +58,12 @@ export const validateUploadSelection = (
   if (files.length > MAX_FILES_PER_UPLOAD) {
     return `You can upload up to ${MAX_FILES_PER_UPLOAD} files at once. Please remove ${
       files.length - MAX_FILES_PER_UPLOAD
-    } and try again.`;
+    }.`;
   }
 
   const oversized = files.find((file) => file.size > MAX_FILE_BYTES);
   if (oversized) {
-    return `"${oversized.name}" is ${formatBytes(oversized.size)}. The maximum is ${formatBytes(
-      MAX_FILE_BYTES,
-    )} per file. Try compressing it or splitting out the pages you need.`;
+    return `"${oversized.name}" is ${formatBytes(oversized.size)}. The limit is ${formatBytes(MAX_FILE_BYTES)} per file, so compress it or upload only the pages you need.`;
   }
 
   return null;

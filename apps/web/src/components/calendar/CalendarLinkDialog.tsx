@@ -24,14 +24,12 @@ const ACTION_ERROR_MESSAGES: Record<CalendarLinkAction, string> = {
 const QUESTIONS = {
   replace: {
     title: "Replace your link?",
-    message:
-      "The old link stops working right away. Calendars that use it stop updating until you add the new one.",
+    message: "Calendars using the old link stop updating until you add the new one.",
     confirm: "Replace link",
   },
   turnOff: {
     title: "Turn off your link?",
-    message:
-      "The link stops working right away, and calendars that use it stop updating. Events may stay in them until you remove the calendar there. If you turn it on again, you'll get a different link.",
+    message: "Calendars using this link stop updating. Turning it on again gives you a new link.",
     confirm: "Turn off",
   },
 } as const;
@@ -96,7 +94,7 @@ const CalendarLinkDialog = ({ onClose }: CalendarLinkDialogProps) => {
     } catch {
       inputRef.current?.focus();
       inputRef.current?.select();
-      setStatusMessage("Couldn't copy the link. It's selected, so you can copy it yourself.");
+      setStatusMessage("Couldn't copy it. The link is selected, so you can copy it yourself.");
     }
   };
 
@@ -104,7 +102,7 @@ const CalendarLinkDialog = ({ onClose }: CalendarLinkDialogProps) => {
     setConfirmAction(null);
     setStatusMessage("");
     const ok = await replace();
-    if (ok) setStatusMessage("Link replaced. The old one has stopped working.");
+    if (ok) setStatusMessage("Link replaced.");
   };
 
   const handleConfirmTurnOff = async () => {
@@ -177,17 +175,12 @@ const CalendarLinkDialog = ({ onClose }: CalendarLinkDialogProps) => {
           {status === "ready" && url === null && (
             <>
               <p className="text-body text-foreground">
-                Add your deadlines to Google Calendar, Outlook or Apple Calendar with a private
-                link. It covers every semester, including ones you add later. Changes you make here
-                show up there too, though that can take a day or more.
+                See your deadlines from every semester in Google Calendar, Outlook or Apple
+                Calendar.
               </p>
               <p className="text-body text-muted-foreground">
-                Anyone who has the link can see your assessment names, courses, due dates and
-                weights. Your marks, notes and statuses are never in it.
-              </p>
-              <p className="text-body text-muted-foreground">
-                If you already imported an exported file, you&apos;ll see those deadlines twice
-                until you delete the old events.
+                Anyone with the link can see your courses, deadlines and weights, but not your marks
+                or notes.
               </p>
               {actionFailed && (
                 <Alert variant="destructive">
@@ -252,23 +245,14 @@ const CalendarLinkDialog = ({ onClose }: CalendarLinkDialogProps) => {
                   </Button>
                 </div>
                 <p id={warningId} className="text-body text-foreground">
-                  Anyone who has this link can see your assessment names, courses, due dates and
-                  weights, so keep it to yourself. Your marks, notes and statuses are never in it.
+                  Keep it private: it shows your courses, deadlines and weights, but not your marks
+                  or notes.
                 </p>
               </div>
 
               <p className="text-body text-muted-foreground">
-                In your calendar app, look for adding a calendar from a URL or subscribing to one,
-                then paste this link. In Google Calendar, do this on a computer.
-              </p>
-              <p className="text-body text-muted-foreground">
-                Changes you make here show up in your calendar on their own, but that can take a day
-                or more. Some apps don&apos;t show alerts for subscribed calendars. Dates you still
-                need to check are left out.
-              </p>
-              <p className="text-body text-muted-foreground">
-                If you already imported an exported file, you&apos;ll see those deadlines twice
-                until you delete the old events.
+                Add it by URL in your calendar app (Google Calendar: on a computer). Updates can
+                take a day or more, and dates to check are left out.
               </p>
 
               {actionFailed && (

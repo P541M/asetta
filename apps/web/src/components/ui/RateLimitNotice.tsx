@@ -48,10 +48,9 @@ const RateLimitNotice = ({
         <Clock className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
         <div className="min-w-0 flex-1 space-y-3">
           <div>
-            <h3 className="text-item text-foreground">Servers temporarily busy</h3>
+            <h3 className="text-item text-foreground">Servers are busy</h3>
             <p className="mt-1 text-body text-muted-foreground">
-              Our AI processing servers are handling a high volume of requests. This is normal
-              during peak times and resolves shortly.
+              Too many requests at once. This usually clears in a minute or two.
             </p>
           </div>
 
@@ -70,7 +69,7 @@ const RateLimitNotice = ({
               </div>
               <div className="flex items-center justify-between gap-3">
                 <p className="text-body text-muted-foreground">
-                  {autoRetry ? "Auto-retrying in" : "Please wait"} {formatTime(countdown)}
+                  {autoRetry ? "Trying again in" : "Please wait"} {formatTime(countdown)}
                 </p>
                 <Button
                   type="button"
@@ -86,15 +85,9 @@ const RateLimitNotice = ({
           ) : (
             <div className="flex items-center gap-2 text-body font-medium text-muted-foreground">
               <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
-              Retrying your request...
+              Trying again...
             </div>
           )}
-
-          <p className="text-meta text-muted-foreground">
-            <span className="font-medium">Why is this happening?</span> We share AI processing
-            resources across all users to keep the service free. During busy periods we may hit rate
-            limits, but service typically resumes within 1-2 minutes.
-          </p>
         </div>
       </div>
     </div>

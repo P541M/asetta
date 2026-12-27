@@ -196,7 +196,7 @@ const GradeCalculator: React.FC<GradeCalculatorProps> = ({
     return (
       <EmptyState
         title="No assessments yet"
-        description="This course doesn't have any assessments yet."
+        description="Add this course's assessments to see its grade."
       />
     );
   }

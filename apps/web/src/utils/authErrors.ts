@@ -8,11 +8,11 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   "auth/invalid-email": "Please enter a valid email address.",
   "auth/email-already-in-use": "An account with this email already exists. Try signing in instead.",
   "auth/weak-password": "Please choose a stronger password.",
-  "auth/too-many-requests": "Too many attempts. Please wait a few minutes and try again.",
+  "auth/too-many-requests": "Too many attempts. Wait a few minutes and try again.",
   "auth/network-request-failed": "Network error. Check your connection and try again.",
   "auth/user-disabled": "This account has been disabled. Contact support if this seems wrong.",
   "auth/account-exists-with-different-credential":
-    "This email is already linked to a different sign-in method. Try Google or email instead.",
+    "This email uses a different sign-in method. Try Google or email instead.",
 };
 
 /** Deliberate user actions (closing the Google popup): not errors, show nothing. */

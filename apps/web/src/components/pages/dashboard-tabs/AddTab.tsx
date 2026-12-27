@@ -46,7 +46,7 @@ const AddTab = memo(function AddTab({ data }: { data: DashboardData }) {
       ) : (
         <EmptyState
           title="No semesters yet"
-          description="Add a semester first, then upload your course outlines to it."
+          description="Add one, then upload your course outlines."
           action={
             <Button type="button" onClick={openSemesters}>
               <Plus aria-hidden />

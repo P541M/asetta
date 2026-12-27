@@ -7,12 +7,12 @@ const COPY: Record<UserDocError, { icon: LucideIcon; title: string; description:
   offline: {
     icon: CloudOff,
     title: "Can't reach Asetta",
-    description: "Check your internet connection, then try again.",
+    description: "Check your connection and try again.",
   },
   failed: {
     icon: CircleAlert,
     title: "Couldn't load your account",
-    description: "Something went wrong on our side. Wait a moment, then try again.",
+    description: "Something went wrong on our side. Try again in a moment.",
   },
 };
 

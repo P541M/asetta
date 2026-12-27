@@ -31,7 +31,7 @@ export const config = {
 };
 
 const UNANSWERED =
-  "We couldn't read this just now. Please try again later, or change your assessments by hand.";
+  "We couldn't read this just now. Try again later, or change your assessments by hand.";
 
 /** What a Gemini refusal answers, by why it gave nothing. */
 const REFUSALS: Record<GeminiError["reason"], { status: number; body: object }> = {
@@ -39,8 +39,7 @@ const REFUSALS: Record<GeminiError["reason"], { status: number; body: object }> 
     status: 429,
     body: {
       error: "DAILY_QUOTA_EXCEEDED",
-      message:
-        "We've read all the outlines we can today. The limit resets at midnight Pacific time. Please try again tomorrow.",
+      message: "We've read all the outlines we can today. Try again after midnight Pacific time.",
       quotaType: "daily",
     },
   },
@@ -48,8 +47,7 @@ const REFUSALS: Record<GeminiError["reason"], { status: number; body: object }> 
     status: 429,
     body: {
       error: "RATE_LIMITED",
-      message:
-        "Our servers are currently busy processing requests. Please wait 1-2 minutes and try again.",
+      message: "Our servers are busy. Try again in a minute or two.",
       retryAfter: RETRY_AFTER_SECONDS,
       quotaType: "temporary",
     },

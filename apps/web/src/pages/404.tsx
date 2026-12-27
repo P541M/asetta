@@ -16,7 +16,7 @@ const Custom404 = () => {
             <p className="text-hero text-muted-foreground">404</p>
             <h1 className="mt-6 text-title text-foreground">Page not found</h1>
             <p className="mt-2 text-body text-muted-foreground">
-              Sorry, we couldn&apos;t find the page you&apos;re looking for.
+              The link may be wrong, or the page may have moved.
             </p>
           </div>
           <div className="space-y-3">

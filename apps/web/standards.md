@@ -380,7 +380,8 @@ are what make Asetta look like Asetta and not a default shadcn app:
   calendar (a solid circle with `text-primary-foreground`, plus a "Today" label where the cell is
   wide enough, so today never depends on color alone). The logo is always amber.
 - **Shadows**: `shadow-soft` for elevated cards/panels; nothing heavier without a reason.
-- **Copy**: sentence case, quiet voice; the writing rules in the root `CLAUDE.md` apply.
+- **Copy**: sentence case, quiet voice, one or two short lines; the writing rules and the UI copy
+  guidelines in the root `CLAUDE.md` apply.
 
 ### Forms & auth patterns
 

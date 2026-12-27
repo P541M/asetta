@@ -207,7 +207,7 @@ const AssessmentFields = ({
             id={`${bonusId}-hint`}
             className="block text-meta font-normal text-muted-foreground"
           >
-            Doing it can only raise your grade. Skipping it costs nothing.
+            It can only raise your grade.
           </span>
         </span>
       </Label>

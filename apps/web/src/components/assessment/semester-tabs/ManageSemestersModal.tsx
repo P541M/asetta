@@ -19,7 +19,7 @@ const ListLoading = ({ error, pastDelay, retry }: DynamicOptionsLoadingProps) =>
     return (
       <div className="rounded-card bg-secondary/50 px-3 py-6 text-center">
         <p className="text-body text-muted-foreground">
-          Couldn&apos;t load your semesters. Check your internet connection, then try again.
+          Couldn&apos;t load your semesters. Check your connection and try again.
         </p>
         <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={retry}>
           Try again

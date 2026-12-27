@@ -153,6 +153,6 @@ export function onboardingReducer(
 /** What the exit dialog says when the skip didn't go through. */
 export function skipErrorText(error: unknown): string {
   return userDocErrorKind(error) === "offline"
-    ? "Couldn't skip setup. Check your internet connection, then try again."
-    : "Failed to skip onboarding. Please try again.";
+    ? "Couldn't skip setup. Check your connection and try again."
+    : "Couldn't skip setup. Try again.";
 }

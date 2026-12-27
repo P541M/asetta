@@ -20,7 +20,7 @@ const SchoolZoneQuestion = ({ before, device, onAnswer }: SchoolZoneQuestionProp
       </h3>
       <p className="text-muted-foreground">
         This device moved from {zoneCity(before)} time to {zoneCity(device)} time. Pick your
-        school&apos;s, and due times stay right wherever you are. You can change it in Settings.
+        school&apos;s. You can change it in Settings.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {[before, device].map((zone) => (

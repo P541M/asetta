@@ -117,12 +117,14 @@ describe("skipErrorText", () => {
   it.each(["unavailable", "auth/network-request-failed"])(
     "points at the connection for %s",
     (code) => {
-      expect(skipErrorText({ code })).toContain("internet connection");
+      expect(skipErrorText({ code })).toContain("Check your connection");
     },
   );
 
   it("says the skip failed when the server refuses it", () => {
-    expect(skipErrorText({ code: "permission-denied" })).toContain("Failed to skip");
+    const text = skipErrorText({ code: "permission-denied" });
+    expect(text).toContain("Couldn't skip");
+    expect(text).not.toContain("connection");
   });
 });
 
