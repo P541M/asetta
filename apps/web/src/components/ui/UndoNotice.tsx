@@ -19,7 +19,8 @@ interface UndoNoticeProps {
  * What a delete did, with Undo, floating over the bottom of the page as the save bar does (above
  * the bottom bar on a phone). It takes the focus, since the row that had it is gone, and goes after
  * a few seconds, but not while the pointer rests on it or the keyboard is in it: a keyboard user
- * keeps it until they move on or press Escape. A refused undo stays until it works or is dismissed.
+ * keeps it until they move on or press Escape. A refused undo, and a notice that says it stays, last
+ * until used or dismissed.
  */
 const UndoNotice = ({ notice, onUndo, onDismiss }: UndoNoticeProps) => {
   const [isHeld, setIsHeld] = useState(false);
@@ -40,7 +41,7 @@ const UndoNotice = ({ notice, onUndo, onDismiss }: UndoNoticeProps) => {
   }, []);
 
   useEffect(() => {
-    if (!notice || isHeld || isOnlyWayBack(notice)) return;
+    if (!notice || isHeld || notice.stays || isOnlyWayBack(notice)) return;
     const timer = window.setTimeout(onDismiss, SHOWN_FOR_MS);
     return () => window.clearTimeout(timer);
   }, [notice, isHeld, onDismiss]);

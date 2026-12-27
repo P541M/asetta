@@ -13,7 +13,7 @@ const OutlineNotice = ({ id }: { id: string }) => (
       rel="noopener noreferrer"
       className="text-primary underline underline-offset-4"
     >
-      Learn more<span className="sr-only"> about how Gemini uses outlines</span>
+      Learn more<span className="sr-only"> about how Gemini uses the text</span>
     </a>
   </p>
 );

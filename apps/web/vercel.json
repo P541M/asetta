@@ -18,6 +18,9 @@
     },
     "src/pages/api/upload.ts": {
       "maxDuration": 300
+    },
+    "src/pages/api/course-update.ts": {
+      "maxDuration": 120
     }
   }
 }

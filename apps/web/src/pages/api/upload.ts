@@ -3,7 +3,7 @@ import type { Fields, Files } from "formidable";
 import { getAdmin } from "../../lib/firebase-admin";
 import { tokenCheckFailure } from "../../lib/tokenCheck";
 import { getAuth } from "firebase-admin/auth";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getFirestore } from "firebase-admin/firestore";
 import { newAssessments, uploadSummary } from "../../lib/upload/alreadyThere";
 import { courseBreakdown } from "../../lib/upload/extract";
 import {
@@ -15,29 +15,19 @@ import {
 import {
   formField,
   formFiles,
-  isPayloadTooLargeError,
-  isTooManyFilesError,
+  formTooLarge,
   parseForm,
   removeTempFiles,
 } from "../../lib/upload/form";
 import { parseLocalDate } from "../../lib/upload/normalize";
 import { processFiles } from "../../lib/upload/processFiles";
+import { RETRY_AFTER_SECONDS } from "../../lib/upload/constants";
 import {
-  MAX_FILES_PER_UPLOAD,
-  MAX_FILE_BYTES,
-  MAX_TOTAL_UPLOAD_BYTES,
-  RETRY_AFTER_SECONDS,
-  formatBytes,
-} from "../../lib/upload/constants";
-import {
-  claimUploadFiles,
   filesLeftInUpload,
-  filesUsedFromData,
   secondsUntilUtcMidnight,
   uploadLimitMessage,
-  uploadUsageDay,
-  uploadUsagePath,
 } from "../../lib/upload/quota";
+import { claimUploads, refundUploads } from "../../lib/upload/usage";
 import type { ExtractionResult, UnreadFile } from "../../types/upload";
 import { isValidDocId } from "../../utils/validation";
 
@@ -75,22 +65,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     try {
       ({ fields, files } = await parseForm(req, tempFiles));
     } catch (error: unknown) {
-      if (isTooManyFilesError(error)) {
-        return res.status(413).json({
-          success: false,
-          error: "TOO_MANY_FILES",
-          message: `Please upload at most ${MAX_FILES_PER_UPLOAD} files at a time.`,
-        });
-      }
-      if (isPayloadTooLargeError(error)) {
-        return res.status(413).json({
-          success: false,
-          error: "PAYLOAD_TOO_LARGE",
-          message: `Files must be under ${formatBytes(MAX_FILE_BYTES)} each and ${formatBytes(
-            MAX_TOTAL_UPLOAD_BYTES,
-          )} per upload.`,
-        });
-      }
+      const tooLarge = formTooLarge(error);
+      if (tooLarge) return res.status(413).json({ success: false, ...tooLarge });
       // The size and count limits above are the client's mistakes; anything else is worth a log.
       console.error("Upload: could not parse the form", { uid: userId, error });
       return res.status(400).json({
@@ -134,21 +110,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // requests can't both pass it: all of this request's files, or none when the upload's files
     // don't all fit. Files extraction never runs on are refunded below.
     const now = new Date();
-    const usageRef = adminDb.doc(uploadUsagePath(userId, now));
     const filesLeft = filesLeftInUpload(formField(fields, "filesLeft"), uploadedFiles.length);
-    const claim = await adminDb.runTransaction(async (transaction) => {
-      const used = filesUsedFromData((await transaction.get(usageRef)).data());
-      const outcome = claimUploadFiles(used, uploadedFiles.length, filesLeft);
-      if (outcome.allowed) {
-        transaction.set(usageRef, {
-          uid: userId,
-          day: uploadUsageDay(now),
-          files: outcome.used,
-          updatedAt: new Date(),
-        });
-      }
-      return outcome;
-    });
+    const claim = await claimUploads(adminDb, userId, now, uploadedFiles.length, filesLeft);
     if (!claim.allowed) {
       const retryAfter = secondsUntilUtcMidnight(now);
       res.setHeader("Retry-After", String(retryAfter));
@@ -216,16 +179,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     // An unreadable PDF never reached Gemini, and a file Gemini gave no answer for got nothing (the
     // rate-limit notice retries the same files): neither counts.
     const unusedFiles = uploadedFiles.length - countedFiles;
-    if (unusedFiles > 0) {
-      try {
-        await usageRef.update({ files: FieldValue.increment(-unusedFiles), updatedAt: new Date() });
-      } catch (error) {
-        console.error("Upload: could not return unused files to the daily limit", {
-          uid: userId,
-          error,
-        });
-      }
-    }
+    if (unusedFiles > 0) await refundUploads(adminDb, userId, now, unusedFiles);
 
     const unreadFiles: UnreadFile[] = unread.map(({ file, reason }) => ({
       name: file.originalFilename || "unknown.pdf",

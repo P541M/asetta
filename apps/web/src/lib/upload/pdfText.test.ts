@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { minimalPdf, multiPagePdf, scannedPdf } from "@/test/pdf";
-import { hasWords, pdfText } from "./pdfText";
+import { hasWords, pdfPages, pdfText } from "./pdfText";
 
 const outline = (code: string) =>
   minimalPdf([`${code} Course Outline`, "Midterm Exam: November 12"]);
@@ -54,6 +54,12 @@ describe("pdfText", () => {
     );
     expect(text).toContain("Page one: CIS 3760");
     expect(text).toContain("Page two: Final Exam");
+  });
+
+  it("marks the page that can't be read", async () => {
+    const pages = await pdfPages(multiPagePdf([["Page one: CIS 3760"], null]));
+    expect(pages[0]).toContain("Page one: CIS 3760");
+    expect(pages[1]).toBeNull();
   });
 
   it("reads each PDF of a shared buffer as itself, not as the bytes around it", async () => {

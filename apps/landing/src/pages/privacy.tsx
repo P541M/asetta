@@ -28,7 +28,7 @@ const SECTIONS: LegalSectionData[] = [
         <BulletList
           items={[
             "Your name and email address, from sign-up or from your Google account",
-            "The course outlines you upload: Google's Gemini AI reads their text, and we then delete the files",
+            "The course outlines you upload and the messages about a course you paste: Google's Gemini AI reads their text. We then delete the files, and we never save the messages",
             "What your account holds: semesters, courses and their colors, assessments with their due dates, weights, statuses and marks, target grades, and notes",
             "Your reminder settings, the address reminders go to, and your time zone, so reminders arrive at about 9:30 AM where you are and your calendar link uses your local times",
             "Your private calendar link and the calendar file made for it, if you turn it on",
@@ -46,7 +46,7 @@ const SECTIONS: LegalSectionData[] = [
         <p>We use your information only for the purposes you expect:</p>
         <BulletList
           items={[
-            "Find the assessments in the outlines you upload, by sending their text to Google's Gemini AI",
+            "Find the assessments in the outlines you upload, and the changes in the messages you paste, by sending their text to Google's Gemini AI",
             "Keep track of your assessments, deadlines and grades",
             "Send email notifications about upcoming deadlines (if you choose)",
             "Store and sync your academic data securely",
@@ -84,9 +84,10 @@ const SECTIONS: LegalSectionData[] = [
     body: (
       <>
         <p>
-          When you upload a course outline, we send its text to Google's Gemini AI, which finds the
-          assessments in it. We don't send your name, your email address or anything else from your
-          account, but whatever is written in the outline goes with it.
+          When you upload a course outline or paste a message about a course, we send its text to
+          Google's Gemini AI, which finds the assessments in it. We don't send your name, your email
+          address or anything else from your account, but whatever is written in the outline or
+          message goes with it.
         </p>
         <p>
           We use Gemini's free plan. Under{" "}
@@ -100,16 +101,16 @@ const SECTIONS: LegalSectionData[] = [
             "Personal, sensitive or confidential information shouldn't be sent",
           ]}
         />
-        <Callout title="Before you upload">
+        <Callout title="Before you upload or paste">
           <p>
-            Remove personal details from the outline first, such as your name, your student number
-            or an instructor's phone number. We delete the file once it has been read, but we can't
-            take back or delete the text Google has received.
+            Remove personal details first, such as names, your student number or an instructor's
+            phone number. We delete the file once it has been read, but we can't take back or delete
+            the text Google has received.
           </p>
         </Callout>
         <p>
-          If you don't want an outline sent to Google, don't upload it. You can add your assessments
-          by hand instead, and everything else in Asetta works the same.
+          If you don't want a text sent to Google, don't upload or paste it. You can add your
+          assessments by hand instead, and everything else in Asetta works the same.
         </p>
         <Callout title="AI accuracy notice">
           <p>
@@ -264,7 +265,8 @@ const SECTIONS: LegalSectionData[] = [
           "Academic data: kept while your account is active",
           "Calendar link and its file: kept until you replace the link, turn it off or delete your account",
           "Uploaded files: deleted as soon as they are read, and never kept longer than 24 hours",
-          "Outline text sent to Google's Gemini AI: Google may keep it under its own terms, even after you delete your account",
+          "Outline and message text sent to Google's Gemini AI: Google may keep it under its own terms, even after you delete your account",
+          "Messages you paste: never saved by Asetta",
           "Account deletion: everything is deleted at once, from Settings (by email request, within 30 days)",
           "Usage analytics: anonymized after 2 years",
           "Google Analytics data: automatically deleted after 14 months",
@@ -280,7 +282,7 @@ const SECTIONS: LegalSectionData[] = [
         <BulletList
           items={[
             "Google Firebase for secure data storage and authentication",
-            'Google Gemini AI, on its free plan, to read the text of the outlines you upload (see "AI processing")',
+            'Google Gemini AI, on its free plan, to read the text of the outlines you upload and messages you paste (see "AI processing")',
             "Email services for deadline notifications",
             "Google Analytics 4 for website analytics and user behavior insights",
           ]}
@@ -336,7 +338,7 @@ export default function PrivacyPage() {
       metaDescription="How Asetta collects, uses and protects your information, where it is stored, and the rights you have under Canadian privacy law (PIPEDA)."
       title="Privacy Policy"
       subtitle="How we collect, use, and protect your personal information."
-      lastUpdated="December 26, 2026"
+      lastUpdated="December 27, 2026"
       sections={SECTIONS}
     >
       <QuickSummary
@@ -347,7 +349,7 @@ export default function PrivacyPage() {
           },
           {
             heading: "How we use it",
-            text: "To track your deadlines and grades and send reminders. Outlines you upload are read by Google's Gemini AI, and Google may use their text to improve its products",
+            text: "To track your deadlines and grades and send reminders. Outlines you upload and messages you paste are read by Google's Gemini AI, and Google may use their text to improve its products",
           },
           {
             heading: "Your rights",

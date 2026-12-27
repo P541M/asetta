@@ -55,7 +55,7 @@ export async function postUploadForm(
   });
 }
 
-export interface UploadApiPayload {
+export interface UploadApiPayload<T = ExtractionResult> {
   success?: boolean;
   error?: string;
   message?: string;
@@ -64,7 +64,7 @@ export interface UploadApiPayload {
   quotaType?: string;
   /** With quotaType "user": the files the account can still upload today. */
   remaining?: number;
-  data?: ExtractionResult;
+  data?: T;
   /** The files that added nothing; on a refusal, only those that trying again won't help. */
   unreadFiles?: UnreadFile[];
   /** What each outline held, for checking a whole upload for moves. */
@@ -83,7 +83,7 @@ export interface UploadQuota {
  * comes from the server's wait in seconds, so the browser's clock being off doesn't move it.
  */
 export const uploadQuotaFromPayload = (
-  payload: UploadApiPayload | null,
+  payload: UploadApiPayload<unknown> | null,
   now: Date,
 ): UploadQuota | null => {
   if (payload?.quotaType !== "user") return null;
@@ -112,11 +112,11 @@ export const uploadLimitResetText = (resetsAt: Date | null, now: Date, locale?: 
     : `Resets tomorrow at ${time}`;
 };
 
-export interface ParsedUploadResponse {
+export interface ParsedUploadResponse<T = ExtractionResult> {
   ok: boolean;
   status: number;
   /** Parsed JSON body, or null when the server did not return JSON. */
-  payload: UploadApiPayload | null;
+  payload: UploadApiPayload<T> | null;
   /** A user-facing message. Always populated when `ok` is false. */
   errorMessage: string | null;
 }
@@ -156,13 +156,15 @@ const describeNonJsonResponse = (status: number): string => {
  * `Unexpected token '<', "<!DOCTYPE "... is not valid JSON`, which masked the
  * real failure (payload too large, function timeout) from users and from us.
  */
-export async function parseUploadResponse(response: Response): Promise<ParsedUploadResponse> {
+export async function parseUploadResponse<T = ExtractionResult>(
+  response: Response,
+): Promise<ParsedUploadResponse<T>> {
   const raw = await response.text().catch(() => "");
 
-  let payload: UploadApiPayload | null = null;
+  let payload: UploadApiPayload<T> | null = null;
   if (raw.trim().length > 0) {
     try {
-      payload = JSON.parse(raw) as UploadApiPayload;
+      payload = JSON.parse(raw) as UploadApiPayload<T>;
     } catch {
       payload = null;
     }
@@ -221,18 +223,10 @@ export type UploadOutcome = UploadAnswer | UploadStop;
 
 export const failedUpload = (error: string): UploadStop => ({ status: "error", error });
 
-/** How an /api/upload answer ends the upload. */
-export function uploadOutcome(response: ParsedUploadResponse, now: Date): UploadOutcome {
-  const { ok, status, payload, errorMessage } = response;
+/** Why a response that isn't a success added nothing. */
+export function uploadStop(response: ParsedUploadResponse<unknown>, now: Date): UploadStop {
+  const { status, payload, errorMessage } = response;
   const unreadFiles = payload?.unreadFiles;
-  if (ok) {
-    return {
-      unreadFiles,
-      status: "success",
-      result: payload?.data ?? { processedFiles: 0, totalAssessments: 0 },
-      outlines: payload?.outlines,
-    };
-  }
   if (status === 429 && payload?.error === "DAILY_QUOTA_EXCEEDED") {
     const quota = uploadQuotaFromPayload(payload, now);
     return {
@@ -252,4 +246,16 @@ export function uploadOutcome(response: ParsedUploadResponse, now: Date): Upload
     };
   }
   return { ...failedUpload(errorMessage || "Upload failed"), unreadFiles };
+}
+
+/** How an /api/upload answer ends the upload. */
+export function uploadOutcome(response: ParsedUploadResponse, now: Date): UploadOutcome {
+  const { ok, payload } = response;
+  if (!ok) return uploadStop(response, now);
+  return {
+    unreadFiles: payload?.unreadFiles,
+    status: "success",
+    result: payload?.data ?? { processedFiles: 0, totalAssessments: 0 },
+    outlines: payload?.outlines,
+  };
 }

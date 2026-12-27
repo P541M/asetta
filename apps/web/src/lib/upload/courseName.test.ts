@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractCourseName } from "./courseName";
+import { extractCourseName, isOtherCourse } from "./courseName";
 
 describe("extractCourseName", () => {
   it.each([
@@ -43,5 +43,20 @@ describe("extractCourseName", () => {
     ["letters inside a word", "Interim 2026 notes"],
   ])("needs capitals at a word boundary (%s)", (_label, text) => {
     expect(extractCourseName(text)).toBeNull();
+  });
+});
+
+describe("isOtherCourse", () => {
+  it.each([
+    ["BIOL 1090", "ECON 1050", true],
+    ["BIOL 1090", "BIOL 1080", true],
+    ["math 2050", "STAT 2050", true],
+    ["CIS 3760", "CIS*3760: Software Engineering", false],
+    ["MATH/STAT 2050", "MATH 2050", false],
+    ["MATH 2050", "STAT/MATH 2050", false],
+    ["Biology", "ECON 1050", false],
+    ["BIOL 1090", "Introduction to Economics", false],
+  ])("%j and %j: %s", (saved, found, expected) => {
+    expect(isOtherCourse(saved, found)).toBe(expected);
   });
 });

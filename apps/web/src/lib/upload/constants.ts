@@ -24,6 +24,17 @@ export const MAX_FILES_PER_DAY = 20;
  */
 export const FILES_AT_ONCE = 3;
 
+/** A long email several times over. Past this it is an outline, which belongs in the PDF box. */
+export const MAX_MESSAGE_LENGTH = 20_000;
+/** The most assessments one update compares. */
+export const MAX_FOUND = 200;
+
+/** Why a pasted message can't be sent, or null. The browser and the route say the same. */
+export const messageProblem = (text: string): string | null =>
+  text.length <= MAX_MESSAGE_LENGTH
+    ? null
+    : `This message is ${text.length.toLocaleString("en-US")} characters long. Paste up to ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")}, just the part about the changes.`;
+
 export const ACCEPTED_MIME_TYPE = "application/pdf";
 
 /** Seconds a rate-limited upload waits before it is retried, when the server doesn't say. */

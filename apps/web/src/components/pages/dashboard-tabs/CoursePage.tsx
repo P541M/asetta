@@ -24,6 +24,8 @@ interface CoursePageProps {
   unsavedNotice: ReactNode;
   queueSave: (assessmentId: string, edit: Partial<GradeEdit>) => void;
   refusedEdits: Record<string, Partial<GradeEdit>>;
+  /** Opens the update of this course from a new outline or a message. */
+  onUpdate: () => void;
 }
 
 /**
@@ -37,6 +39,7 @@ const CoursePage = ({
   unsavedNotice,
   queueSave,
   refusedEdits,
+  onUpdate,
 }: CoursePageProps) => {
   const { setActiveTab } = useTab();
   const now = useNow();
@@ -107,27 +110,36 @@ const CoursePage = ({
           )
         }
         actions={
-          showTryAction ? (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={(event) => {
-                // Safari leaves focus in an active field when a button is clicked; blur it first
-                // so a typed fraction or target saves before the mode replaces the field
-                event.currentTarget.focus();
-                setTryingCourse(isTrying ? null : courseName);
-              }}
-            >
-              {isTrying ? (
-                <>
-                  Done
-                  <span className="sr-only"> trying marks</span>
-                </>
-              ) : (
-                "Try marks"
+          error ? undefined : (
+            <>
+              {!isTrying && (
+                <Button type="button" variant="secondary" onClick={onUpdate}>
+                  Update from outline
+                </Button>
               )}
-            </Button>
-          ) : undefined
+              {showTryAction && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={(event) => {
+                    // Safari leaves focus in an active field when a button is clicked; blur it
+                    // first so a typed fraction or target saves before the mode replaces the field
+                    event.currentTarget.focus();
+                    setTryingCourse(isTrying ? null : courseName);
+                  }}
+                >
+                  {isTrying ? (
+                    <>
+                      Done
+                      <span className="sr-only"> trying marks</span>
+                    </>
+                  ) : (
+                    "Try marks"
+                  )}
+                </Button>
+              )}
+            </>
+          )
         }
       />
 
