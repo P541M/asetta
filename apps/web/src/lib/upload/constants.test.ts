@@ -48,9 +48,10 @@ describe("validateUploadSelection", () => {
     expect(message).toContain("4.0 MB per file");
   });
 
-  it("rejects files that are each fine but total over 4 MB", () => {
-    const message = validateUploadSelection([pdf("a.pdf", 2.2 * MB), pdf("b.pdf", 2.2 * MB)]);
-    expect(message).toContain("Those 2 files total 4.4 MB");
-    expect(message).toContain("4.0 MB per upload");
+  it("accepts files that are each fine, whatever they total", () => {
+    expect(validateUploadSelection([pdf("a.pdf", 2.2 * MB), pdf("b.pdf", 2.2 * MB)])).toBeNull();
+    expect(
+      validateUploadSelection(Array.from({ length: 5 }, (_, i) => pdf(`${i}.pdf`, MB))),
+    ).toBeNull();
   });
 });

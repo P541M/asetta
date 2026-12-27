@@ -186,6 +186,11 @@ All new code follows these.
   stored date is only the upload day. Repeats inside one outline are all kept, so matching counts
   them. The check and the save share a transaction, because two files or requests can hold the same
   outline.
+- **A pick larger than one request goes in several, one after another** (`lib/uploadBatches.ts`),
+  and shows one result. What may have moved is checked over all of them in the browser
+  (`movedAssessments` on every response's `outlines`), because one request takes what an earlier one
+  added for the student's own. A request that fails stops the rest: what was added stays, and the
+  list keeps the files left, to send on their own.
 - **A moved assessment is saved on both dates until the student says it moved** (`lib/upload/moved.ts`):
   a name the semester had once and the upload found once, on another date, is added like any other
   and reported in `moves`, so nothing found is ever unsaved. So is one the semester had with no date
@@ -236,8 +241,9 @@ All new code follows these.
   `lib/calendarFeed.ts`).
 - **A costly shared resource gets a per-account cap** (20 uploads a day, for the shared Gemini
   quota): claim the request's whole share in a transaction before the costly call, so
-  overlapping requests can't both pass; refund what the call never ran on; answer 429 with
-  `quotaType: "user"` and a `retryAfter` (`lib/upload/quota.ts`).
+  overlapping requests can't both pass; an upload in several requests says how many files it has
+  left, so one that doesn't fit is refused before anything is read; refund what the call never ran
+  on; answer 429 with `quotaType: "user"` and a `retryAfter` (`lib/upload/quota.ts`).
 - **Log real failures with `console.error`** (no email addresses or other personal data in
   logs; uids and error codes are fine). `devLog`/`devError` print in development only, so they
   never carry a production failure.

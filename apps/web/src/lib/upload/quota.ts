@@ -1,4 +1,4 @@
-import { MAX_FILES_PER_DAY } from "./constants";
+import { MAX_FILES_PER_DAY, MAX_FILES_PER_UPLOAD } from "./constants";
 
 /**
  * The per-account upload quota, server side: at most `MAX_FILES_PER_DAY` files per UTC day.
@@ -31,13 +31,28 @@ export type UploadClaim =
   { allowed: true; used: number } | { allowed: false; remaining: number };
 
 /**
- * All of a request's files, or none: when they don't all fit in the day's limit, the student picks
- * which ones to send (`uploadLimitMessage` says how many still fit). A partial run would pick for
- * them.
+ * How many files the upload still has to send, this request's included, as the browser says. A
+ * missing or odd count means this request is all of it. It can only make the limit stricter.
  */
-export const claimUploadFiles = (used: number, requested: number): UploadClaim => {
+export const filesLeftInUpload = (value: string | undefined, inRequest: number): number => {
+  const count = Number(value);
+  return Number.isInteger(count) && count > inRequest && count <= MAX_FILES_PER_UPLOAD
+    ? count
+    : inRequest;
+};
+
+/**
+ * All of an upload's files, or none: the request is refused when the files the upload has left
+ * don't all fit in the day's limit, and the student picks which ones to send (`uploadLimitMessage`
+ * says how many still fit). A partial run would pick for them.
+ */
+export const claimUploadFiles = (
+  used: number,
+  requested: number,
+  filesLeft = requested,
+): UploadClaim => {
   const remaining = Math.max(0, MAX_FILES_PER_DAY - used);
-  return requested <= remaining
+  return filesLeft <= remaining
     ? { allowed: true, used: used + requested }
     : { allowed: false, remaining };
 };

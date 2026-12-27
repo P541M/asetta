@@ -3,10 +3,11 @@ import { ExtractionResult, UnreadFile } from "../types/upload";
 import {
   ACCEPTED_MIME_TYPE,
   formatBytes,
-  MAX_TOTAL_UPLOAD_BYTES,
+  MAX_FILE_BYTES,
   RETRY_AFTER_SECONDS,
   validateUploadSelection,
 } from "./upload/constants";
+import type { SavedOutline } from "./upload/moved";
 import { getTodayDateString } from "../utils/dateUtils";
 
 /**
@@ -37,11 +38,13 @@ export async function postUploadForm(
   user: User,
   semesterId: string,
   files: File[],
+  filesLeft: number,
 ): Promise<Response> {
   const token = await user.getIdToken();
   const formData = new FormData();
   formData.append("semesterId", semesterId);
   formData.append("localDate", getTodayDateString());
+  formData.append("filesLeft", String(filesLeft));
   files.forEach((file) => formData.append("files", file));
   return fetch("/api/upload", {
     method: "POST",
@@ -64,6 +67,8 @@ export interface UploadApiPayload {
   data?: ExtractionResult;
   /** The files that added nothing; on a refusal, only those that trying again won't help. */
   unreadFiles?: UnreadFile[];
+  /** What each outline held, for checking a whole upload for moves. */
+  outlines?: SavedOutline[];
 }
 
 /** The account's daily upload limit, as the limit modal shows it. */
@@ -125,8 +130,8 @@ export interface ParsedUploadResponse {
  */
 const describeNonJsonResponse = (status: number): string => {
   if (status === 413) {
-    return `That upload is too large. Please keep each batch under ${formatBytes(
-      MAX_TOTAL_UPLOAD_BYTES,
+    return `That upload is too large. Please keep each file under ${formatBytes(
+      MAX_FILE_BYTES,
     )} and try again.`;
   }
   if (status === 504 || status === 408) {
@@ -190,9 +195,16 @@ export async function parseUploadResponse(response: Response): Promise<ParsedUpl
   };
 }
 
-/** Where an upload ends, as the forms show it. */
-export type UploadOutcome = { unreadFiles?: UnreadFile[] } & (
-  | { status: "success"; message: string; result: ExtractionResult }
+/** A request that was answered with a result. */
+export interface UploadAnswer {
+  status: "success";
+  result: ExtractionResult;
+  unreadFiles?: UnreadFile[];
+  outlines?: SavedOutline[];
+}
+
+/** Why a request added nothing. */
+export type UploadStop = { unreadFiles?: UnreadFile[] } & (
   | { status: "rate_limited"; error: string; retryAfter: number }
   | {
       status: "error" | "daily_quota_exceeded";
@@ -205,7 +217,9 @@ export type UploadOutcome = { unreadFiles?: UnreadFile[] } & (
     }
 );
 
-export const failedUpload = (error: string): UploadOutcome => ({ status: "error", error });
+export type UploadOutcome = UploadAnswer | UploadStop;
+
+export const failedUpload = (error: string): UploadStop => ({ status: "error", error });
 
 /** How an /api/upload answer ends the upload. */
 export function uploadOutcome(response: ParsedUploadResponse, now: Date): UploadOutcome {
@@ -215,8 +229,8 @@ export function uploadOutcome(response: ParsedUploadResponse, now: Date): Upload
     return {
       unreadFiles,
       status: "success",
-      message: payload?.message || "Upload complete.",
       result: payload?.data ?? { processedFiles: 0, totalAssessments: 0 },
+      outlines: payload?.outlines,
     };
   }
   if (status === 429 && payload?.error === "DAILY_QUOTA_EXCEEDED") {

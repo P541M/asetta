@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_FILES_PER_DAY } from "./constants";
 import {
   claimUploadFiles,
+  filesLeftInUpload,
   filesUsedFromData,
   secondsUntilUtcMidnight,
   uploadLimitMessage,
@@ -73,6 +74,23 @@ describe("claimUploadFiles", () => {
 
   it("never reports a negative number left", () => {
     expect(claimUploadFiles(25, 1)).toEqual({ allowed: false, remaining: 0 });
+  });
+
+  it("refuses a request when the files the upload has left don't all fit", () => {
+    expect(claimUploadFiles(15, 3, 8)).toEqual({ allowed: false, remaining: 5 });
+    expect(claimUploadFiles(12, 3, 8)).toEqual({ allowed: true, used: 15 });
+  });
+});
+
+describe("filesLeftInUpload", () => {
+  it("reads the browser's count of the files left", () => {
+    expect(filesLeftInUpload("8", 3)).toBe(8);
+  });
+
+  it("takes this request as all of it without a usable count", () => {
+    for (const value of [undefined, "", "abc", "2.5", "1", "-4", "99"]) {
+      expect(filesLeftInUpload(value, 3)).toBe(3);
+    }
   });
 });
 

@@ -7,18 +7,28 @@ import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "../forms/CopyrightAgreement";
+import FileProgress from "../forms/FileProgress";
 import OutlineNotice from "../forms/OutlineNotice";
 import UnreadFilesNotice from "../forms/UnreadFilesNotice";
-import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
+import {
+  ACCEPTED_MIME_TYPE,
+  MAX_FILE_BYTES,
+  MAX_FILES_PER_UPLOAD,
+  formatBytes,
+} from "../../lib/upload/constants";
+import { progressText } from "../../lib/uploadBatches";
 
 interface OnboardingUploadFormProps {
   semesterId: string;
+  /** The result as the step holds it. */
+  shownResult: ExtractionResult | null;
   onUploadSuccess: (results: ExtractionResult) => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
 export function OnboardingUploadForm({
   semesterId,
+  shownResult,
   onUploadSuccess,
   onBusyChange,
 }: OnboardingUploadFormProps) {
@@ -29,6 +39,8 @@ export function OnboardingUploadForm({
     error,
     result,
     unreadFiles,
+    progress,
+    isPartDone,
     limitModalOpen,
     quota,
     copyrightAgreed,
@@ -39,14 +51,12 @@ export function OnboardingUploadForm({
     upload,
     reset,
     closeLimitModal,
-  } = useSyllabusUpload(semesterId);
+  } = useSyllabusUpload(semesterId, shownResult);
 
   const handleUpload = useCallback(async () => {
-    const outcome = await upload();
+    const result = await upload();
     // An upload nothing was read from leaves the step as it was, to try again or skip
-    if (outcome?.status === "success" && outcome.result.processedFiles > 0) {
-      onUploadSuccess(outcome.result);
-    }
+    if (result && result.processedFiles > 0) onUploadSuccess(result);
   }, [upload, onUploadSuccess]);
 
   // Picked files are read as soon as the terms are agreed to: one start per pick
@@ -65,12 +75,11 @@ export function OnboardingUploadForm({
 
   const processedFiles = result?.processedFiles ?? 0;
   const unreadNames = new Set(unreadFiles.map(({ name }) => name));
-  const message =
-    uploadStatus === "uploading"
-      ? "Uploading files..."
-      : processedFiles > 0
-        ? `Successfully processed ${processedFiles} file(s).`
-        : "";
+  const message = progress
+    ? progressText(progress)
+    : processedFiles > 0
+      ? `Successfully processed ${processedFiles} file(s).`
+      : "";
   const isBusy = uploadStatus === "uploading";
 
   useEffect(() => {
@@ -126,12 +135,14 @@ export function OnboardingUploadForm({
               <span className="hidden pointer-coarse:inline">Tap to choose PDFs</span>
             </p>
             <p className="mt-3 text-meta text-muted-foreground">
-              Supports PDF files up to {formatBytes(MAX_FILE_BYTES)} each
+              Up to {MAX_FILES_PER_UPLOAD} PDFs, {formatBytes(MAX_FILE_BYTES)} each
             </p>
           </div>
         ) : (
           <div>
-            <h3 className="mb-3 text-item text-foreground">Selected files ({files.length})</h3>
+            <h3 className="mb-3 text-item text-foreground">
+              {isPartDone ? "Still to upload" : "Selected files"} ({files.length})
+            </h3>
             <div className="space-y-2">
               {files.map((file, index) => (
                 <div
@@ -146,14 +157,11 @@ export function OnboardingUploadForm({
                     </div>
                   </div>
                   <div className="shrink-0">
-                    {uploadStatus === "uploading" ? (
-                      <span className="flex items-center gap-2 text-meta text-muted-foreground">
-                        <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
-                        Processing...
-                      </span>
+                    {progress ? (
+                      <FileProgress index={index} progress={progress} />
                     ) : uploadStatus === "success" && !unreadNames.has(file.name) ? (
                       <CircleCheck className="size-5 text-success" aria-hidden />
-                    ) : uploadStatus !== "idle" ? (
+                    ) : uploadStatus !== "idle" && !isPartDone ? (
                       <CircleX className="size-5 text-destructive" aria-hidden />
                     ) : null}
                   </div>
@@ -221,7 +229,7 @@ export function OnboardingUploadForm({
 
       {uploadStatus === "success" && (
         <div className="mt-4 flex items-center justify-between gap-3">
-          {processedFiles === files.length && (
+          {processedFiles > 0 && !files.some(({ name }) => unreadNames.has(name)) && (
             <p className="flex items-center gap-2 text-body font-medium text-success">
               <CircleCheck className="size-4" aria-hidden />
               Files processed successfully

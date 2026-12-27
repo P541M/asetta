@@ -63,6 +63,7 @@ export function UploadStep() {
         <div className="mb-8">
           <OnboardingUploadForm
             semesterId={state.createdSemesterId}
+            shownResult={state.extractionResults}
             onUploadSuccess={setUploadComplete}
             onBusyChange={setUploading}
           />
@@ -75,7 +76,9 @@ export function UploadStep() {
           <AlertTitle>
             {nothingNew && !didMove(state.extractionResults)
               ? "Nothing new to add"
-              : "Upload successful"}
+              : state.extractionResults.filesLeft
+                ? "Added so far"
+                : "Upload successful"}
           </AlertTitle>
           <AlertDescription>
             {!nothingNew &&
@@ -88,7 +91,9 @@ export function UploadStep() {
         </Alert>
       )}
 
+      {/* The files being sent can change what there is to ask */}
       {state.hasCompletedUpload &&
+        !state.isUploading &&
         state.extractionResults?.moves &&
         state.extractionResults.moves.length > 0 && (
           <MovedAssessments

@@ -10,10 +10,17 @@ import RateLimitNotice from "../ui/RateLimitNotice";
 import ExtractionSuccessModal from "../modals/ExtractionSuccessModal";
 import ApiLimitReachedModal from "../modals/ApiLimitReachedModal";
 import CopyrightAgreement from "./CopyrightAgreement";
+import FileProgress from "./FileProgress";
 import MovedAssessments from "./MovedAssessments";
 import OutlineNotice from "./OutlineNotice";
 import UnreadFilesNotice from "./UnreadFilesNotice";
-import { ACCEPTED_MIME_TYPE, MAX_FILE_BYTES, formatBytes } from "../../lib/upload/constants";
+import {
+  ACCEPTED_MIME_TYPE,
+  MAX_FILE_BYTES,
+  MAX_FILES_PER_UPLOAD,
+  formatBytes,
+} from "../../lib/upload/constants";
+import { progressText } from "../../lib/uploadBatches";
 
 const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
   const {
@@ -24,6 +31,8 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
     error,
     result,
     unreadFiles,
+    progress,
+    isPartDone,
     resultOpen,
     retryAfter,
     limitModalOpen,
@@ -123,20 +132,25 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
                   )}
                 </p>
                 <p className="mt-1 text-body text-muted-foreground">
-                  {uploadStatus === "uploading"
-                    ? "Processing your files..."
-                    : `Up to ${formatBytes(MAX_FILE_BYTES)} each. Files are deleted once they're read.`}
+                  {progress
+                    ? progressText(progress)
+                    : `Up to ${MAX_FILES_PER_UPLOAD} files, ${formatBytes(MAX_FILE_BYTES)} each. Files are deleted once they're read.`}
                 </p>
               </div>
             </div>
           </div>
+          <p role="status" className="sr-only">
+            {progress ? progressText(progress) : ""}
+          </p>
           <OutlineNotice id="upload-outline-notice" />
         </div>
 
         {files.length > 0 && (
           <div className="space-y-3">
             <div className="flex items-center justify-between">
-              <h4 className="text-item text-foreground">Ready to process</h4>
+              <h4 className="text-item text-foreground">
+                {isPartDone ? "Still to upload" : "Ready to process"}
+              </h4>
               <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-meta font-medium text-primary">
                 {files.length} file{files.length !== 1 ? "s" : ""}
               </span>
@@ -153,13 +167,10 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
                       </p>
                     </div>
                     <div className="shrink-0">
-                      {uploadStatus === "uploading" ? (
-                        <span className="flex items-center gap-2 text-meta text-muted-foreground">
-                          <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />
-                          Processing...
-                        </span>
+                      {progress ? (
+                        <FileProgress index={index} progress={progress} />
                       ) : (
-                        <CircleCheck className="size-5 text-success" aria-hidden />
+                        !isPartDone && <CircleCheck className="size-5 text-success" aria-hidden />
                       )}
                     </div>
                   </div>
@@ -190,7 +201,12 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
         {!resultOpen && <UnreadFilesNotice files={unreadFiles} />}
 
         {uploadStatus === "rate_limited" ? (
-          <RateLimitNotice onRetry={upload} retryAfter={retryAfter} autoRetry={true} />
+          <RateLimitNotice
+            onRetry={upload}
+            retryAfter={retryAfter}
+            // Nothing is sent under an open dialog or while a move is being saved
+            autoRetry={!resultOpen && moveState !== "moving"}
+          />
         ) : (
           error && (
             <Alert variant="destructive">
@@ -243,6 +259,9 @@ const UploadForm = ({ semesterId, courseColors }: UploadFormProps) => {
           onClose={closeResult}
           result={result}
           unreadFiles={unreadFiles}
+          stopped={
+            isPartDone && error ? { names: files.map(({ name }) => name), reason: error } : null
+          }
           semesterId={semesterId}
           courseColors={courseColors}
           moveState={moveState}
