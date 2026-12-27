@@ -15,10 +15,14 @@ export function dayDialogHasUnsavedChanges(
   return false;
 }
 
-/** Backdrop clicks and dialog-level Escape only dismiss when the active form has no unsaved input. */
+/**
+ * Backdrop clicks and dialog-level Escape only dismiss when nothing typed would be lost: in the
+ * form shown, or in the add form kept hidden behind the edit form.
+ */
 export function canDismissDayDialog(
   activeForm: DayDialogForm,
   dirty: DayDialogDirtyState,
 ): boolean {
+  if (activeForm === "edit" && dirty.add) return false;
   return !dayDialogHasUnsavedChanges(activeForm, dirty);
 }
