@@ -70,25 +70,19 @@ The repo is public (`P541M/asetta`). What its settings do:
 
 ## Reminder cron
 
-- Reminders go out at 9:30 in each user's own time zone. One trigger and two backstops call
+- Reminders go out at 9:30 in each user's own time zone. One trigger and one backstop call
   `GET /api/cron/notifications` with `Authorization: Bearer <CRON_SECRET>`:
   - **The Vercel schedule** (`reminders` under `schedules` in `apps/web/vercel.json`) at :00 and
     :30 past every hour (UTC). Vercel starts each run within 15 minutes, so reminders go out
     between 9:30 and 9:45 (by 10:00 in a zone on a quarter hour, such as Nepal). It is active in
     production only; a preview's copy starts switched off. See its runs, or start one, in the
     dashboard under Observability, Schedules.
-  - **Vercel cron** (`crons` in the same file) at `0 21 * * *`: once a day, a backstop.
-  - **GitHub Actions** (`.github/workflows/reminders.yml`) at :05 and :35, the other backstop. It
-    needs the repo Actions secret `CRON_SECRET`, with the same value as in Vercel, and fails
-    loudly without it. It prints only the HTTP status, because Actions logs are public in this
-    repo. Run it by hand from the Actions tab (Reminders, Run workflow).
+  - **Vercel cron** (`crons` in the same file) at `0 21 * * *`: once a day, the backstop.
 - Vercel sends the header itself, for the schedule and the cron, when the project has
   `CRON_SECRET` set.
-- **Never make GitHub the main trigger again.** From 2026-10-12 to 2026-12-21 it started 266 of
+- **Never trigger reminders from GitHub Actions.** From 2026-10-12 to 2026-12-21 it started 266 of
   about 3,384 scheduled runs, so a typical 9:30 reminder in Toronto went out 3.5 hours late, and
-  the failure is silent: a run that never starts reports nothing. GitHub also runs schedules from
-  the default branch only and turns them off in a public repo after 60 days without repo activity
-  (it emails a warning first; re-enable from the Actions tab).
+  the failure is silent: a run that never starts reports nothing.
 - The route accepts only that header. With the secret unset or empty, every request gets 401
   and logs `Reminder cron: CRON_SECRET is not set`, so a missing secret stops reminders loudly.
 - **How a run works** (`lib/notifications.ts`; `lib/studentReminders.ts` handles one student, and
@@ -241,7 +235,7 @@ secret out of Preview too.
 | `GEMINI_API_KEY`                           | `lib/upload/gemini.ts`                      | Reads outlines and pasted messages.                                                         |
 | `EMAIL_USER`                               | `lib/email.ts`                              | The Gmail account that sends reminders and welcome emails.                                  |
 | `EMAIL_APP_PASSWORD`                       | `lib/email.ts`                              | A Gmail app password, not the account password.                                             |
-| `CRON_SECRET`                              | `pages/api/cron/notifications.ts`           | See "Reminder cron". The repo's Actions secret `CRON_SECRET` holds the same value.          |
+| `CRON_SECRET`                              | `pages/api/cron/notifications.ts`           | See "Reminder cron".                                                                        |
 | `NEXT_PUBLIC_APP_URL`                      | `lib/emailTemplates.ts`, `pages/api/notification-email/verify.ts`, `pages/api/calendar/link.ts` | Links and the logo in emails (the confirm link included) and private calendar links. Defaults to `https://app.asetta.me`. Built into the deployment, so a change needs a redeploy. |
 
 **`apps/landing`** (Vercel project `asetta-landing`):

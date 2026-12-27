@@ -39,7 +39,6 @@ Each fact has one home. Link to it; don't restate it.
 | [GitHub Issues](https://github.com/P541M/asetta/issues) | The open work: one issue per piece of work, with its plan. How to use them: "Rules". |
 | `docs/ops.md`            | Vercel projects, CI and GitHub settings, the reminder cron, limits, the env matrix, using your own Firebase project, Firestore rules deploy, testing on the emulators, retaking the marketing screenshots, the `npm audit` policy, the baseline numbers (page sizes, tests, audit, reminder runs), npm workspace and Windows gotchas. |
 | `.github/workflows/ci.yml` | One CI job covering both apps: the verification loop, a list of long platform files (never fails), the rules suite, the local setup (`dev:local`), then an audit of production dependencies. |
-| `.github/workflows/reminders.yml` | A backstop for the Vercel schedule that sends reminders (needs the `CRON_SECRET` Actions secret; `docs/ops.md`). |
 
 Rules belong in the CLAUDE files and `apps/web/standards.md`; a plan belongs in its issue; history belongs in git, closed issues and pull requests.
 

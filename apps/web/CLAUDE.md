@@ -13,7 +13,7 @@ Students upload course outlines, Gemini extracts the assessments, and they track
 - `contexts/AuthContext.tsx`: the signed-in user and the live user doc (`hooks/useUserDoc.ts`, which loads `hooks/userDocListener.ts` on sign-in); the dashboard and Settings share `components/layout/DashboardLayout.tsx`, which `_app` keeps mounted (`getLayout`) with the semesters and the one live assessments listener (`hooks/useSemesterAssessments.ts`), read with `useDashboardData()`; its tabs are `next/dynamic` chunks (`components/pages/dashboard-tabs/`)
 - Tests: `*.test.ts` next to the module they cover; shared fixtures in `test/`; the Firestore rules suite in `rules/`
 - `scripts/` (outside `src/`): `npm run dev:local`, the emulators with a sample student; `test-rules.mjs`, what `npm run test:rules` runs inside the emulator; `page-sizes.mjs`, gzipped First Load JS per page after a build (`npm run page-sizes -w apps/web`)
-- Outside `src/`: `vercel.json` (the 30-minute reminder schedule, the daily backstop cron, function limits); `vitest.config.ts`; `firestore.rules` and `.github/workflows/reminders.yml` (the other reminder backstop) at the repo root
+- Outside `src/`: `vercel.json` (the 30-minute reminder schedule, the daily backstop cron, function limits); `vitest.config.ts`; `firestore.rules` at the repo root
 
 ## Verifying
 
