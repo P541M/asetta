@@ -199,6 +199,15 @@ All new code follows these.
   alone when either was changed since. A repeated name and two outlines that disagree are never asked
   about; an outline with no date agrees with a saved one that has none. 23:59 in an outline may mean
   no time, so the saved time stays.
+- **An update compares before it changes anything** (`pages/api/course-update.ts`,
+  `utils/courseUpdate.ts`): the route reads one outline or one pasted message, saves nothing, and
+  returns what it found; the browser compares it with the course and applies what the student ticked
+  in one transaction (`hooks/courseUpdates.ts`), which one Undo reverses. A message never leads to a
+  delete, and an outline only when it was read whole (`isWhole`). A passage shown as the source's
+  words was found in the source (`lib/upload/sourceWords.ts`). Only the outline or the message goes
+  to Gemini, never the course or its assessments, and neither is kept or logged. A first date's undo
+  writes the assessment under a new ID, because the rules let a client set the review flag only on a
+  new doc.
 - **A file that adds nothing is named, with why and what to do** (`forms/UnreadFilesNotice`, worded in
   `lib/upload/unread.ts`): a PDF with no text (a scan), one that won't open, one we failed on, and a
   picked file that isn't a PDF. It never stands in the semester as a made-up assessment, and an
@@ -940,6 +949,7 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   mark or weight that wasn't saved stays on screen, and a notice names its assessment with "Try
   again" until it is saved, on every course's page and on the list of courses
   (`useAssessmentAutoSave`, held by `CoursesTab`). A save writes only the fields that changed.
+  "Update from outline" opens the review of a new outline or a message (`components/course-update/`).
 - **"Try marks" on a course's page is a mode**, so the page stays quiet: while it is on, only
   unmarked assessments take a mark, everything that saves is plain text, a line above the figures
   says so in words, and each row keeps its real status. Trial marks live in `GradeCalculator`'s
@@ -1121,8 +1131,9 @@ key of the account's own (`utils/lastSemester.ts`), and logging out forgets it (
   (`restorableAssessment`). Each delete and each undo is one batch. A refused undo keeps what was
   deleted and offers "Try again", stays until it works or is dismissed, and isn't lost to a later
   delete (`hooks/deleteUndo.ts`). The notice takes the focus, since the row is gone; other notices
-  leave after 8 seconds, except while the pointer rests on them or the keyboard brought the student
-  there (then they wait for them, and Escape closes them).
+  leave after 8 seconds (an update's stays while the student is on the course's page), except while
+  the pointer rests on them or the keyboard brought the student there (then they wait for them, and
+  Escape closes them).
 - A step that can't be undone asks first. Over a page (leaving onboarding) that is
   `common/ConfirmationModal` (recipe panel, ghost Cancel + filled confirm); inside a dialog it is a
   question in place (above), with a ghost Cancel and a `destructive` button when it deletes or turns

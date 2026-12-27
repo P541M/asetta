@@ -24,10 +24,11 @@ export interface SavedOutline {
   added: { id: string; assessment: ExtractedAssessment }[];
 }
 
-const storedDueTime = (dueTime: unknown): string => parseDueTime(dueTime) ?? DEFAULT_DUE_TIME;
+export const storedDueTime = (dueTime: unknown): string =>
+  parseDueTime(dueTime) ?? DEFAULT_DUE_TIME;
 
 /** Whether the app shows it as having no due date: a flagged doc's stored day is a placeholder. */
-const hasNoDate = ({
+export const hasNoDate = ({
   needsReview,
   dueDate,
 }: Pick<Comparable, "needsReview" | "dueDate">): boolean => Boolean(needsReview) || !dueDate;

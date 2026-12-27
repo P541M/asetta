@@ -295,19 +295,19 @@ export function cleanText(raw: unknown, maxLength: number): string {
 }
 
 /**
- * Untrusted date wording from a PDF, cleaned to plain single-line text within
- * `MAX_DATE_WORDING_LENGTH` UTF-16 units. Format characters (bidi overrides, zero-width joins) and
- * lone surrogates are dropped so outline text cannot reorder or hide surrounding text.
+ * Untrusted wording from a PDF or a message, cleaned to plain single-line text within `maxLength`
+ * UTF-16 units. Format characters (bidi overrides, zero-width joins) and lone surrogates are
+ * dropped so the text cannot reorder or hide surrounding text.
  */
-export function cleanDateWording(raw: string): string {
+export function cleanWording(raw: string, maxLength: number): string {
   const cleaned = raw
     .replace(/\p{Cc}+/gu, " ")
     .replace(/[\p{Cf}\p{Cs}]/gu, "")
     .replace(/\s+/g, " ")
     .trim();
-  if (cleaned.length <= MAX_DATE_WORDING_LENGTH) return cleaned;
+  if (cleaned.length <= maxLength) return cleaned;
   const ellipsis = "...";
-  const limit = MAX_DATE_WORDING_LENGTH - ellipsis.length;
+  const limit = maxLength - ellipsis.length;
   let cut = "";
   for (const char of cleaned) {
     if (cut.length + char.length > limit) break;
@@ -315,6 +315,8 @@ export function cleanDateWording(raw: string): string {
   }
   return `${cut.trimEnd()}${ellipsis}`;
 }
+
+export const cleanDateWording = (raw: string): string => cleanWording(raw, MAX_DATE_WORDING_LENGTH);
 
 // How the prompt has extra credit named ("Course survey (bonus)"), or the outline itself ("Bonus
 // quiz"). "Midterm with bonus question" is regular work.

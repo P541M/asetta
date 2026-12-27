@@ -10,6 +10,8 @@ export interface DeleteNotice {
   isError: boolean;
   /** What the button that restores says; null when there is nothing to restore. */
   action: "Undo" | "Try again" | null;
+  /** Stays until it is used or dismissed: there is a list to look over first. */
+  stays?: true;
 }
 
 type Restore = (docs: DeletedDoc[]) => Promise<void>;

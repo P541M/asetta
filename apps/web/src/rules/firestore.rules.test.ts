@@ -809,6 +809,117 @@ describe("users/{uid}/semesters/{semesterId}/assessments/{assessmentId}", () => 
     expect(copySnap.exists).toBe(false);
   });
 
+  it("allows an update of a course and its undo (courseUpdates apply and undo)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const flagged = await seedAssessment(uid, semesterId, {
+      assignmentName: "Final exam",
+      weight: 40,
+      dateAsWritten: "TBA",
+      mark: 70,
+      sourceFile: "outline.pdf",
+    });
+    const dropped = await seedAssessment(uid, semesterId, {
+      assignmentName: "Lab",
+      needsReview: false,
+      notes: "<p>Mine</p>",
+      sourceFile: "outline.pdf",
+    });
+    const ref = (id: string) => assessmentRef(db, uid, semesterId, id);
+    const dated = ref(randomUUID());
+    const undated = ref(randomUUID());
+    const replacement = ref(randomUUID());
+    const added = {
+      courseName: "CIS 3760",
+      assignmentName: "Essay",
+      dueDate: "2026-11-20",
+      dueTime: "23:59",
+      weight: 5,
+      status: "Not started",
+      bestOf: { group: "essays", count: 1 },
+      createdAt: serverTimestamp(),
+    };
+    let flaggedBefore: Record<string, unknown> = {};
+    let droppedBefore: Record<string, unknown> = {};
+
+    await runTransaction(db, async (transaction) => {
+      flaggedBefore = (await transaction.get(ref(flagged))).data()!;
+      droppedBefore = (await transaction.get(ref(dropped))).data()!;
+      await transaction.get(dated);
+      await transaction.get(undated);
+      transaction.update(ref(flagged), {
+        dueDate: "2026-12-12",
+        dueTime: "19:00",
+        needsReview: deleteField(),
+        dateAsWritten: deleteField(),
+        weight: 35,
+        updatedAt: serverTimestamp(),
+      });
+      transaction.set(dated, added);
+      transaction.set(undated, {
+        ...added,
+        assignmentName: "Presentation",
+        needsReview: true,
+        dateAsWritten: "TBA",
+      });
+      transaction.delete(ref(dropped));
+    });
+
+    await runTransaction(db, async (transaction) => {
+      const current = (await transaction.get(ref(flagged))).data()!;
+      await transaction.get(replacement);
+      await transaction.get(dated);
+      await transaction.get(ref(dropped));
+      transaction.set(replacement, {
+        ...restorableAssessment({
+          ...current,
+          dueDate: flaggedBefore.dueDate,
+          dueTime: flaggedBefore.dueTime,
+          weight: flaggedBefore.weight,
+          needsReview: true,
+          dateAsWritten: flaggedBefore.dateAsWritten,
+        }),
+        updatedAt: serverTimestamp(),
+      });
+      transaction.delete(ref(flagged));
+      transaction.delete(dated);
+      transaction.set(ref(dropped), restorableAssessment(droppedBefore));
+    });
+
+    const read = (id: string) =>
+      admin.doc(`users/${uid}/semesters/${semesterId}/assessments/${id}`).get();
+    const [old, back, gone, kept, restored] = await Promise.all(
+      [flagged, replacement.id, dated.id, undated.id, dropped].map(read),
+    );
+    expect(old.exists).toBe(false);
+    expect(back.data()).toMatchObject({
+      dueDate: "2026-10-30",
+      weight: 40,
+      needsReview: true,
+      dateAsWritten: "TBA",
+      mark: 70,
+    });
+    expect(gone.exists).toBe(false);
+    expect(kept.get("dateAsWritten")).toBe("TBA");
+    expect(restored.get("notes")).toBe("<p>Mine</p>");
+  });
+
+  it("allows putting an update's date and weight back (courseUpdates undoCourseUpdate)", async () => {
+    const { uid, db } = newUser();
+    const semesterId = await seedSemester(uid);
+    const id = await seedAssessment(uid, semesterId, { needsReview: false });
+    const ref = assessmentRef(db, uid, semesterId, id);
+    await runTransaction(db, async (transaction) => {
+      await transaction.get(ref);
+      transaction.update(ref, {
+        dueDate: "2026-10-30",
+        dueTime: deleteField(),
+        weight: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+    });
+  });
+
   it("denies the doc's own ID as a field", async () => {
     const { uid, db } = newUser();
     const semesterId = await seedSemester(uid);

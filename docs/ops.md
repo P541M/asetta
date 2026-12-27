@@ -32,8 +32,9 @@ the Windows dev machine. Planned changes live in the
   after its scheduled time; the team gets 5,000 schedule runs a billing period, then Vercel skips
   the rest (every 30 minutes is about 1,490 a month).
 - Function limits in `apps/web/vercel.json`: the cron and upload routes both have
-  `maxDuration: 300`, the plan's maximum. An upload stopped there has already saved some files and
-  returns none to the day's count, so the limit is set well above what 10 files need.
+  `maxDuration: 300`, the plan's maximum, and the course update route 120. An upload stopped
+  there has already saved some files and returns none to the day's count, so the limit is set well
+  above what 10 files need.
   - Vercel's docs (checked 2026-12-21) give Hobby functions on Fluid compute a 300-second default
     and maximum. Fluid compute is the default for projects created after April 23, 2025, and
     `asetta` was created on May 8, 2025. The Vercel MCP's project read doesn't show the setting;
@@ -180,9 +181,10 @@ The repo is public (`P541M/asetta`). What its settings do:
   on (an unreadable PDF, or one Gemini gave no answer for). An upload over 4 MB comes as several
   requests; each says how many files are left (`filesLeft`), and the first is refused when they
   don't all fit in the day. Over the limit it answers 429 with `quotaType: "user"`, and the app
-  shows its limit dialog. To give a student their uploads back today, lower `files` or delete the
-  doc in the Firestore console.
-  Logged failure: `Upload: could not return unused files to the daily limit` (uid, error).
+  shows its limit dialog. An update of a course counts as one file. To give a
+  student their uploads back today, lower `files` or delete the doc in the Firestore console.
+  Logged failures: `Upload: could not return unused files to the daily limit` and, for an update of
+  a course, `Course update: could not read it` (uid, error).
 - **Files at once:** the upload route reads three files of a request at a time (`FILES_AT_ONCE` in
   `apps/web/src/lib/upload/constants.ts`). Each is a Gemini call, and Gemini's requests-per-minute
   limit covers the whole project, so every student shares it. Google's docs no longer give that limit
@@ -236,7 +238,7 @@ secret out of Preview too.
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | `lib/firebase.ts`                           |                                                                                             |
 | `NEXT_PUBLIC_FIREBASE_APP_ID`              | `lib/firebase.ts`                           |                                                                                             |
 | `FIREBASE_SERVICE_ACCOUNT`                 | `lib/firebase-admin.ts`                     | The whole service account JSON on one line. Unset, the admin SDK uses default credentials. |
-| `GEMINI_API_KEY`                           | `lib/upload/gemini.ts`                      | Syllabus extraction.                                                                        |
+| `GEMINI_API_KEY`                           | `lib/upload/gemini.ts`                      | Reads outlines and pasted messages.                                                         |
 | `EMAIL_USER`                               | `lib/email.ts`                              | The Gmail account that sends reminders and welcome emails.                                  |
 | `EMAIL_APP_PASSWORD`                       | `lib/email.ts`                              | A Gmail app password, not the account password.                                             |
 | `CRON_SECRET`                              | `pages/api/cron/notifications.ts`           | See "Reminder cron". The repo's Actions secret `CRON_SECRET` holds the same value.          |
@@ -365,6 +367,9 @@ function): import `getAuth` and `getFirestore` from `firebase-admin/auth` and `/
 **Force a refusal or a read error** by swapping the running emulator's rules:
 `PUT http://127.0.0.1:8080/emulator/v1/projects/<project>:securityRules` with
 `{"rules":{"files":[{"name":"firestore.rules","content":"..."}]}}`, then put the real ones back.
+
+`GOOGLE_GEMINI_BASE_URL` points the Gemini SDK at a stand-in server; `GEMINI_API_KEY` must then be
+set to anything.
 
 **Uploads** need a `localDate` form field (YYYY-MM-DD within a day of the UTC date) or the route
 answers 400; the app's `postUploadForm` adds it. The browser pane can't pick local files: build the

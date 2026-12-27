@@ -6,6 +6,7 @@ import {
   MAX_FILES_PER_UPLOAD,
   MAX_FILE_BYTES,
   MAX_TOTAL_UPLOAD_BYTES,
+  formatBytes,
 } from "./constants";
 
 // formidable stamps its own errors with an httpCode, and every size/count
@@ -21,6 +22,25 @@ export const isTooManyFilesError = (error: unknown): boolean =>
 
 export const isPayloadTooLargeError = (error: unknown): boolean =>
   (error as { httpCode?: unknown })?.httpCode === 413;
+
+/** The 413 for a body over the limits, or null when parsing failed for another reason. */
+export const formTooLarge = (error: unknown): { error: string; message: string } | null => {
+  if (isTooManyFilesError(error)) {
+    return {
+      error: "TOO_MANY_FILES",
+      message: `Please upload at most ${MAX_FILES_PER_UPLOAD} files at a time.`,
+    };
+  }
+  if (isPayloadTooLargeError(error)) {
+    return {
+      error: "PAYLOAD_TOO_LARGE",
+      message: `Files must be under ${formatBytes(MAX_FILE_BYTES)} each and ${formatBytes(
+        MAX_TOTAL_UPLOAD_BYTES,
+      )} per upload.`,
+    };
+  }
+  return null;
+};
 
 /**
  * Parses the multipart body. formidable writes each file to the OS temp dir as it arrives; every

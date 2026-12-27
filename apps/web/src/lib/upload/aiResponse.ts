@@ -28,7 +28,7 @@ const tryParse = (text: string): unknown => {
   }
 };
 
-const findJsonArray = (aiContent: string): unknown[] => {
+export const findJsonArray = (aiContent: string): unknown[] => {
   const text = aiContent.replace(/```(?:json)?/gi, "").trim();
   const whole = tryParse(text);
   if (Array.isArray(whole)) return whole;
@@ -52,7 +52,10 @@ const findJsonArray = (aiContent: string): unknown[] => {
  * read it against the document's order. Anything else ("Oct 3", "Week 5", "TBA") keeps Gemini's
  * date, which can apply the year and the outline's schedule.
  */
-const dueDateFor = ({ dateAsWritten, dueDate }: RawExtractedAssessment, order?: DateOrder) => {
+export const dueDateFor = (
+  { dateAsWritten, dueDate }: RawExtractedAssessment,
+  order?: DateOrder,
+) => {
   if (namesWeekOnly(dateAsWritten)) return "";
   const written = parseDueDate(dateAsWritten, order);
   if (written) return written;
@@ -63,23 +66,30 @@ const dueDateFor = ({ dateAsWritten, dueDate }: RawExtractedAssessment, order?: 
   return unclear ? "" : dueDate;
 };
 
+export interface ReadRow {
+  raw: Record<string, unknown>;
+  assessment: ExtractedAssessment;
+}
+
 /**
- * Turns Gemini's reply into normalized assessments. Throws when the reply holds no JSON array.
+ * Each usable row with what Gemini wrote for it, and how many rows were no use. Throws when the
+ * reply holds no JSON array.
  */
-export function parseAiAssessments(
+export function readRows(
   aiContent: string,
   extractedText: string,
   localDate: string,
-): ExtractedAssessment[] {
+): { rows: ReadRow[]; skipped: number } {
   const fallbackCourseName = extractCourseName(extractedText) ?? UNKNOWN_COURSE;
-  const rows = findJsonArray(aiContent) as (RawExtractedAssessment | null)[];
+  const parsed = findJsonArray(aiContent) as (RawExtractedAssessment | null)[];
   const dateOrder =
-    detectDateOrder(extractedText) ?? detectShortDateOrder(rows.map((row) => row?.dateAsWritten));
-  const assessments: ExtractedAssessment[] = [];
-  rows.forEach((row, index) => {
+    detectDateOrder(extractedText) ?? detectShortDateOrder(parsed.map((row) => row?.dateAsWritten));
+  const rows: ReadRow[] = [];
+  parsed.forEach((row, index) => {
     if (!row || typeof row !== "object") return;
-    assessments.push(
-      normalizeExtractedAssessment(
+    rows.push({
+      raw: row as Record<string, unknown>,
+      assessment: normalizeExtractedAssessment(
         { ...row, dueDate: dueDateFor(row, dateOrder) },
         {
           fallbackCourseName,
@@ -88,14 +98,25 @@ export function parseAiAssessments(
           dateOrder,
         },
       ),
-    );
+    });
   });
-  for (const members of bestOfGroups(assessments)) {
+  for (const members of bestOfGroups(rows.map(({ assessment }) => assessment))) {
     const count = sharedCount(members.map((member) => member.bestOf!.count));
     for (const member of members) {
       if (members.length <= count) delete member.bestOf;
       else member.bestOf = { group: member.bestOf!.group, count };
     }
   }
-  return assessments;
+  return { rows, skipped: parsed.length - rows.length };
+}
+
+/**
+ * Turns Gemini's reply into normalized assessments. Throws when the reply holds no JSON array.
+ */
+export function parseAiAssessments(
+  aiContent: string,
+  extractedText: string,
+  localDate: string,
+): ExtractedAssessment[] {
+  return readRows(aiContent, extractedText, localDate).rows.map(({ assessment }) => assessment);
 }

@@ -1,4 +1,4 @@
-import { ApiError, GoogleGenAI, ThinkingLevel } from "@google/genai";
+import { ApiError, GoogleGenAI, type Schema, ThinkingLevel } from "@google/genai";
 import { parseAiAssessments } from "./aiResponse";
 import type { ExtractedAssessment } from "./normalize";
 import { ASSESSMENTS_SCHEMA, SYSTEM_INSTRUCTION, extractionPrompt } from "./prompt";
@@ -18,7 +18,7 @@ const CALL_TIMEOUT_MS = 40 * SECOND;
 const MIN_CALL_MS = 10 * SECOND;
 const BUSY_WAIT_MS = 4 * SECOND;
 /** Several times the longest outline. Past this, a PDF is a book, and its text is only cost. */
-const MAX_TEXT_LENGTH = 200_000;
+export const MAX_TEXT_LENGTH = 200_000;
 
 /** Gemini gave no answer, so the file gets nothing and doesn't count toward the student's day. */
 export class GeminiError extends Error {
@@ -47,8 +47,18 @@ const reasonFor = (failures: Failure[]): GeminiError["reason"] => {
   return failures.every((failure) => failure === "refused") ? "UNAVAILABLE" : "RATE_LIMITED";
 };
 
-/** Gemini's reply to the outline, from the first model that answers. */
-async function askGemini(text: string, localDate: string): Promise<string> {
+export interface GeminiRequest {
+  contents: string;
+  systemInstruction: string;
+  responseSchema: Schema;
+}
+
+/** Gemini's reply, from the first model that answers. */
+export async function askGemini({
+  contents,
+  systemInstruction,
+  responseSchema,
+}: GeminiRequest): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     console.error("Upload: GEMINI_API_KEY is not set, so no outline can be read");
@@ -69,11 +79,11 @@ async function askGemini(text: string, localDate: string): Promise<string> {
       try {
         const response = await ai.models.generateContent({
           model,
-          contents: extractionPrompt(text, localDate),
+          contents,
           config: {
-            systemInstruction: SYSTEM_INSTRUCTION,
+            systemInstruction,
             responseMimeType: "application/json",
-            responseSchema: ASSESSMENTS_SCHEMA,
+            responseSchema,
             // The default level misses assessments in long outlines
             thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
             httpOptions: { timeout: Math.min(CALL_TIMEOUT_MS, remaining) },
@@ -101,5 +111,10 @@ export async function extractAssessmentsWithAI(
   localDate: string,
 ): Promise<ExtractedAssessment[]> {
   const text = extractedText.slice(0, MAX_TEXT_LENGTH);
-  return parseAiAssessments(await askGemini(text, localDate), text, localDate);
+  const reply = await askGemini({
+    contents: extractionPrompt(text, localDate),
+    systemInstruction: SYSTEM_INSTRUCTION,
+    responseSchema: ASSESSMENTS_SCHEMA,
+  });
+  return parseAiAssessments(reply, text, localDate);
 }

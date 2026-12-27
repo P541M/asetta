@@ -32,7 +32,7 @@ export const FAQ_GROUPS: FaqGroup[] = [
       {
         question: "Who can use it?",
         answer:
-          "Any post-secondary student who is 18 or older, at any school. You sign up with an email address or a Google account. Uploading outlines isn't offered in the European Economic Area, Switzerland, the United Kingdom or places where Google's Gemini isn't available. If you're in one of them, add your assessments by hand instead.",
+          "Any post-secondary student who is 18 or older, at any school. You sign up with an email address or a Google account. Uploading course outlines and pasting messages for Asetta to read isn't offered in the European Economic Area, Switzerland, the United Kingdom or places where Google's Gemini isn't available. If you're in one of them, add your assessments by hand instead.",
       },
       {
         question: "Do I need to install an app?",
@@ -55,9 +55,14 @@ export const FAQ_GROUPS: FaqGroup[] = [
           'Every name, date, time and weight it finds can be changed, right in the list. When a date is missing, written as TBA, or could be read two ways, the assessment is flagged with "Check the due date" instead of being guessed.',
       },
       {
+        question: "What if my professor changes a date or a weight?",
+        answer:
+          "Open the course and choose \"Update from outline\". Upload the new PDF or paste the message, and Asetta shows what's different. Nothing changes until you've ticked it, and one Undo takes it back.",
+      },
+      {
         question: "Do you keep my course outline?",
         answer:
-          "No. We delete the file once it has been read, and keep only its name and the assessments found in it. Google's Gemini AI does the reading, on its free plan, so Google may keep the outline's text, have people read it and use it to improve its products. Remove personal details before you upload.",
+          "No. We delete the file once it has been read, and keep only its name and the assessments found in it. Google's Gemini AI does the reading, on its free plan, so Google may keep the outline's text, have people read it and use it to improve its products. Remove personal details before you upload. The same goes for a message you paste, except that we never save it at all.",
       },
       {
         question: "Can I add assessments by hand?",

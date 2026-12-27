@@ -20,13 +20,13 @@ const SECTIONS: LegalSectionData[] = [
         </p>
         <p>Asetta is for post-secondary students. You must be at least 18 years old to use it.</p>
         <p>
-          Uploading course outlines isn't offered in the European Economic Area, Switzerland, the
-          United Kingdom, or any place missing from{" "}
+          Uploading course outlines and pasting messages for Asetta to read isn't offered in the
+          European Economic Area, Switzerland, the United Kingdom, or any place missing from{" "}
           <TextLink href="https://aistudio.google.com/docs/available-regions">
             Google's list of where Gemini is available
           </TextLink>
           , because of Google's terms for the AI that reads them. If you're in one of those places,
-          don't upload outlines. You can add your assessments by hand and use the rest of Asetta.
+          don't use either. You can add your assessments by hand and use the rest of Asetta.
         </p>
       </>
     ),
@@ -200,7 +200,7 @@ export default function TermsPage() {
       metaDescription="The terms for using Asetta: eligibility, your account, the course outline upload and its AI extraction, acceptable use, and Ontario governing law."
       title="Terms of Service"
       subtitle="Please read these terms carefully. By using Asetta, you agree to be bound by them."
-      lastUpdated="December 22, 2026"
+      lastUpdated="December 27, 2026"
       sections={SECTIONS}
     >
       <QuickSummary
