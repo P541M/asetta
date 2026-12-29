@@ -23,6 +23,7 @@ export interface FeedEvent {
 
 export function generateICSFile(
   assessments: Assessment[],
+  semesterId: string,
   semesterName: string,
   now: Date = new Date(),
 ): string {
@@ -34,6 +35,10 @@ export function generateICSFile(
     "VERSION:2.0",
     `PRODID:-//Asetta//${escapeText(semesterName)} Calendar//EN`,
     "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    // Exporters that keep a calendar's identity (Outlook) replace it on a later import
+    // only while this stays the same for that semester
+    `X-WR-RELCALID:${escapeText(`${semesterId}@asetta.app`)}`,
   ];
 
   assessments

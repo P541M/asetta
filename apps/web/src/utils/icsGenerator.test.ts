@@ -18,34 +18,45 @@ const stampValue = (stamp: string) => Number(stamp.replace("T", ""));
 /** DTSTAMP is UTC by spec, so the test clock is built in UTC. */
 const NOW = new Date(Date.UTC(2026, 9, 11, 16, 5, 9));
 
+const SEMESTER_ID = "sem-fall-2026";
+
 const onlyEvent = (overrides: Parameters<typeof makeAssessment>[0]) =>
-  eventLines(generateICSFile([makeAssessment(overrides)], "Fall 2026", NOW))[0];
+  eventLines(generateICSFile([makeAssessment(overrides)], SEMESTER_ID, "Fall 2026", NOW))[0];
 
 /** The calendar with folded lines joined back (RFC 5545 unfolding). */
 const unfold = (ics: string) => ics.replaceAll("\r\n ", "");
 
+/** A property of the calendar itself, not of an event. */
+const calendarField = (ics: string, name: string): string | undefined => {
+  const lines = unfold(ics).split("\r\n");
+  return lines.find((line) => line.startsWith(`${name}:`))?.slice(name.length + 1);
+};
+
 describe("generateICSFile", () => {
   it("wraps the events in a calendar named after the semester", () => {
-    const ics = generateICSFile([], "Fall 2026", NOW);
+    const ics = generateICSFile([], SEMESTER_ID, "Fall 2026", NOW);
     expect(ics).toBe(
       [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Asetta//Fall 2026 Calendar//EN",
         "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-RELCALID:sem-fall-2026@asetta.app",
         "END:VCALENDAR",
       ].join("\r\n") + "\r\n",
     );
   });
 
   it("separates lines with CRLF only", () => {
-    const ics = generateICSFile([makeAssessment()], "Fall 2026", NOW);
+    const ics = generateICSFile([makeAssessment()], SEMESTER_ID, "Fall 2026", NOW);
     expect(ics.replaceAll("\r\n", "")).not.toMatch(/[\r\n]/);
   });
 
   it("writes one event per assessment", () => {
     const ics = generateICSFile(
       [makeAssessment({ id: "a1" }), makeAssessment({ id: "a2" })],
+      SEMESTER_ID,
       "Fall 2026",
       NOW,
     );
@@ -62,6 +73,7 @@ describe("generateICSFile", () => {
           needsReview: true,
         }),
       ],
+      SEMESTER_ID,
       "Fall 2026",
       NOW,
     );
@@ -109,7 +121,7 @@ describe("generateICSFile", () => {
   });
 
   it("adds a display alarm 55 minutes before start (one hour before the deadline)", () => {
-    const ics = generateICSFile([makeAssessment()], "Fall 2026", NOW);
+    const ics = generateICSFile([makeAssessment()], SEMESTER_ID, "Fall 2026", NOW);
     expect(ics).toContain("BEGIN:VALARM\r\nTRIGGER:-PT55M\r\nACTION:DISPLAY\r\n");
   });
 
@@ -132,6 +144,7 @@ describe("generateICSFile", () => {
   it("folds lines longer than 75 octets", () => {
     const ics = generateICSFile(
       [makeAssessment({ assignmentName: "x".repeat(120) })],
+      SEMESTER_ID,
       "Fall 2026",
       NOW,
     );
@@ -189,13 +202,14 @@ describe("generateICSFile", () => {
   });
 
   it("escapes the semester name in PRODID", () => {
-    const ics = generateICSFile([], "Fall, 2026; Year 2", NOW);
+    const ics = generateICSFile([], SEMESTER_ID, "Fall, 2026; Year 2", NOW);
     expect(ics).toContain(String.raw`PRODID:-//Asetta//Fall\, 2026\; Year 2 Calendar//EN`);
   });
 
   it("unfolds back to the original line", () => {
     const ics = generateICSFile(
       [makeAssessment({ assignmentName: "x".repeat(120) })],
+      SEMESTER_ID,
       "Fall 2026",
       NOW,
     );
@@ -204,7 +218,12 @@ describe("generateICSFile", () => {
 
   it("counts octets, not characters, and never splits a character when folding", () => {
     const name = `${"é".repeat(40)}${"🎓".repeat(12)}`;
-    const ics = generateICSFile([makeAssessment({ assignmentName: name })], "Fall 2026", NOW);
+    const ics = generateICSFile(
+      [makeAssessment({ assignmentName: name })],
+      SEMESTER_ID,
+      "Fall 2026",
+      NOW,
+    );
     const encoder = new TextEncoder();
     const decoder = new TextDecoder();
     for (const line of ics.split("\r\n")) {
@@ -213,6 +232,34 @@ describe("generateICSFile", () => {
       expect(decoder.decode(encoder.encode(line))).toBe(line);
     }
     expect(field(eventLines(unfold(ics))[0], "SUMMARY")).toBe(`CIS 3760: ${name}`);
+  });
+
+  it("marks the export as a published calendar", () => {
+    const ics = generateICSFile([], SEMESTER_ID, "Fall 2026", NOW);
+    expect(calendarField(ics, "METHOD")).toBe("PUBLISH");
+  });
+
+  it("names the calendar by the semester id, the same on every export of that semester", () => {
+    const first = generateICSFile([makeAssessment()], SEMESTER_ID, "Fall 2026", NOW);
+    const later = generateICSFile(
+      [makeAssessment({ dueDate: "2026-11-20" })],
+      SEMESTER_ID,
+      "Fall 2026",
+      new Date(Date.UTC(2026, 9, 20, 12, 0, 0)),
+    );
+    expect(calendarField(first, "X-WR-RELCALID")).toBe("sem-fall-2026@asetta.app");
+    expect(calendarField(later, "X-WR-RELCALID")).toBe("sem-fall-2026@asetta.app");
+  });
+
+  it("gives different semesters different calendar ids", () => {
+    const fall = generateICSFile([], "sem-fall-2026", "Fall 2026", NOW);
+    const winter = generateICSFile([], "sem-winter-2027", "Winter 2027", NOW);
+    expect(calendarField(winter, "X-WR-RELCALID")).not.toBe(calendarField(fall, "X-WR-RELCALID"));
+  });
+
+  it("escapes the semester id in X-WR-RELCALID", () => {
+    const ics = generateICSFile([], "sem;1,2", "Fall 2026", NOW);
+    expect(calendarField(ics, "X-WR-RELCALID")).toBe(String.raw`sem\;1\,2@asetta.app`);
   });
 
   it("keeps the UID on asetta.app, so a re-import updates events instead of duplicating them", () => {
