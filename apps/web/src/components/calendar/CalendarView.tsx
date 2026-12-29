@@ -79,7 +79,7 @@ const CalendarView = ({
 
   const handleExport = () => {
     setExportedSkipped(unconfirmedCount);
-    const blob = new Blob([generateICSFile(assessments, selectedSemester)], {
+    const blob = new Blob([generateICSFile(assessments, semesterId, selectedSemester)], {
       type: "text/calendar",
     });
     const url = window.URL.createObjectURL(blob);
